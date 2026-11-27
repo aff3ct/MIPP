@@ -103,6 +103,22 @@
             "{% if isa_dt_par.msk != isa_dt_ret.msk -%}({{ isa_dt_ret.msk }})vm0.vm;{% else -%}vm0.vm;{% endif %}"
         ]
     },
+    "ceil": {
+        "format": "short",
+        "code": "{{ isa.prefix }}_{{ instr_name }}_{{ isa_dt_par.data_ext }}(vd0.vd, _MM_FROUND_TO_POS_INF | _MM_FROUND_NO_EXC);"
+    },
+    "ceil_mask": {
+        "format": "short",
+        "code": "{{ isa.prefix }}_mask_{{ instr_name }}_{{ isa_dt_par.data_ext }}(vd0.vd, vm0.vm, vd0.vd, _MM_FROUND_TO_POS_INF | _MM_FROUND_NO_EXC);"
+    },
+    "ceil_masks": {
+        "format": "short",
+        "code": "{{ isa.prefix }}_mask_{{ instr_name }}_{{ isa_dt_par.data_ext }}(vdsrc.vd, vm0.vm, vd0.vd, _MM_FROUND_TO_POS_INF | _MM_FROUND_NO_EXC);"
+    },
+    "ceil_maskz": {
+        "format": "short",
+        "code": "{{ isa.prefix }}_maskz_{{ instr_name }}_{{ isa_dt_par.data_ext }}(vm0.vm, vd0.vd, _MM_FROUND_TO_POS_INF | _MM_FROUND_NO_EXC);"
+    },
     "cmp_float_z_cmpeq": {
         "format": "short",
         "code": "{{ isa.prefix }}_mask_cmp_{{ isa_dt_par.data_ext }}_mask(vm0.vm, vd0.vd, vd1.vd, _CMP_EQ_OQ);"
@@ -226,6 +242,22 @@
     "div4_shift_maskz": {
         "format": "short",
         "code": "_mm512_maskz_{{ 'srai' if dt_par.category == 'int' else 'srli' }}_epi{{ dt_par.n_bits }}(vm0.vm, vd0.vd, 2);"
+    },
+    "floor": {
+        "format": "short",
+        "code": "{{ isa.prefix }}_{{ instr_name }}_{{ isa_dt_par.data_ext }}(vd0.vd, _MM_FROUND_TO_NEG_INF | _MM_FROUND_NO_EXC);"
+    },
+    "floor_mask": {
+        "format": "short",
+        "code": "{{ isa.prefix }}_mask_{{ instr_name }}_{{ isa_dt_par.data_ext }}(vd0.vd, vm0.vm, vd0.vd, _MM_FROUND_TO_NEG_INF | _MM_FROUND_NO_EXC);"
+    },
+    "floor_masks": {
+        "format": "short",
+        "code": "{{ isa.prefix }}_mask_{{ instr_name }}_{{ isa_dt_par.data_ext }}(vdsrc.vd, vm0.vm, vd0.vd, _MM_FROUND_TO_NEG_INF | _MM_FROUND_NO_EXC);"
+    },
+    "floor_maskz": {
+        "format": "short",
+        "code": "{{ isa.prefix }}_maskz_{{ instr_name }}_{{ isa_dt_par.data_ext }}(vm0.vm, vd0.vd, _MM_FROUND_TO_NEG_INF | _MM_FROUND_NO_EXC);"
     },
     "gather": {
         "format": "short",

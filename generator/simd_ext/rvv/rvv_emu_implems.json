@@ -53,6 +53,13 @@
             "variant": "z"
         }
     ],
+    "ceil": [
+        {
+            "instr_name": "RUP",
+            "datatypes": "all_float",
+            "template": "round_float_frm"
+        }
+    ],
     "clamp": [
         {
             "instr_name": "max",
@@ -308,6 +315,13 @@
             "instr_name": "viota",
             "datatypes": "all_datatypes",
             "template": "rea_expand"
+        }
+    ],
+    "floor": [
+        {
+            "instr_name": "RDN",
+            "datatypes": "all_float",
+            "template": "round_float_frm"
         }
     ],
     "fmsub": [

@@ -345,6 +345,16 @@
             "template_ref": "tpl_generic_emu.complex_cdiv"
         }
     ],
+    "ceil": [
+        {
+            "datatypes": "all_int_uint",
+            "template_ref": "tpl_generic_emu.round_int"
+        },
+        {
+            "datatypes": "all_float",
+            "template_ref": "tpl_generic_emu.ceil_trunc"
+        }
+    ],
     "cfmadd": [
         {
             "datatypes": "all_float",
@@ -742,6 +752,16 @@
                 "float64"
             ],
             "template_ref": "tpl_generic_emu.exp_f64"
+        }
+    ],
+    "floor": [
+        {
+            "datatypes": "all_int_uint",
+            "template_ref": "tpl_generic_emu.round_int"
+        },
+        {
+            "datatypes": "all_float",
+            "template_ref": "tpl_generic_emu.floor_trunc"
         }
     ],
     "fmadd": [

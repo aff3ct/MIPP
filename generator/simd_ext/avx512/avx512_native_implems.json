@@ -598,6 +598,35 @@
             "template": "cast_k"
         }
     ],
+    "ceil": [
+        {
+            "instr_name": "roundscale",
+            "datatypes": "all_float",
+            "template": "ceil",
+            "if": "defined(__AVX512F__) && !defined(__MIC__) && !defined(__KNCNI__)"
+        },
+        {
+            "instr_name": "roundscale",
+            "datatypes": "all_float",
+            "template": "ceil_mask",
+            "if": "defined(__AVX512F__) && !defined(__MIC__) && !defined(__KNCNI__)",
+            "variant": "m"
+        },
+        {
+            "instr_name": "roundscale",
+            "datatypes": "all_float",
+            "template": "ceil_maskz",
+            "if": "defined(__AVX512F__) && !defined(__MIC__) && !defined(__KNCNI__)",
+            "variant": "z"
+        },
+        {
+            "instr_name": "roundscale",
+            "datatypes": "all_float",
+            "template": "ceil_masks",
+            "if": "defined(__AVX512F__) && !defined(__MIC__) && !defined(__KNCNI__)",
+            "variant": "s"
+        }
+    ],
     "cmpeq": [
         {
             "instr_name": "cmpeq",
@@ -1532,6 +1561,35 @@
             ],
             "template": "rea_maskz_op",
             "if": "defined(__AVX512VBMI2__)"
+        }
+    ],
+    "floor": [
+        {
+            "instr_name": "roundscale",
+            "datatypes": "all_float",
+            "template": "floor",
+            "if": "defined(__AVX512F__) && !defined(__MIC__) && !defined(__KNCNI__)"
+        },
+        {
+            "instr_name": "roundscale",
+            "datatypes": "all_float",
+            "template": "floor_mask",
+            "if": "defined(__AVX512F__) && !defined(__MIC__) && !defined(__KNCNI__)",
+            "variant": "m"
+        },
+        {
+            "instr_name": "roundscale",
+            "datatypes": "all_float",
+            "template": "floor_maskz",
+            "if": "defined(__AVX512F__) && !defined(__MIC__) && !defined(__KNCNI__)",
+            "variant": "z"
+        },
+        {
+            "instr_name": "roundscale",
+            "datatypes": "all_float",
+            "template": "floor_masks",
+            "if": "defined(__AVX512F__) && !defined(__MIC__) && !defined(__KNCNI__)",
+            "variant": "s"
         }
     ],
     "fmadd": [

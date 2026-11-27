@@ -112,6 +112,13 @@
             "template": "cast_k"
         }
     ],
+    "ceil": [
+        {
+            "instr_name": "round",
+            "datatypes": "all_float",
+            "template": "ceil_float"
+        }
+    ],
     "cmpeq": [
         {
             "instr_name": "cmp",
@@ -269,6 +276,13 @@
             ],
             "template": "rea_unpack_self",
             "if": "defined(__AVX2__)"
+        }
+    ],
+    "floor": [
+        {
+            "instr_name": "round",
+            "datatypes": "all_float",
+            "template": "floor_float"
         }
     ],
     "fmadd": [

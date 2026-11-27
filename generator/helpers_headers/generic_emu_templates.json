@@ -631,6 +631,15 @@
             "vm0.vm;"
         ]
     },
+    "ceil_trunc": {
+        "format": "long",
+        "code": [
+            "// trunc(x) + 1 where trunc rounded down (the positive non-integers); a selection, not the addition of 0 or 1,",
+            "// keeps the sign of a zero (-0.0 + 0.0 is +0.0)",
+            "%vd<tp>% t = %trunc<tp>%(vd0);",
+            "return %select<tp>%(%cmplt<tp>%(t, vd0), %add<tp>%(t, %set1<tp>%(1.0)), t);"
+        ]
+    },
     "clamp": {
         "format": "long",
         "code": [
@@ -794,6 +803,14 @@
             "%vd<tp>% sgn; // +0, -0, +0, -0...: the sign of the odd lanes",
             "sgn = %ziplo<tp>%(%set0<tp>%(), %set1<tp>%(-0.0));",
             "return %xorb<tp>%(vd0, sgn);"
+        ]
+    },
+    "floor_trunc": {
+        "format": "long",
+        "code": [
+            "// trunc(x) - 1 where trunc rounded up (the negative non-integers); trunc keeps the sign of a zero",
+            "%vd<tp>% t = %trunc<tp>%(vd0);",
+            "return %select<tp>%(%cmpgt<tp>%(t, vd0), %sub<tp>%(t, %set1<tp>%(1.0)), t);"
         ]
     },
     "storeu_compress_buf": {

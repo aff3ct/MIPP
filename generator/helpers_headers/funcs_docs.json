@@ -87,6 +87,10 @@
     "description": "Complex division of the complex numbers of `vd0` by the ones of `vd1` (interleaved layout), with the algorithm of Smith: the division by the part of the largest absolute value avoids the overflows and the losses of $b_r^2 + b_i^2$.",
     "latex": "\\frac{a}{b} = \\frac{(a_r b_r + a_i b_i) + i (a_i b_r - a_r b_i)}{b_r^2 + b_i^2}"
   },
+  "ceil": {
+    "description": "Rounds each floating-point element up, toward $+\\infty$, as the C function `ceil`: `2.3` gives `3` and `-2.7` gives `-2`. The sign of a zero is kept: `-0.5` gives `-0.0`. The integers are returned unchanged.",
+    "latex": "\\text{res}_i = \\lceil vd0_i \\rceil"
+  },
   "cfmadd": {
     "description": "Complex fused multiply-add: `vd0` * `vd1` + `vd2`, with complex numbers in the interleaved layout.",
     "latex": "a b + c"
@@ -142,6 +146,10 @@
   "compress": {
     "description": "The active lanes of `vd0` (mask `vm0`), in order, packed at the beginning of the register; the other lanes are zero.",
     "latex": "\\text{res} = (vd0_i)_{vm0_i \\neq 0},\\ 0, \\ldots"
+  },
+  "floor": {
+    "description": "Rounds each floating-point element down, toward $-\\infty$, as the C function `floor`: `2.7` gives `2` and `-2.3` gives `-3`. The sign of a zero is kept (`-0.0` gives `-0.0`). The integers are returned unchanged.",
+    "latex": "\\text{res}_i = \\lfloor vd0_i \\rfloor"
   },
   "storeu_compress": {
     "description": "Stores the active lanes of `vd0` (mask `vm0`), in order, at `p0` (no alignment required) and returns their number. Exactly this number of elements is written.",

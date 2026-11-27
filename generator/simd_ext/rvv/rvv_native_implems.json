@@ -293,6 +293,14 @@
             "skip_audit_level_reason": "A single reinterpretation; with hybrid half-vectors (MIPP_RVV_LDIV_HYBRID) a 64-bit d2 is an LMUL 1 register and a narrower d2 a fractional one, so vlmul_ext / vlmul_trunc (no instruction) are added."
         }
     ],
+    "ceil": [
+        {
+            "instr_name": "vfcvt",
+            "datatypes": "all_int_uint",
+            "template": "round_int_msks",
+            "variant": "s"
+        }
+    ],
     "cmpeq": [
         {
             "instr_name": "mseq",
@@ -799,6 +807,14 @@
             "datatypes": "all_float",
             "template": "form_vf_msk",
             "variant": "m"
+        }
+    ],
+    "floor": [
+        {
+            "instr_name": "vfcvt",
+            "datatypes": "all_int_uint",
+            "template": "round_int_msks",
+            "variant": "s"
         }
     ],
     "fmadd": [

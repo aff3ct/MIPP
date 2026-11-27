@@ -188,6 +188,31 @@
             "skip_audit_level_reason": "assigns native SVE mask wrapper directly"
         }
     ],
+    "ceil": [
+        {
+            "instr_name": "rintp",
+            "datatypes": "all_float",
+            "variant": "m",
+            "template": "un_m"
+        },
+        {
+            "instr_name": "rintp",
+            "datatypes": "all_float",
+            "variant": "z",
+            "template": "un_z"
+        },
+        {
+            "instr_name": "rintp",
+            "datatypes": "all_float",
+            "variant": "s",
+            "template": "un_s"
+        },
+        {
+            "instr_name": "rintp",
+            "datatypes": "all_float",
+            "template": "std_1_reg_z"
+        }
+    ],
     "cmpeq": [
         {
             "instr_name": "cmpeq",
@@ -556,6 +581,31 @@
             "instr_name": "trn2",
             "datatypes": "all_datatypes",
             "template": "rea_self2"
+        }
+    ],
+    "floor": [
+        {
+            "instr_name": "rintm",
+            "datatypes": "all_float",
+            "variant": "m",
+            "template": "un_m"
+        },
+        {
+            "instr_name": "rintm",
+            "datatypes": "all_float",
+            "variant": "z",
+            "template": "un_z"
+        },
+        {
+            "instr_name": "rintm",
+            "datatypes": "all_float",
+            "variant": "s",
+            "template": "un_s"
+        },
+        {
+            "instr_name": "rintm",
+            "datatypes": "all_float",
+            "template": "std_1_reg_z"
         }
     ],
     "fmadd": [

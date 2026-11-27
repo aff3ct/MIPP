@@ -203,6 +203,14 @@
             "template": "cast_k"
         }
     ],
+    "ceil": [
+        {
+            "instr_name": "round",
+            "datatypes": "all_float",
+            "template": "ceil_float",
+            "if": "defined(__SSE4_1__)"
+        }
+    ],
     "cmpeq": [
         {
             "instr_name": "cmpeq",
@@ -466,6 +474,14 @@
             ],
             "template": "rea_shuf_epi32",
             "if": "defined(__SSE2__)"
+        }
+    ],
+    "floor": [
+        {
+            "instr_name": "round",
+            "datatypes": "all_float",
+            "template": "floor_float",
+            "if": "defined(__SSE4_1__)"
         }
     ],
     "fmadd": [

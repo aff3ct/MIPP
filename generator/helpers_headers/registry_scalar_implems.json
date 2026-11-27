@@ -393,6 +393,34 @@
             ]
         }
     ],
+    "ceil": [
+        {
+            "type": "element-wide",
+            "datatypes": "all_int_uint",
+            "variants": [],
+            "implem": [
+                "res.vd[i] = %!pred_cond!% vd0.vd[i] %!pred_alt!%;"
+            ]
+        },
+        {
+            "type": "element-wide",
+            "datatypes": "float64",
+            "variants": [],
+            "implem": [
+                "// requires #include <math.h>",
+                "res.vd[i] = %!pred_cond!% ceil(vd0.vd[i]) %!pred_alt!%;"
+            ]
+        },
+        {
+            "type": "element-wide",
+            "datatypes": "float32",
+            "variants": [],
+            "implem": [
+                "// requires #include <math.h>",
+                "res.vd[i] = %!pred_cond!% ceilf(vd0.vd[i]) %!pred_alt!%;"
+            ]
+        }
+    ],
     "cfmadd": [
         {
             "type": "element-wide",
@@ -769,6 +797,34 @@
                 "for (size_t i = 0; i < %N<tp>%; i++)",
                 "\tres.vd[i] = vm0.vm[i] ? vd0.vd[k++] : (%s<tr>%)0;",
                 "return res;"
+            ]
+        }
+    ],
+    "floor": [
+        {
+            "type": "element-wide",
+            "datatypes": "all_int_uint",
+            "variants": [],
+            "implem": [
+                "res.vd[i] = %!pred_cond!% vd0.vd[i] %!pred_alt!%;"
+            ]
+        },
+        {
+            "type": "element-wide",
+            "datatypes": "float64",
+            "variants": [],
+            "implem": [
+                "// requires #include <math.h>",
+                "res.vd[i] = %!pred_cond!% floor(vd0.vd[i]) %!pred_alt!%;"
+            ]
+        },
+        {
+            "type": "element-wide",
+            "datatypes": "float32",
+            "variants": [],
+            "implem": [
+                "// requires #include <math.h>",
+                "res.vd[i] = %!pred_cond!% floorf(vd0.vd[i]) %!pred_alt!%;"
             ]
         }
     ],

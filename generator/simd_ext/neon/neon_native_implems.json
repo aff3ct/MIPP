@@ -154,6 +154,24 @@
             "template": "cast_k"
         }
     ],
+    "ceil": [
+        {
+            "instr_name": "",
+            "datatypes": [
+                "float64"
+            ],
+            "template": "round_ceil",
+            "if": "defined(__aarch64__)"
+        },
+        {
+            "instr_name": "",
+            "datatypes": [
+                "float32"
+            ],
+            "template": "round_ceil",
+            "if": "defined(__aarch64__) || (defined(__ARM_ARCH) && __ARM_ARCH >= 8)"
+        }
+    ],
     "cmpeq": [
         {
             "instr_name": "ceqq",
@@ -394,6 +412,24 @@
             "datatypes": "all_datatypes",
             "template": "rea_self2",
             "if": "defined(__aarch64__)"
+        }
+    ],
+    "floor": [
+        {
+            "instr_name": "",
+            "datatypes": [
+                "float64"
+            ],
+            "template": "round_floor",
+            "if": "defined(__aarch64__)"
+        },
+        {
+            "instr_name": "",
+            "datatypes": [
+                "float32"
+            ],
+            "template": "round_floor",
+            "if": "defined(__aarch64__) || (defined(__ARM_ARCH) && __ARM_ARCH >= 8)"
         }
     ],
     "fmadd": [

@@ -319,6 +319,26 @@
             "template_ref": "tpl_mask_generic_emu.binary_masks_all_datatypes"
         }
     ],
+    "ceil": [
+        {
+            "instr_name": "ceil",
+            "datatypes": "all_datatypes",
+            "variant": "m",
+            "template_ref": "tpl_mask_generic_emu.unary_mask_all_datatypes"
+        },
+        {
+            "instr_name": "ceil",
+            "datatypes": "all_datatypes",
+            "variant": "z",
+            "template_ref": "tpl_mask_generic_emu.unary_maskz_all_datatypes"
+        },
+        {
+            "instr_name": "ceil",
+            "datatypes": "all_datatypes",
+            "variant": "s",
+            "template_ref": "tpl_mask_generic_emu.unary_masks_all_datatypes"
+        }
+    ],
     "cfmadd": [
         {
             "instr_name": "cfmadd",
@@ -699,6 +719,26 @@
         {
             "instr_name": "exp",
             "datatypes": "all_float",
+            "variant": "s",
+            "template_ref": "tpl_mask_generic_emu.unary_masks_all_datatypes"
+        }
+    ],
+    "floor": [
+        {
+            "instr_name": "floor",
+            "datatypes": "all_datatypes",
+            "variant": "m",
+            "template_ref": "tpl_mask_generic_emu.unary_mask_all_datatypes"
+        },
+        {
+            "instr_name": "floor",
+            "datatypes": "all_datatypes",
+            "variant": "z",
+            "template_ref": "tpl_mask_generic_emu.unary_maskz_all_datatypes"
+        },
+        {
+            "instr_name": "floor",
+            "datatypes": "all_datatypes",
             "variant": "s",
             "template_ref": "tpl_mask_generic_emu.unary_masks_all_datatypes"
         }

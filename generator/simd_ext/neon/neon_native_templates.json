@@ -168,9 +168,17 @@
         "format": "short",
         "code": "{{ isa.prefix }}rndaq_{{ isa_dt_par.data_ext }}(vd0.vd);"
     },
+    "round_ceil": {
+        "format": "short",
+        "code": "{{ isa.prefix }}rndpq_{{ isa_dt_par.data_ext }}(vd0.vd);"
+    },
     "round_even": {
         "format": "short",
         "code": "{{ isa.prefix }}rndnq_{{ isa_dt_par.data_ext }}(vd0.vd);"
+    },
+    "round_floor": {
+        "format": "short",
+        "code": "{{ isa.prefix }}rndmq_{{ isa_dt_par.data_ext }}(vd0.vd);"
     },
     "rsqrt": {
         "format": "short",

@@ -35,9 +35,17 @@
         "format": "short",
         "code": "{% if isa_dt_par.data_ext_logi != isa_dt_ret.data_ext_logi -%}{{ isa.prefix }}_{{ instr_name }}{{ isa_dt_par.data_ext_logi }}_{{ isa_dt_ret.data_ext_logi }}(vm0.vm);{% else -%} vm0.vm;{% endif %}"
     },
+    "ceil_float": {
+        "format": "short",
+        "code": "{{ isa.prefix }}_{{ instr_name }}_{{ isa_dt_par.data_ext }}(vd0.vd, (_MM_FROUND_TO_POS_INF | _MM_FROUND_NO_EXC));"
+    },
     "cvt": {
         "format": "short",
         "code": "{{ isa.prefix }}_{{ instr_name }}(vd0.vd);"
+    },
+    "floor_float": {
+        "format": "short",
+        "code": "{{ isa.prefix }}_{{ instr_name }}_{{ isa_dt_par.data_ext }}(vd0.vd, (_MM_FROUND_TO_NEG_INF | _MM_FROUND_NO_EXC));"
     },
     "getfirst_pd": {
         "format": "long",
