@@ -32,7 +32,7 @@ static void load_store()
     float* out_ptr = OUT;      // aligned
     float* uout = OUT2 + 1;    // unaligned
     // --8<-- [start:load_store]
-    mipp::vd<float> a = mipp::load<float>(ptr);    // ptr aligned on mipp::req_alignment()
+    mipp::vd<float> a = mipp::load<float>(ptr);   // ptr aligned on mipp::req_alignment()
     mipp::vd<float> b = mipp::loadu<float>(uptr); // any address
 
     mipp::store(out_ptr, a);
@@ -60,9 +60,9 @@ static void masked()
     // --8<-- [start:masked]
     mipp::vm<float> m = mipp::cmplt(va, vlimit);
 
-    mipp::vd<float> v_z = mipp::load<mipp::Z>(m, ptr);         // inactive lanes: 0
+    mipp::vd<float> v_z = mipp::load<mipp::Z>(m, ptr);        // inactive lanes: 0
     mipp::vd<float> v_s = mipp::load<mipp::S>(m, v_src, ptr); // inactive lanes: v_src
-    mipp::store<mipp::M>(m, out_ptr, v_z);                     // inactive lanes: memory unchanged
+    mipp::store<mipp::M>(m, out_ptr, v_z);                    // inactive lanes: memory unchanged
 
     // LMUL = 2:
     mipp::vm<float, 2> vm2  = mipp::cmplt(wa, wlimit);

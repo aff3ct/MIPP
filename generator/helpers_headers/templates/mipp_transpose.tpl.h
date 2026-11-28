@@ -67,13 +67,13 @@ static inline void mipp_transpose_{{ d.name }}{{ l.sfx }}(vd_{{ d.name }}{{ l.sf
 	MIPP_TRANSPOSE_ZIP_(vd_{{ d.name }}{{ l.sfx }}_t, MIPP_N_{{ d.name | upper }}{{ l.n }}, mipp_ziplo_{{ d.name }}{{ l.sfx }}, mipp_ziphi_{{ d.name }}{{ l.sfx }}, t);
 {%- endif %}
 }
-{% if l.sfx == "_d2" %}#if MIPP_RVD_SIZE_BYTE >= 32
+{% if l.sfx == "_d2" %}#if MIPP_VD_SIZE_BYTE >= 32
 {% endif -%}
 static inline void mipp_transpose_b128_{{ d.name }}{{ l.sfx }}(vd_{{ d.name }}{{ l.sfx }}_t t[16 / sizeof({{ d.cstd }})])
 {
 	MIPP_TRANSPOSE_ZIP_(vd_{{ d.name }}{{ l.sfx }}_t, 16 / sizeof({{ d.cstd }}), mipp_ziplo_b128_{{ d.name }}{{ l.sfx }}, mipp_ziphi_b128_{{ d.name }}{{ l.sfx }}, t);
 }
-{% if l.sfx == "_d2" %}#endif // MIPP_RVD_SIZE_BYTE >= 32
+{% if l.sfx == "_d2" %}#endif // MIPP_VD_SIZE_BYTE >= 32
 {% endif -%}
 {% endfor %}{% if l.guard %}#endif // {{ l.guard }}
 {% endif %}{% endfor %}

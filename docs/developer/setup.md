@@ -167,6 +167,8 @@ mkdocs build --strict                     # what the CI runs: warnings are error
 
 `gen_mipp_docs.py` reads the generated headers for the Algorithm modal of the API Explorer: without `include/`, it skips that part and prints a message. `--strict` turns broken links and missing pages into errors. Run it before submitting a change to the documentation.
 
+The scalar simulator of the API Explorer compiles the scalar references for WebAssembly ([Docs & API Explorer](internals/docs_and_explorer.md#33-scalar-simulator)). It needs clang with the WebAssembly target, `wasm-ld` and wasi-libc: a [wasi-sdk](https://github.com/WebAssembly/wasi-sdk/releases) whose directory is in `WASI_SDK_PATH` (what the CI does), or the packages of the system (`brew install llvm lld wasi-libc` on macOS). Without them, `gen_mipp_docs.py` skips the simulator with a warning, and the Explorer says the simulator is not built.
+
 ### 6.1. Code Examples of the User Guide
 
 The C and C++ code blocks of the User Guide are not written in the pages: they are sections of complete programs in `examples/doc/<page>/`, one file per API (`c.c`, `fun.cpp`, `obj.cpp`), included by `pymdownx.snippets`. A section is delimited by two comments in the program:

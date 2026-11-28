@@ -29,10 +29,10 @@ static void named()
     // --8<-- [start:named]
     mipp::vd<float> a = mipp::load<float>(A);
     mipp::vd<float> b = mipp::load<float>(B);
-    mipp::vd<float> r = mipp::reverse(a);                                   // a[N-1] ... a[0]
+    mipp::vd<float> r = mipp::reverse(a);                                       // a[N-1] ... a[0]
     mipp::vd<float, 2> z = mipp::combine(mipp::ziplo(a, b), mipp::ziphi(a, b)); // a0 b0 a1 b1 ...
-    mipp::vd<float> e = mipp::unziplo(mipp::lo(z), mipp::hi(z));            // a again
-    mipp::vd<float> o = mipp::unziphi(mipp::lo(z), mipp::hi(z));            // b again
+    mipp::vd<float> e = mipp::unziplo(mipp::lo(z), mipp::hi(z));                // a again
+    mipp::vd<float> o = mipp::unziphi(mipp::lo(z), mipp::hi(z));                // b again
     // --8<-- [end:named]
     const int n = (int)mipp::N<float>();
     mipp::store(O1, r);
@@ -50,9 +50,9 @@ static void slide()
     mipp::vd<float> a = mipp::load<float>(A);
     mipp::vd<float> b = mipp::load<float>(B);
     // --8<-- [start:slide]
-    mipp::vd<float> s = mipp::slide(a, b, 1);        // a1 ... a[N-1] b0
-    mipp::vd<float> t = mipp::rotate(a, 1);          // a1 ... a[N-1] a0
-    mipp::vd<float> u = mipp::bcast(a, 2); // a2 a2 ... a2
+    mipp::vd<float> s = mipp::slide(a, b, 1); // a1 ... a[N-1] b0
+    mipp::vd<float> t = mipp::rotate(a, 1);   // a1 ... a[N-1] a0
+    mipp::vd<float> u = mipp::bcast(a, 2);    // a2 a2 ... a2
     // --8<-- [end:slide]
     const int n = (int)mipp::N<float>();
     mipp::store(O1, s);
@@ -93,7 +93,7 @@ static void permutations()
     // --8<-- [start:permute]
     mipp::vd<float> a = mipp::load<float>(A);
     mipp::vd<uint32_t> idx = mipp::load<uint32_t>(IDX); // indices < N
-    mipp::vd<float> p = mipp::permute(a, idx);           // a[idx[0]], a[idx[1]], ...
+    mipp::vd<float> p = mipp::permute(a, idx);          // a[idx[0]], a[idx[1]], ...
     // --8<-- [end:permute]
     const int n = (int)mipp::N<float>();
     mipp::store(O1, p);

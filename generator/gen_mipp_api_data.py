@@ -1063,6 +1063,9 @@ def generate_mipp_api_data(project_root=None):
         imm = imm_info(func)
         if imm:
             entry["imm"] = dict(imm, isas=imm_isas_of.get(func, []))
+        # values of the lanes outside of which the function is undefined: refused by the scalar simulator
+        if interfaces[func].get("domain"):
+            entry["domain"] = interfaces[func]["domain"]
 
         api_entries.append(entry)
 

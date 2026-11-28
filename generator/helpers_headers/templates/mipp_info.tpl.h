@@ -84,7 +84,7 @@ static inline void mipp_info(void)
 	printf("MIPPv2 (%s%s, %s-%s)\n", os, prec, compiler, compiler_version);
 	printf("Vector/SIMD features list:\n");
 	printf(" - Primary extension name:     %s\n", simd_ext);
-	printf(" - Vector registers length:    %d-bit\n", MIPP_RVD_SIZE_BYTE*8);
+	printf(" - Vector registers length:    %d-bit\n", MIPP_VD_SIZE_BYTE*8);
 	printf(" - Support Fused Multiply–Add: %s\n", mipp_fma);
 	printf(" - Support 64-bit elements:    %s\n", mipp_64bit);
 	printf(" - Support Byte and Word (BW): %s\n", mipp_bw);

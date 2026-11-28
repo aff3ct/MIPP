@@ -87,13 +87,20 @@ The low level of MIPPv1 (`mipp::reg`, `mipp::msk`, and functions that take the e
 
 <!-- not-compiled: MIPPv1 code -->
 ```cpp
-const mipp::reg rzero  = mipp::set0<float>();
-const mipp::reg ralpha = mipp::set1<float>(alpha);
-for (std::size_t i = 0; i < n; i += N) {
-    mipp::reg rx = mipp::loadu<float>(&x[i]);
-    mipp::msk m  = mipp::cmplt<float>(rx, rzero);                            // T is given at each call
-    mipp::reg ry = mipp::blend<float>(mipp::mul<float>(rx, ralpha), rx, m); // m ? rx * alpha : rx
-    mipp::storeu<float>(&y[i], ry);
+#include "mipp.h"
+
+// y[i] = x[i] < 0 ? alpha * x[i] : x[i], n being a multiple of N
+void leaky_relu(std::size_t n, float alpha, const float* x, float* y)
+{
+    constexpr int N = mipp::N<float>();
+    const mipp::reg rzero  = mipp::set0<float>();
+    const mipp::reg ralpha = mipp::set1<float>(alpha);
+    for (std::size_t i = 0; i < n; i += N) {
+        mipp::reg rx = mipp::loadu<float>(&x[i]);
+        mipp::msk m  = mipp::cmplt<float>(rx, rzero);                           // T is given at each call
+        mipp::reg ry = mipp::blend<float>(mipp::mul<float>(rx, ralpha), rx, m); // m ? rx * alpha : rx
+        mipp::storeu<float>(&y[i], ry);
+    }
 }
 ```
 
@@ -288,7 +295,7 @@ A program that keeps the real and imaginary parts in two arrays does not need th
 | `MIPP_ENABLE_BACKTRACE` | None. | Only the few stubs of the [known limitations](implementation_levels.md#known-limitations) stop at run time (`mipp::stub_exception` in C++). |
 | `mipp::nElReg<T>()`, `mipp::nElmtsPerRegister<T>()` | `mipp::N<T>()` | |
 | `mipp::InstructionType`, `mipp::InstructionFullType`, `mipp::InstructionVersion`, `mipp::InstructionExtensions()` | `mipp_info()` | It prints the target. The macros `MIPP_SSE`, `MIPP_AVX`, `MIPP_AVX512`, `MIPP_NEON`, `MIPP_SVE`, `MIPP_RVV` and `MIPP_SCALAR` select code at compile time. |
-| `mipp::RegisterSizeBit`, `MIPP_REGISTER_SIZE` | `MIPP_RVD_SIZE_BYTE` | In bytes. |
+| `mipp::RegisterSizeBit`, `MIPP_REGISTER_SIZE` | `MIPP_VD_SIZE_BYTE` | In bytes. |
 | `find_package(MIPP)` and the target `MIPP::mipp` | The include directory of the headers. | |
 
 ---

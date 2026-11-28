@@ -69,7 +69,7 @@
   <text class="head" x="16" y="234">RESULT</text>
 
   <!-- Unmasked -->
-  <text class="lbl" x="16" y="262">Unmasked</text>
+  <text class="lbl" x="16" y="262">U · Unmasked</text>
   <text class="sub" x="16" y="277">no mask argument</text>
   <rect class="f" x="220" y="246" width="96" height="34" rx="7"/><text class="cell" x="268" y="263">f(a₀,b₀)</text>
   <rect class="f" x="326" y="246" width="96" height="34" rx="7"/><text class="cell" x="374" y="263">f(a₁,b₁)</text>
@@ -77,24 +77,24 @@
   <rect class="f" x="538" y="246" width="96" height="34" rx="7"/><text class="cell" x="586" y="263">f(a₃,b₃)</text>
 
   <!-- Merge-Masked -->
-  <text class="lbl" x="16" y="304">Merge-Masked</text>
-  <text class="sub" x="16" y="319">M · _mask</text>
+  <text class="lbl" x="16" y="304">M · Merge-Masked</text>
+  <text class="sub" x="16" y="319">_mask</text>
   <rect class="f" x="220" y="288" width="96" height="34" rx="7"/><text class="cell" x="268" y="305">f(a₀,b₀)</text>
   <rect class="a" x="326" y="288" width="96" height="34" rx="7"/><text class="cell" x="374" y="305">a₁</text>
   <rect class="f" x="432" y="288" width="96" height="34" rx="7"/><text class="cell" x="480" y="305">f(a₂,b₂)</text>
   <rect class="a" x="538" y="288" width="96" height="34" rx="7"/><text class="cell" x="586" y="305">a₃</text>
 
   <!-- Zero-Masked -->
-  <text class="lbl" x="16" y="346">Zero-Masked</text>
-  <text class="sub" x="16" y="361">Z · _maskz</text>
+  <text class="lbl" x="16" y="346">Z · Zero-Masked</text>
+  <text class="sub" x="16" y="361">_maskz</text>
   <rect class="f" x="220" y="330" width="96" height="34" rx="7"/><text class="cell"   x="268" y="347">f(a₀,b₀)</text>
   <rect class="z" x="326" y="330" width="96" height="34" rx="7"/><text class="zero-t" x="374" y="347">0</text>
   <rect class="f" x="432" y="330" width="96" height="34" rx="7"/><text class="cell"   x="480" y="347">f(a₂,b₂)</text>
   <rect class="z" x="538" y="330" width="96" height="34" rx="7"/><text class="zero-t" x="586" y="347">0</text>
 
   <!-- Source-Masked -->
-  <text class="lbl" x="16" y="388">Source-Masked</text>
-  <text class="sub" x="16" y="403">S · _masks</text>
+  <text class="lbl" x="16" y="388">S · Source-Masked</text>
+  <text class="sub" x="16" y="403">_masks</text>
   <rect class="f" x="220" y="372" width="96" height="34" rx="7"/><text class="cell" x="268" y="389">f(a₀,b₀)</text>
   <rect class="s" x="326" y="372" width="96" height="34" rx="7"/><text class="cell" x="374" y="389">src₁</text>
   <rect class="f" x="432" y="372" width="96" height="34" rx="7"/><text class="cell" x="480" y="389">f(a₂,b₂)</text>

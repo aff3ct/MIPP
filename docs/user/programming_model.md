@@ -168,22 +168,22 @@ struct Vd {
 
     // Constructors
     Vd() = default;
-    Vd(vd<T, LMUL> vd0); // Wraps a low-level vd register
-    Vd(const T val);      // Broadcasts a scalar (mipp::set1)
-    Vd(const T* p0);      // Loads from memory, no alignment requirement (mipp::loadu)
+    Vd(vd<T, LMUL> vd0);            // Wraps a low-level vd register
+    Vd(const T val);                // Broadcasts a scalar (mipp::set1)
+    Vd(const T* p0);                // Loads from memory, no alignment requirement (mipp::loadu)
     Vd(std::initializer_list<T> l); // {l0, l1, ...}: the N() lanes in order; {val}: broadcast, as Vd(val)
 
     // Implicit conversion to the low-level register (interoperability with the C++ Functional API)
     operator vd<T, LMUL>() const;
 
     Vd& operator=(const vd<T, LMUL>& vd0); // Assignment
-    Vd& operator=(const T val); // Broadcast
+    Vd& operator=(const T val);            // Broadcast
 
     T operator[](const size_t index) const; // Reads one element (mipp::get)
 
     // Change of LMUL (see Vector Types & LMUL, section 5.5)
-    Vd<T, /* LMUL below */> lo() const;                    // Lower half (mipp::lo)
-    Vd<T, /* LMUL below */> hi() const;                    // Upper half (mipp::hi)
+    Vd<T, /* LMUL below */> lo() const;                  // Lower half (mipp::lo)
+    Vd<T, /* LMUL below */> hi() const;                  // Upper half (mipp::hi)
     Vd<T, /* LMUL above */> combine(const Vd& hi) const; // *this as lower half, hi as upper half (mipp::combine)
 };
 
@@ -206,7 +206,7 @@ struct Vm {
     operator vm<T, LMUL>() const;
 
     Vm& operator=(const vm<T, LMUL>& vm0); // Assignment
-    Vm& operator=(const bool val); // Broadcast
+    Vm& operator=(const bool val);         // Broadcast
 
     bool operator[](const size_t index) const; // Reads one lane: true if active
 

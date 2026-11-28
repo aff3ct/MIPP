@@ -14,7 +14,7 @@ void leaky_relu(float alpha, const float* x, float* y, size_t size)
     // 1. Vector main loop
     for (size_t i = 0; i < vec_end; i += N) {
         vd_float32_m1_t vx  = mipp_loadu_float32_m1(&x[i]);
-        vm_float32_m1_t pos = mipp_cmpgt_float32_m1(vx, vzero);                                  // comparison -> mask
+        vm_float32_m1_t pos = mipp_cmpgt_float32_m1(vx, vzero);                                 // comparison -> mask
         vd_float32_m1_t vy  = mipp_select_float32_m1(pos, vx, mipp_mul_float32_m1(vx, valpha)); // branch-free
         mipp_storeu_float32_m1(&y[i], vy);
     }

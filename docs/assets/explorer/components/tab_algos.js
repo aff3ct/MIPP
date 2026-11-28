@@ -5,6 +5,7 @@ import { escapeHtml, ICON_COPY, ICON_CLOCK } from "../explorer.config.js";
 import { highlightCpp, renderMathFormula, getDtBadgeClass } from "../syntax.js";
 import { state } from "../state.js";
 import { ALL_MASK_MODES, MASK_MODES_INFO, maskSupportOf, isLmulUndefined, undefinedLmulNotice, apiDetailsLoaded } from "../data.js";
+import { renderScalarSim } from "./scalar_sim.js";
 
 // Note shown until mipp_api_details.json is loaded (data.js, loadApiDetails)
 export function detailsLoadingNote(what) {
@@ -92,6 +93,8 @@ export function renderTabAlgos(entry) {
           <pre><code>${highlightCpp(code, entry.scalar_macros)}</code></pre>
         </div>
       </div>
+
+      ${renderScalarSim(entry, code, targetMask)}
     </div>
   `;
 }

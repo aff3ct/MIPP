@@ -23,8 +23,8 @@ int main()
     // --8<-- [start:calls]
     mipp::Vd<float> a(A);
     mipp::Vd<float> b(B);
-    mipp::Vd<float> r = mipp::permute<reversed>(a);   // mipp::reverse(a)
-    mipp::Vd<float> s = mipp::permute<shifted>(a);    // mipp::slidedown(a, 1)
+    mipp::Vd<float> r = mipp::permute<reversed>(a);  // mipp::reverse(a)
+    mipp::Vd<float> s = mipp::permute<shifted>(a);   // mipp::slidedown(a, 1)
     mipp::Vd<float> m = mipp::permute2<mixed>(a, b); // a0 b1 a2 b3 ...: permute2 and a table
     // --8<-- [end:calls]
     for (int i = 0; i < n; i++) DOC_CHECK(r[i] == A[n - 1 - i]);

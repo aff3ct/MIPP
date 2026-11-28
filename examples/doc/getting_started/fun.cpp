@@ -15,7 +15,7 @@ void leaky_relu(float alpha, const float* x, float* y, size_t size)
     // 1. Vector main loop
     for (size_t i = 0; i < vec_end; i += N) {
         mipp::vd<float> vx  = mipp::loadu<float>(&x[i]);
-        mipp::vm<float> pos = mipp::cmpgt(vx, vzero);                        // comparison -> mask
+        mipp::vm<float> pos = mipp::cmpgt(vx, vzero);                       // comparison -> mask
         mipp::vd<float> vy  = mipp::select(pos, vx, mipp::mul(vx, valpha)); // branch-free
         mipp::storeu(&y[i], vy);
     }

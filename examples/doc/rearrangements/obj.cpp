@@ -27,10 +27,10 @@ static void named()
     // --8<-- [start:named]
     mipp::Vd<float> a(A);
     mipp::Vd<float> b(B);
-    mipp::Vd<float> r = mipp::reverse(a);                                          // a[N-1] ... a[0]
+    mipp::Vd<float> r = mipp::reverse(a);                                       // a[N-1] ... a[0]
     mipp::Vd<float, 2> z = mipp::combine(mipp::ziplo(a, b), mipp::ziphi(a, b)); // a0 b0 a1 b1 ...
-    mipp::Vd<float> e = mipp::unziplo(z.lo(), z.hi());                             // a again
-    mipp::Vd<float> o = mipp::unziphi(z.lo(), z.hi());                             // b again
+    mipp::Vd<float> e = mipp::unziplo(z.lo(), z.hi());                          // a again
+    mipp::Vd<float> o = mipp::unziphi(z.lo(), z.hi());                          // b again
     // --8<-- [end:named]
     const int n = (int)mipp::N<float>();
     for (int i = 0; i < n; i++) DOC_CHECK(r[i] == A[n - 1 - i]);
@@ -44,9 +44,9 @@ static void slide()
     mipp::Vd<float> a(A);
     mipp::Vd<float> b(B);
     // --8<-- [start:slide]
-    mipp::Vd<float> s = mipp::slide(a, b, 1);        // a1 ... a[N-1] b0
-    mipp::Vd<float> t = mipp::rotate(a, 1);          // a1 ... a[N-1] a0
-    mipp::Vd<float> u = mipp::bcast(a, 2); // a2 a2 ... a2
+    mipp::Vd<float> s = mipp::slide(a, b, 1); // a1 ... a[N-1] b0
+    mipp::Vd<float> t = mipp::rotate(a, 1);   // a1 ... a[N-1] a0
+    mipp::Vd<float> u = mipp::bcast(a, 2);    // a2 a2 ... a2
     // --8<-- [end:slide]
     const int n = (int)mipp::N<float>();
     for (int i = 0; i < n; i++) DOC_CHECK(s[i] == (i + 1 < n ? A[i + 1] : B[0]));

@@ -668,13 +668,13 @@ def _gen_cpp_structures_isa(file, isa):
 def _gen_cpp_constexpr_functions_isa(file, isa):
     isa_cpp_type = isa["name"].upper()
 
-    template = """template<> constexpr uint32_t vd_sz_bits<ISA::{{isa_cpp_type}}>(){ return MIPP_{{isa_cpp_type}}_RVD_SIZE_BIT; }"""
+    template = """template<> constexpr uint32_t vd_sz_bits<ISA::{{isa_cpp_type}}>(){ return MIPP_{{isa_cpp_type}}_VD_SIZE_BIT; }"""
     j2_template = Template(template, undefined=StrictUndefined)
     print(j2_template.render(isa_cpp_type=isa_cpp_type), file=file)
-    template = """template<> constexpr uint32_t vd_sz_bytes<ISA::{{isa_cpp_type}}>(){ return MIPP_{{isa_cpp_type}}_RVD_SIZE_BYTE; }"""
+    template = """template<> constexpr uint32_t vd_sz_bytes<ISA::{{isa_cpp_type}}>(){ return MIPP_{{isa_cpp_type}}_VD_SIZE_BYTE; }"""
     j2_template = Template(template, undefined=StrictUndefined)
     print(j2_template.render(isa_cpp_type=isa_cpp_type), file=file)
-    template = """template<> constexpr uint32_t req_alignment<ISA::{{isa_cpp_type}}>(){ return MIPP_{{isa_cpp_type}}_RVD_SIZE_BYTE; } // placeholder """
+    template = """template<> constexpr uint32_t req_alignment<ISA::{{isa_cpp_type}}>(){ return MIPP_{{isa_cpp_type}}_VD_SIZE_BYTE; } // placeholder """
     j2_template = Template(template, undefined=StrictUndefined)
     print(j2_template.render(isa_cpp_type=isa_cpp_type), file=file)
 
