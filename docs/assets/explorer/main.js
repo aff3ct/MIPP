@@ -1060,7 +1060,7 @@ function updateModals(modalsContainerEl) {
 }
 
 // Loads mipp_api_details.json once the cards are displayed, then redraws the
-// views that showed a loading note: expanded cards on the Scalar C Reference or
+// views that showed a loading note: expanded cards on the Semantics or
 // Verification Specs tab, and the Algorithm modal (scalar macros, test domain
 // of "Run in Godbolt")
 function loadDetailsInBackground() {

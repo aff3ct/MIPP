@@ -1,5 +1,5 @@
 """
-Scalar simulator of the API Explorer: the scalar references (Scalar C Reference tab) compiled for
+Scalar simulator of the API Explorer: the scalar references (C Semantics of the Semantics tab) compiled for
 WebAssembly, so that the page can run them on the values typed by the reader.
 
 The functions are the ones of the scalar ISA of the generated headers (`mipp_scalar_<f>_<dt>[_<variant>]_<lmul>`),

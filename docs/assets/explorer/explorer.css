@@ -1863,6 +1863,21 @@ body.mipp-has-explorer .md-typeset>h1:first-child {
   color: #ef4444;
 }
 
+/* What a macro does, above its definition */
+.mipp-macro-tooltip-desc {
+  margin: 0 0 0.45rem;
+  line-height: 1.45;
+  font-size: var(--mipp-fs-base, 0.72rem);
+}
+
+.mipp-macro-tooltip-desc code {
+  white-space: nowrap;
+  font-size: 0.95em;
+  padding: 0 0.2em;
+  border-radius: 3px;
+  background: var(--md-code-bg-color, #f1f5f9);
+}
+
 .mipp-macro-tooltip-code {
   margin: 0;
   padding: 0.45rem 0.65rem;
@@ -4326,7 +4341,7 @@ html:has(.mipp-modal-backdrop.active) {
 }
 
 /* =============================================================================
-   Scalar simulator of the Scalar C Reference tab (components/scalar_sim.js)
+   Scalar simulator of the Semantics tab (components/scalar_sim.js)
    ============================================================================= */
 .mipp-sim {
   border: 1px solid var(--mipp-card-border, #e2e8f0);
@@ -4423,6 +4438,14 @@ html:has(.mipp-modal-backdrop.active) {
   gap: 0.3rem;
   max-height: 16rem;
   overflow-y: auto;
+}
+
+/* Hex and Bin (scalar_sim.js, lanesOpen): a column holds the whole text of a lane when there is
+   room (characters of the code font, plus the index and the paddings), at most the whole grid */
+.mipp-sim-lanes.mipp-sim-lanes-fit {
+  font-family: var(--md-code-font, monospace);
+  font-size: var(--mipp-fs-base, 0.72rem);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(var(--mipp-sim-lane-ch) * 1ch + 3rem)), 1fr));
 }
 
 .mipp-sim-lane,

@@ -1,5 +1,5 @@
 /**
- * MIPP API Explorer - Tab 3: Scalar C Reference
+ * MIPP API Explorer - Tab 3: Semantics (Mathematical Semantics, C Semantics: the scalar reference, Simulator)
  */
 import { escapeHtml, ICON_COPY, ICON_CLOCK } from "../explorer.config.js";
 import { highlightCpp, renderMathFormula, getDtBadgeClass } from "../syntax.js";
@@ -25,7 +25,7 @@ export function renderTabAlgos(entry) {
 
   const mathHtml = (entry.latex || entry.math_semantics)
     ? `
-          <div class="mipp-math-semantics" style="font-size: var(--mipp-fs-md, 0.8rem); padding: 0.5rem 0.8rem; background: var(--md-default-bg-color--lighter, #f1f5f9); border-radius: 6px; margin-bottom: 0.6rem;">
+          <div class="mipp-math-semantics" style="font-size: var(--mipp-fs-md, 0.8rem); padding: 0.5rem 0.8rem; background: var(--md-default-bg-color--lighter, #f1f5f9); border-radius: 6px; margin: 0 0 0.6rem;">
             <strong>Mathematical Semantics:</strong>
             ${renderMathFormula(entry)}
           </div>
@@ -80,7 +80,7 @@ export function renderTabAlgos(entry) {
         <div class="mipp-code-box">
           <div class="mipp-code-box-header">
             <div class="mipp-code-box-header-left" style="display: flex; align-items: center; gap: 0.5rem;">
-              <span class="mipp-code-box-title">Scalar C Reference</span>
+              <span class="mipp-code-box-title">C Semantics</span>
               ${isUnsupported
                 ? `<span style="font-size: var(--mipp-fs-base, 0.72rem); color: #f59e0b; font-style: italic;">(${globalVariant} unsupported, showing unmasked)</span>`
                 : ""
