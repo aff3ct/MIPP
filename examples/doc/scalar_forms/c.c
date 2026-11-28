@@ -54,9 +54,9 @@ static void shifts(void)
 {
     // --8<-- [start:shifts]
     vd_int32_t vi = mipp_load_int32(I);
-    vd_int32_t vn = mipp_load_int32(CNT);             // a count per lane, in [0, 31]
-    vd_int32_t s1 = mipp_lshift_int32(vi, vn);        // i << n, lane by lane
-    vd_int32_t s2 = mipp_rshift_vs_int32(vi, 1);      // i >> 1, every lane
+    vd_int32_t vn = mipp_load_int32(CNT);        // a count per lane, in [0, 31]
+    vd_int32_t s1 = mipp_lshift_int32(vi, vn);   // i << n, lane by lane
+    vd_int32_t s2 = mipp_rshift_vs_int32(vi, 1); // i >> 1, every lane
     // --8<-- [end:shifts]
     const int n = (int)MIPP_N_INT32;
     mipp_store_int32(IOUT, s1);

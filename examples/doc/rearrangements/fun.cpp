@@ -62,7 +62,7 @@ static void slide()
     mipp::store(O1, u);
     for (int i = 0; i < n; i++) DOC_CHECK(O1[i] == A[2]);
     // --8<-- [start:immediates]
-    int32_t k = n / 2;                         // a variable: the dynamic body
+    int32_t k = n / 2;                        // a variable: the dynamic body
     mipp::vd<float> v = mipp::slide(a, b, k);
     mipp::vd<float> w = mipp::slide<2>(a, b); // a constant, checked at compile time
     // --8<-- [end:immediates]

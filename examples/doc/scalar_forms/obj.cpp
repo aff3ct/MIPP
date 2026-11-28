@@ -24,10 +24,10 @@ static void forms()
     // --8<-- [start:forms]
     mipp::Vd<float> va(A);
     mipp::Vd<float> vb(B);
-    mipp::Vd<float> vd1 = va - 1.f;                  // a - 1
-    mipp::Vd<float> vd2 = 10.f - va;                 // 10 - a
-    mipp::Vd<float> vd3 = mipp::fmadd(va, 2.f, vb);  // a * 2 + b
-    mipp::Vm<float> m = va < 0.f;                    // a < 0
+    mipp::Vd<float> vd1 = va - 1.f;                 // a - 1
+    mipp::Vd<float> vd2 = 10.f - va;                // 10 - a
+    mipp::Vd<float> vd3 = mipp::fmadd(va, 2.f, vb); // a * 2 + b
+    mipp::Vm<float> m = va < 0.f;                   // a < 0
     // --8<-- [end:forms]
     const int n = (int)mipp::N<float>();
     for (int i = 0; i < n; i++) DOC_CHECK(vd1[i] == A[i] - 1.f);
@@ -47,9 +47,9 @@ static void shifts()
 {
     // --8<-- [start:shifts]
     mipp::Vd<int32_t> vi(I);
-    mipp::Vd<int32_t> vn(CNT);                        // a count per lane, in [0, 31]
-    mipp::Vd<int32_t> s1 = vi << vn;                  // i << n, lane by lane
-    mipp::Vd<int32_t> s2 = vi >> 1;                   // i >> 1, every lane
+    mipp::Vd<int32_t> vn(CNT);       // a count per lane, in [0, 31]
+    mipp::Vd<int32_t> s1 = vi << vn; // i << n, lane by lane
+    mipp::Vd<int32_t> s2 = vi >> 1;  // i >> 1, every lane
     // --8<-- [end:shifts]
     const int n = (int)mipp::N<int32_t>();
     for (int i = 0; i < n; i++) DOC_CHECK(s1[i] == (int32_t)((uint32_t)I[i] << CNT[i]));

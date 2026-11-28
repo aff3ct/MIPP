@@ -60,7 +60,7 @@ static void slide(void)
     mipp_store_float32(O1, u);
     for (int i = 0; i < n; i++) DOC_CHECK(O1[i] == A[2]);
     // --8<-- [start:immediates]
-    int32_t k = n / 2;                             // a variable: the dynamic body
+    int32_t k = n / 2;                            // a variable: the dynamic body
     vd_float32_t v = mipp_slide_float32(a, b, k);
     vd_float32_t w = mipp_slide_float32(a, b, 2); // a constant: palignr, ext...
     // --8<-- [end:immediates]
@@ -104,8 +104,8 @@ static void permutations(void)
 {
     // --8<-- [start:permute]
     vd_float32_t a = mipp_load_float32(A);
-    vd_uint32_t idx = mipp_load_uint32(IDX);            // indices < N
-    vd_float32_t p = mipp_permute_float32(a, idx);      // a[idx[0]], a[idx[1]], ...
+    vd_uint32_t idx = mipp_load_uint32(IDX);       // indices < N
+    vd_float32_t p = mipp_permute_float32(a, idx); // a[idx[0]], a[idx[1]], ...
     // --8<-- [end:permute]
     const int n = (int)MIPP_N_FLOAT32;
     mipp_store_float32(O1, p);

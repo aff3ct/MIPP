@@ -20,13 +20,13 @@ g++ -std=c++11 -O3 -mavx2 -mfma -I/path/to/include main.cpp -o app
 Generating the headers requires Python 3 and the packages listed in `generator/requirements.txt`:
 
 ```bash
-git clone -b develop https://github.com/aff3ct/MIPP.git   # MIPPv2 is on develop (master is MIPPv1)
+git clone -b develop https://github.com/aff3ct/MIPP.git # MIPPv2 is on develop (master is MIPPv1)
 cd MIPP/generator
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-./gen_mipp_headers.py                            # Default (coarse) headers, emitted into ../include/
-# or: ./gen_mipp_headers.py --granularity fine   # Same, plus fine-grained headers (as in the release archives)
+./gen_mipp_headers.py                          # Default (coarse) headers, emitted into ../include/
+# or: ./gen_mipp_headers.py --granularity fine # Same, plus fine-grained headers (as in the release archives)
 ```
 
 The generated `include/` directory at the root of the repository is then ready to use.

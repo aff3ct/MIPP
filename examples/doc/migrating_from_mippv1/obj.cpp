@@ -157,9 +157,9 @@ static void rearrangements()
 static void complex_numbers()
 {
     // --8<-- [start:complex]
-    mipp::Vd<float> za(A), zb(B);             // {re0, im0, re1, im1, ...}: N / 2 complex numbers
-    mipp::Vd<float> zc = mipp::cmul(za, zb);  // complex products
-    mipp::Vd<float> n2 = mipp::cnorm(za);     // re^2 + im^2, in both lanes of each pair (norm)
+    mipp::Vd<float> za(A), zb(B);            // {re0, im0, re1, im1, ...}: N / 2 complex numbers
+    mipp::Vd<float> zc = mipp::cmul(za, zb); // complex products
+    mipp::Vd<float> n2 = mipp::cnorm(za);    // re^2 + im^2, in both lanes of each pair (norm)
     // --8<-- [end:complex]
     for (int i = 0; i + 1 < (int)mipp::N<float>(); i += 2) {
         DOC_CHECK(zc[i] == A[i] * B[i] - A[i + 1] * B[i + 1]);
@@ -173,9 +173,9 @@ static void reductions()
     mipp::Vd<float> a(A);
     mipp::Vd<int32_t> x(0xF0), y(0x0F);
     // --8<-- [start:reductions]
-    float vmax  = mipp::reduce(a, mipp::op::max());       // mipp::Reduction<float, mipp::max>::sapply(r)
-    float total = mipp::reduce(B, 100, mipp::op::add());  // ...::apply(B, 100), for any number of elements
-    bool  zero  = mipp::none(mipp::tovm(x & y));          // mipp::testz(r1, r2): no bit in common
+    float vmax  = mipp::reduce(a, mipp::op::max());      // mipp::Reduction<float, mipp::max>::sapply(r)
+    float total = mipp::reduce(B, 100, mipp::op::add()); // ...::apply(B, 100), for any number of elements
+    bool  zero  = mipp::none(mipp::tovm(x & y));         // mipp::testz(r1, r2): no bit in common
     // --8<-- [end:reductions]
     float ref = 0.f;
     for (int i = 0; i < 100; i++) ref += B[i];

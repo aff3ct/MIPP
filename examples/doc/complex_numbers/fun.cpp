@@ -37,7 +37,7 @@ static bool close_to(float x, float ref)
 static void interleaved()
 {
     // --8<-- [start:interleaved]
-    mipp::vd<float> a = mipp::load<float>(Z);   // re0 im0 re1 im1 ...
+    mipp::vd<float> a = mipp::load<float>(Z);  // re0 im0 re1 im1 ...
     mipp::vd<float> b = mipp::load<float>(W);
     mipp::vd<float> p = mipp::cmul(a, b);      // a * b
     mipp::vd<float> q = mipp::cdiv(a, b);      // a / b

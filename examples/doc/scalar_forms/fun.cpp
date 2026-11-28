@@ -26,10 +26,10 @@ static void forms()
     // --8<-- [start:forms]
     mipp::vd<float> va = mipp::load<float>(A);
     mipp::vd<float> vb = mipp::load<float>(B);
-    mipp::vd<float> vd1 = mipp::sub(va, 1.f);        // a - 1
-    mipp::vd<float> vd2 = mipp::sub(10.f, va);       // 10 - a
-    mipp::vd<float> vd3 = mipp::fmadd(va, 2.f, vb);  // a * 2 + b
-    mipp::vm<float> m = mipp::cmplt(va, 0.f);        // a < 0
+    mipp::vd<float> vd1 = mipp::sub(va, 1.f);       // a - 1
+    mipp::vd<float> vd2 = mipp::sub(10.f, va);      // 10 - a
+    mipp::vd<float> vd3 = mipp::fmadd(va, 2.f, vb); // a * 2 + b
+    mipp::vm<float> m = mipp::cmplt(va, 0.f);       // a < 0
     // --8<-- [end:forms]
     const int n = (int)mipp::N<float>();
     mipp::store(OUT, vd1);

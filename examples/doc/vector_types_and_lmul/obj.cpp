@@ -113,11 +113,11 @@ static void changing_lmul()
     // --8<-- [start:changing_lmul]
     mipp::Vd<float>     a  = mipp::loadu_obj<float>(ptr);
     mipp::Vd<float>     b  = mipp::loadu_obj<float>(ptr + mipp::Vd<float>::N());
-    mipp::Vd<float, 2>  ab = mipp::combine(a, b);           // {a, b}: twice as many elements
-    mipp::Vd<float>     lo = mipp::lo(ab);                  // == a
-    mipp::Vd<float>     hi = mipp::hi(ab);                  // == b
-    mipp::Vd<double, 2> vw = mipp::wcvt<double>(a);         // a as double, in a register of LMUL 2
-    mipp::Vd<float>     vn = mipp::ncvt<float>(vw);         // and back to float: == a
+    mipp::Vd<float, 2>  ab = mipp::combine(a, b);   // {a, b}: twice as many elements
+    mipp::Vd<float>     lo = mipp::lo(ab);          // == a
+    mipp::Vd<float>     hi = mipp::hi(ab);          // == b
+    mipp::Vd<double, 2> vw = mipp::wcvt<double>(a); // a as double, in a register of LMUL 2
+    mipp::Vd<float>     vn = mipp::ncvt<float>(vw); // and back to float: == a
     // --8<-- [end:changing_lmul]
     const int N = mipp::Vd<float>::N();
     for (int i = 0; i < N; i++) {

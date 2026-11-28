@@ -121,11 +121,11 @@ static void changing_lmul(void)
     /* --8<-- [start:changing_lmul] */
     vd_float32_t    a  = mipp_loadu_float32(ptr);
     vd_float32_t    b  = mipp_loadu_float32(ptr + MIPP_N_FLOAT32);
-    vd_float32_m2_t ab = mipp_combine_float32(a, b);         // {a, b}: twice as many elements
-    vd_float32_t    lo = mipp_lo_float32_m2(ab);             // == a
-    vd_float32_t    hi = mipp_hi_float32_m2(ab);             // == b
-    vd_float64_m2_t vw = mipp_wcvt_float32_float64(a);       // a as double, in a register of LMUL 2
-    vd_float32_t    vn = mipp_ncvt_float64_float32_m2(vw);   // and back to float: == a
+    vd_float32_m2_t ab = mipp_combine_float32(a, b);       // {a, b}: twice as many elements
+    vd_float32_t    lo = mipp_lo_float32_m2(ab);           // == a
+    vd_float32_t    hi = mipp_hi_float32_m2(ab);           // == b
+    vd_float64_m2_t vw = mipp_wcvt_float32_float64(a);     // a as double, in a register of LMUL 2
+    vd_float32_t    vn = mipp_ncvt_float64_float32_m2(vw); // and back to float: == a
     /* --8<-- [end:changing_lmul] */
     float t[DOC_BUF], l[DOC_BUF], h[DOC_BUF], n[DOC_BUF];
     mipp_storeu_float32_m2(t, ab);

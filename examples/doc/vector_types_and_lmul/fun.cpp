@@ -128,11 +128,11 @@ static void changing_lmul()
     // --8<-- [start:changing_lmul]
     mipp::vd<float>     a  = mipp::loadu<float>(ptr);
     mipp::vd<float>     b  = mipp::loadu<float>(ptr + mipp::N<float>());
-    mipp::vd<float, 2>  ab = mipp::combine(a, b);           // {a, b}: twice as many elements
-    mipp::vd<float>     lo = mipp::lo(ab);                  // == a
-    mipp::vd<float>     hi = mipp::hi(ab);                  // == b
-    mipp::vd<double, 2> vw = mipp::wcvt_float64(a);         // a as double, in a register of LMUL 2
-    mipp::vd<float>     vn = mipp::ncvt_float32(vw);        // and back to float: == a
+    mipp::vd<float, 2>  ab = mipp::combine(a, b);    // {a, b}: twice as many elements
+    mipp::vd<float>     lo = mipp::lo(ab);           // == a
+    mipp::vd<float>     hi = mipp::hi(ab);           // == b
+    mipp::vd<double, 2> vw = mipp::wcvt_float64(a);  // a as double, in a register of LMUL 2
+    mipp::vd<float>     vn = mipp::ncvt_float32(vw); // and back to float: == a
     // --8<-- [end:changing_lmul]
     float t[DOC_BUF], l[DOC_BUF], h[DOC_BUF], n[DOC_BUF];
     mipp::storeu(t, ab);

@@ -37,7 +37,7 @@ static int close_to(float x, float ref)
 static void interleaved(void)
 {
     // --8<-- [start:interleaved]
-    vd_float32_t a = mipp_load_float32(Z);          // re0 im0 re1 im1 ...
+    vd_float32_t a = mipp_load_float32(Z);         // re0 im0 re1 im1 ...
     vd_float32_t b = mipp_load_float32(W);
     vd_float32_t p = mipp_cmul_float32(a, b);      // a * b
     vd_float32_t q = mipp_cdiv_float32(a, b);      // a / b

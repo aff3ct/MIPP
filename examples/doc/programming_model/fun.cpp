@@ -39,8 +39,8 @@ static void auto_deduction()
 static void explicit_params()
 {
     // --8<-- [start:explicit_params]
-    auto zeroes = mipp::set0<double, 2>();       // mipp::vd<double, 2>
-    auto scalar_val = mipp::set1<int32_t>(42);   // mipp::vd<int32_t, 1>
+    auto zeroes = mipp::set0<double, 2>();     // mipp::vd<double, 2>
+    auto scalar_val = mipp::set1<int32_t>(42); // mipp::vd<int32_t, 1>
     // --8<-- [end:explicit_params]
     double z[DOC_BUF];
     int32_t s[DOC_BUF];

@@ -197,11 +197,11 @@ struct Vm {
 
     // Constructors
     Vm() = default;
-    Vm(vm<T, LMUL> vm0);                          // Wraps a low-level vm register
-    Vm(const bool val);                           // All lanes active or inactive (mipp::set1_k)
-    Vm(const bool vals[mipp::N<T, LMUL>()]);      // Lane i active iff vals[i] (mipp::set_k)
-    Vm(std::initializer_list<bool> l);            // {b0, b1, ...}: the N() lanes in order; {b}: broadcast
-    Vm(const int32_t*) = delete;                  // An int32_t array (C API) is rejected, see below
+    Vm(vm<T, LMUL> vm0);                        // Wraps a low-level vm register
+    Vm(const bool val);                         // All lanes active or inactive (mipp::set1_k)
+    Vm(const bool vals[mipp::N<T, LMUL>()]);    // Lane i active iff vals[i] (mipp::set_k)
+    Vm(std::initializer_list<bool> l);          // {b0, b1, ...}: the N() lanes in order; {b}: broadcast
+    Vm(const int32_t*) = delete;                // An int32_t array (C API) is rejected, see below
 
     // Implicit conversion to the low-level register (interoperability with the C++ Functional API)
     operator vm<T, LMUL>() const;

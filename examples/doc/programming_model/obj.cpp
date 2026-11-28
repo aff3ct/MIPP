@@ -72,11 +72,11 @@ static void utilities()
     std::ostringstream out;
     // --8<-- [start:utilities]
     const mipp::Vd<float> v(A);
-    out << v << "\n";                                     // [-3, -2, -1, 0 | 1, 2, 3, -3 | ...]
-    out << (v > mipp::Vd<float>(0.f)) << "\n";            // [0, 0, 0, 0 | 1, 1, 1, 0 | ...]
+    out << v << "\n";                                    // [-3, -2, -1, 0 | 1, 2, 3, -3 | ...]
+    out << (v > mipp::Vd<float>(0.f)) << "\n";           // [0, 0, 0, 0 | 1, 1, 1, 0 | ...]
 
-    float vmax = mipp::reduce(v, mipp::op::max());        // largest lane of v
-    float total = mipp::reduce(B, 100, mipp::op::add());  // sum of the 100 elements of B
+    float vmax = mipp::reduce(v, mipp::op::max());       // largest lane of v
+    float total = mipp::reduce(B, 100, mipp::op::add()); // sum of the 100 elements of B
     // --8<-- [end:utilities]
     float ref_max = A[0], ref_total = 0.f;
     for (int i = 1; i < mipp::Vd<float>::N(); i++)
