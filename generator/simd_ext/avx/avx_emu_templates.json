@@ -347,6 +347,34 @@
             "return (int32_t)(__builtin_popcount((unsigned){{ isa.prefix }}_movemask_{{ 'ps' if dt_par.n_bits == 32 else 'pd' }}({% if dt_par.category == 'float' %}vm0.vm{% else %}{{ isa.prefix }}_castsi256_{{ 'ps' if dt_par.n_bits == 32 else 'pd' }}(vm0.vm){% endif %})));"
         ]
     },
+    "rea_findfirst_epi8": {
+        "format": "long",
+        "code": [
+            "const unsigned m = (unsigned){{ isa.prefix }}_movemask_epi8(vm0.vm);",
+            "return m ? (int32_t)(__builtin_ctz(m)) / {{ dt_par.n_bits // 8 }} : -1;"
+        ]
+    },
+    "rea_findfirst_ps": {
+        "format": "long",
+        "code": [
+            "const unsigned m = (unsigned){{ isa.prefix }}_movemask_{{ 'ps' if dt_par.n_bits == 32 else 'pd' }}({% if dt_par.category == 'float' %}vm0.vm{% else %}{{ isa.prefix }}_castsi256_{{ 'ps' if dt_par.n_bits == 32 else 'pd' }}(vm0.vm){% endif %});",
+            "return m ? (int32_t)(__builtin_ctz(m)) : -1;"
+        ]
+    },
+    "rea_findlast_epi8": {
+        "format": "long",
+        "code": [
+            "const unsigned m = (unsigned){{ isa.prefix }}_movemask_epi8(vm0.vm);",
+            "return m ? (int32_t)(31 - __builtin_clz(m)) / {{ dt_par.n_bits // 8 }} : -1;"
+        ]
+    },
+    "rea_findlast_ps": {
+        "format": "long",
+        "code": [
+            "const unsigned m = (unsigned){{ isa.prefix }}_movemask_{{ 'ps' if dt_par.n_bits == 32 else 'pd' }}({% if dt_par.category == 'float' %}vm0.vm{% else %}{{ isa.prefix }}_castsi256_{{ 'ps' if dt_par.n_bits == 32 else 'pd' }}(vm0.vm){% endif %});",
+            "return m ? (int32_t)(31 - __builtin_clz(m)) : -1;"
+        ]
+    },
     "rea_permute2_32": {
         "format": "long",
         "code": [

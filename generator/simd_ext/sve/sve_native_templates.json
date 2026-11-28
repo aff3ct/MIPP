@@ -65,6 +65,10 @@
         "format": "short",
         "code": "{{ isa.prefix }}{{ instr_name }}_n_{{ isa_dt_par.data_ext }}_z(vm0.vm, vd0.vd, 2);"
     },
+    "firstn": {
+        "format": "short",
+        "code": "{{ isa.prefix }}whilelt_{{ isa_dt_par.data_ext_logi }}_s32(0, s0);"
+    },
     "form_n_cmp": {
         "format": "short",
         "code": [
@@ -113,6 +117,15 @@
         "format": "long",
         "code": [
             "return {{ isa.prefix }}lasta_{{ isa_dt_par.data_ext }}(svpfalse_b(), vd0.vd);"
+        ]
+    },
+    "iota": {
+        "format": "long",
+        "code": [
+            "%vd<tp>% res;",
+            "{% if dt_par.category == 'float' %}res.vd = {{ isa.prefix }}cvt_{{ isa_dt_par.data_ext }}_s{{ dt_par.n_bits }}_x(svptrue_{{ isa_dt_par.data_ext_logi }}(), {{ isa.prefix }}index_s{{ dt_par.n_bits }}(0, 1));",
+            "{% else %}res.vd = {{ isa.prefix }}index_{{ isa_dt_par.data_ext }}(0, 1);{% endif %}",
+            "return res;"
         ]
     },
     "isnan_float": {

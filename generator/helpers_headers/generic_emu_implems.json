@@ -754,6 +754,24 @@
             "template_ref": "tpl_generic_emu.exp_f64"
         }
     ],
+    "findfirst": [
+        {
+            "datatypes": "all_datatypes",
+            "template_ref": "tpl_generic_emu.findfirst_hmin"
+        }
+    ],
+    "findlast": [
+        {
+            "datatypes": "all_datatypes",
+            "template_ref": "tpl_generic_emu.findlast_hmax"
+        }
+    ],
+    "firstn": [
+        {
+            "datatypes": "all_datatypes",
+            "template_ref": "tpl_generic_emu.firstn_cmplt"
+        }
+    ],
     "floor": [
         {
             "datatypes": "all_int_uint",
@@ -948,6 +966,12 @@
                 "avx512"
             ],
             "template_ref": "tpl_generic_emu.getfirst"
+        }
+    ],
+    "iota": [
+        {
+            "datatypes": "all_datatypes",
+            "template_ref": "tpl_generic_emu.iota_store"
         }
     ],
     "isfinite": [

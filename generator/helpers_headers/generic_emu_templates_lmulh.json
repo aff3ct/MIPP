@@ -102,6 +102,47 @@
             "return res;"
         ]
     },
+    "findfirst": {
+        "format": "long",
+        "code": [
+            "{% if lmul == 1 %}",
+            "return %findfirst<tp>%(vm0);",
+            "{% else %}",
+            "%s<c:int|b:32>% r = %findfirst<c:tp|b:tp|m:tp/2>%(vm0.lo);",
+            "if (r >= 0)",
+            "\treturn r;",
+            "r = %findfirst<c:tp|b:tp|m:tp/2>%(vm0.hi);",
+            "return r < 0 ? -1 : r + (%s<c:int|b:32>%)(%N<tp>% / 2);",
+            "{% endif %}"
+        ]
+    },
+    "findlast": {
+        "format": "long",
+        "code": [
+            "{% if lmul == 1 %}",
+            "return %findlast<tp>%(vm0);",
+            "{% else %}",
+            "%s<c:int|b:32>% r = %findlast<c:tp|b:tp|m:tp/2>%(vm0.hi);",
+            "if (r >= 0)",
+            "\treturn r + (%s<c:int|b:32>%)(%N<tp>% / 2);",
+            "return %findlast<c:tp|b:tp|m:tp/2>%(vm0.lo);",
+            "{% endif %}"
+        ]
+    },
+    "firstn": {
+        "format": "long",
+        "code": [
+            "{% if lmul == 1 %}",
+            "return %firstn<tp>%(s0);",
+            "{% else %}",
+            "%vm<tp>% res;",
+            "const %s<c:int|b:32>% h = (%s<c:int|b:32>%)(%N<tp>% / 2);",
+            "res.lo = %firstn<c:tp|b:tp|m:tp/2>%(s0);",
+            "res.hi = %firstn<c:tp|b:tp|m:tp/2>%(s0 > h ? s0 - h : 0);",
+            "return res;",
+            "{% endif %}"
+        ]
+    },
     "hadd": {
         "format": "long",
         "code": [
@@ -199,6 +240,19 @@
             "%s<tp>% s2 = %hmul<c:tp|b:tp|m:tp/2|v:U>%(vd0.hi);",
             "{% endif %}",
             "return s1 * s2;",
+            "{% endif %}"
+        ]
+    },
+    "iota": {
+        "format": "long",
+        "code": [
+            "{% if lmul == 1 %}",
+            "return %iota<tp>%();",
+            "{% else %}",
+            "%vd<tp>% res;",
+            "res.lo = %iota<c:tp|b:tp|m:tp/2>%();",
+            "res.hi = %add<c:tp|b:tp|m:tp/2>%(res.lo, %set1<c:tp|b:tp|m:tp/2>%((%s<tp>%)(%N<tp>% / 2)));",
+            "return res;",
             "{% endif %}"
         ]
     },

@@ -317,6 +317,13 @@
             "template": "rea_expand"
         }
     ],
+    "firstn": [
+        {
+            "instr_name": "vmsltu",
+            "datatypes": "all_datatypes",
+            "template": "firstn"
+        }
+    ],
     "floor": [
         {
             "instr_name": "RDN",

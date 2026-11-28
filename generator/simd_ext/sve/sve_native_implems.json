@@ -583,6 +583,13 @@
             "template": "rea_self2"
         }
     ],
+    "firstn": [
+        {
+            "instr_name": "whilelt",
+            "datatypes": "all_datatypes",
+            "template": "firstn"
+        }
+    ],
     "floor": [
         {
             "instr_name": "rintm",
@@ -838,6 +845,15 @@
             "instr_name": "minv",
             "datatypes": "all_datatypes",
             "template": "reduce"
+        }
+    ],
+    "iota": [
+        {
+            "instr_name": "index",
+            "datatypes": "all_datatypes",
+            "template": "iota",
+            "skip_audit_level": true,
+            "skip_audit_level_reason": "index, then a conversion of the indices for the floating-point types."
         }
     ],
     "isnan": [

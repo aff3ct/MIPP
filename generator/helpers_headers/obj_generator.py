@@ -238,6 +238,18 @@ def generate_obj_func_file(fn, output_dir="../include", fine=False):
         lines.append("{ return Vd<T, LMUL>(mipp::set0<T, LMUL>()); }")
         lines.append("")
 
+    elif fn == "iota":
+        lines.append("template <typename T, int LMUL = 1>")
+        lines.append("inline Vd<T, LMUL> iota_obj()")
+        lines.append("{ return Vd<T, LMUL>(mipp::iota<T, LMUL>()); }")
+        lines.append("")
+
+    elif fn == "firstn":
+        lines.append("template <typename T, int LMUL = 1>")
+        lines.append("inline Vm<T, LMUL> firstn_obj(const int32_t s0)")
+        lines.append("{ return Vm<T, LMUL>(mipp::firstn<T, LMUL>(s0)); }")
+        lines.append("")
+
     elif fn == "set0_k":
         lines.append("template <typename T, int LMUL = 1>")
         lines.append("inline Vm<T, LMUL> set0_k_obj()")
@@ -365,9 +377,9 @@ def generate_obj_func_file(fn, output_dir="../include", fine=False):
             lines.append(f"{{ vm0 = vm0 {op} Vm<T, LMUL>(val); return vm0; }}")
             lines.append("")
 
-    elif args == ["msk"] and fn in ("notb_k", "none", "any", "all", "count"):
+    elif args == ["msk"] and fn in ("notb_k", "none", "any", "all", "count", "findfirst", "findlast"):
         lines.append("template <typename T, int LMUL = 1>")
-        ret_t = "int32_t" if fn in ("none", "any", "all", "count") else "Vm<T, LMUL>"
+        ret_t = "int32_t" if fn in ("none", "any", "all", "count", "findfirst", "findlast") else "Vm<T, LMUL>"
         lines.append(f"inline {ret_t} {cpp_fn}(const Vm<T, LMUL>& vm0)")
         lines.append(f"{{ return {ret_t if ret_t == 'int32_t' else 'Vm<T, LMUL>'}(mipp::{cpp_fn}(vm0.vm)); }}")
         lines.append("")

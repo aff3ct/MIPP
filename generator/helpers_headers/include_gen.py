@@ -856,7 +856,7 @@ class IncludeManager:
                     if v in ("m", "z", "s"):
                         item["dependencies"].add(f"mipp/internal/simd_ext/{isa}/c/functions/{category}/u/{l}/{func}.h")
                     # Generic template if masked or set
-                    if v in ("m", "z", "s") or func in ["set0", "set0_k", "set", "set_k", "set1", "set1_k"] + list(LOAD_FUNCS):
+                    if v in ("m", "z", "s") or func in ["set0", "set0_k", "set", "set_k", "set1", "set1_k", "iota", "firstn"] + list(LOAD_FUNCS):
                         item["dependencies"].add(f"mipp/internal/templates/cpp/functions/{category}/{func}.hpp")
                 elif layer_name not in ("c", "cpp"):
                     # C SIMD / Scalar ISA layer

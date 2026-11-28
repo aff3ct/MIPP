@@ -326,6 +326,25 @@
         "lane_crossing": true,
         "variants": ["u"]
     },
+    "findfirst": {
+        "proto_ref": "ret_i32_1arg_msk",
+        "datatypes": "all_datatypes",
+        "horizontal": true,
+        "variants": ["u"]
+    },
+    "findlast": {
+        "proto_ref": "ret_i32_1arg_msk",
+        "datatypes": "all_datatypes",
+        "horizontal": true,
+        "variants": ["u"]
+    },
+    "firstn": {
+        "proto_ref": "ret_msk_1arg_i32",
+        "datatypes": "all_datatypes",
+        "horizontal": false,
+        "lane_crossing": true,
+        "variants": ["u"]
+    },
     "floor": {
         "proto_ref": "ret_reg_1arg_reg",
         "datatypes": "all_datatypes",
@@ -441,6 +460,13 @@
         "datatypes": "all_datatypes",
         "horizontal": true,
         "variants": ["u", "z"]
+    },
+    "iota": {
+        "proto_ref": "ret_reg_0arg",
+        "datatypes": "all_datatypes",
+        "horizontal": false,
+        "lane_crossing": true,
+        "variants": ["u"]
     },
     "isfinite": {
         "proto_ref": "ret_msk_1arg_reg",

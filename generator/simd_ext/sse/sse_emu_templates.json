@@ -294,6 +294,20 @@
             "return res;"
         ]
     },
+    "rea_findfirst": {
+        "format": "long",
+        "code": [
+            "const unsigned m = (unsigned){{ isa.prefix }}_movemask_{{ isa_dt_par.data_ext_logi if isa_dt_par.data_ext_logi != 'si128' else 'epi8' }}(vm0.vm);",
+            "return m ? (int32_t)(__builtin_ctz(m)) / {{ (dt_par.n_bits // 8) if isa_dt_par.data_ext_logi == 'si128' else 1 }} : -1;"
+        ]
+    },
+    "rea_findlast": {
+        "format": "long",
+        "code": [
+            "const unsigned m = (unsigned){{ isa.prefix }}_movemask_{{ isa_dt_par.data_ext_logi if isa_dt_par.data_ext_logi != 'si128' else 'epi8' }}(vm0.vm);",
+            "return m ? (int32_t)(31 - __builtin_clz(m)) / {{ (dt_par.n_bits // 8) if isa_dt_par.data_ext_logi == 'si128' else 1 }} : -1;"
+        ]
+    },
     "rea_permute2_pshufb": {
         "format": "long",
         "code": [

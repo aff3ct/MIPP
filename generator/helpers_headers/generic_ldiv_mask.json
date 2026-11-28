@@ -60,6 +60,23 @@
             ]
         }
     ],
+    "findfirst|findlast": [
+        {
+            "code": [
+                "{{ lanemask() }}",
+                "{{ wrap('vm0') }}",
+                "return {{ call1(f, call1('andb_k', 'w_vm0', 'lm')) }};"
+            ]
+        }
+    ],
+    "firstn": [
+        {
+            "code": [
+                "// the lower lanes of the LMUL 1 mask",
+                "{{ ret_d2(call1('firstn', 's0')) }}"
+            ]
+        }
+    ],
     "gather": [
         {
             "level": 3,
@@ -142,6 +159,14 @@
                 "\tbuf[i] = (i < %N<tp|m:tp/2>%) ? (int32_t){{ call1('get_k', 'w_vm0', 'i + %N<tp|m:tp/2>%') }} : 0;",
                 "res.vm = {{ call1('set_k', 'buf') }}.vm;",
                 "return res;"
+            ]
+        }
+    ],
+    "iota": [
+        {
+            "code": [
+                "// the lower lanes of the LMUL 1 indices",
+                "{{ ret_d2(call1('iota')) }}"
             ]
         }
     ],

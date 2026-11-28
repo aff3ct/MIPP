@@ -1024,6 +1024,8 @@ class TestsBuilderEngine:
             "set_k": "set_k_obj",
             "set0_k": "set0_k_obj",
             "set1_k": "set1_k_obj",
+            "iota": "iota_obj",
+            "firstn": "firstn_obj",
         }
         fname = obj_name_map.get(func_name, self.interfaces.get(func_name, {}).get("cpp_name", func_name))
         call_args = ", ".join(args)

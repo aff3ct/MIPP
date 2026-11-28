@@ -558,6 +558,20 @@
         "format": "short",
         "code": "{{ isa.prefix }}_maskz_expandloadu_{{ isa_dt_par.data_ext if dt_par.category == 'float' else 'epi' ~ dt_par.n_bits }}(vm0.vm, p0);"
     },
+    "rea_findfirst": {
+        "format": "long",
+        "code": [
+            "const unsigned long long m = (unsigned long long)vm0.vm;",
+            "return m ? (int32_t)(__builtin_ctzll(m)) : -1;"
+        ]
+    },
+    "rea_findlast": {
+        "format": "long",
+        "code": [
+            "const unsigned long long m = (unsigned long long)vm0.vm;",
+            "return m ? (int32_t)(63 - __builtin_clzll(m)) : -1;"
+        ]
+    },
     "rea_maskz_op": {
         "format": "short",
         "code": "{{ isa.prefix }}_maskz_{{ instr_name }}_{{ isa_dt_par.data_ext if dt_par.category == 'float' else 'epi' ~ dt_par.n_bits }}(vm0.vm, vd0.vd);"

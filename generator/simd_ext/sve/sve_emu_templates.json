@@ -24,6 +24,25 @@
             "return res;"
         ]
     },
+    "findfirst": {
+        "format": "long",
+        "code": [
+            "const svbool_t pg = svptrue_{{ isa_dt_par.data_ext_logi }}();",
+            "if (!{{ isa.prefix }}ptest_any(pg, vm0.vm))",
+            "\treturn -1;",
+            "// the number of lanes before the first active one",
+            "return (%s<c:int|b:32>%){{ isa.prefix }}cntp_{{ isa_dt_par.data_ext_logi }}(pg, {{ isa.prefix }}brkb_b_z(pg, vm0.vm));"
+        ]
+    },
+    "findlast": {
+        "format": "long",
+        "code": [
+            "if (!{{ isa.prefix }}ptest_any(svptrue_{{ isa_dt_par.data_ext_logi }}(), vm0.vm))",
+            "\treturn -1;",
+            "// the last active lane of the indices",
+            "return (%s<c:int|b:32>%){{ isa.prefix }}lastb_u{{ dt_par.n_bits }}(vm0.vm, {{ isa.prefix }}index_u{{ dt_par.n_bits }}(0, 1));"
+        ]
+    },
     "gather_s": {
         "format": "long",
         "code": [

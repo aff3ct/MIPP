@@ -809,6 +809,13 @@
             "variant": "m"
         }
     ],
+    "findfirst": [
+        {
+            "instr_name": "vfirst",
+            "datatypes": "all_datatypes",
+            "template": "findfirst"
+        }
+    ],
     "floor": [
         {
             "instr_name": "vfcvt",
@@ -941,6 +948,15 @@
             "instr_name": "fmv",
             "datatypes": "all_float",
             "template": "float_getfirst"
+        }
+    ],
+    "iota": [
+        {
+            "instr_name": "vid",
+            "datatypes": "all_datatypes",
+            "template": "iota",
+            "skip_audit_level": true,
+            "skip_audit_level_reason": "vid, then a reinterpretation (signed integers) or a conversion (floating-point types) of the indices."
         }
     ],
     "isnan": [

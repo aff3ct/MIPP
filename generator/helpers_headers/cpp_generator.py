@@ -227,7 +227,8 @@ def _cpp_base_name(funcs, f):
     return funcs[f].get("cpp_name", f)
 
 
-set_functions = ["set0", "set0_k", "set", "set_k", "set1", "set1_k"] + list(LOAD_FUNCS)
+# functions without a register argument: their datatype and LMUL are template parameters (iota as set0, firstn as set1_k)
+set_functions = ["set0", "set0_k", "set", "set_k", "set1", "set1_k", "iota", "firstn"] + list(LOAD_FUNCS)
 
 
 # duplicate of c_generator ...

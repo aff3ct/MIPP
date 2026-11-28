@@ -97,6 +97,20 @@
             "template": "bin_s"
         }
     ],
+    "findfirst": [
+        {
+            "instr_name": "brkb",
+            "datatypes": "all_datatypes",
+            "template": "findfirst"
+        }
+    ],
+    "findlast": [
+        {
+            "instr_name": "lastb",
+            "datatypes": "all_datatypes",
+            "template": "findlast"
+        }
+    ],
     "fmadd": [
         {
             "instr_name": "mad",

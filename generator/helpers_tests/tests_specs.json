@@ -899,6 +899,60 @@
         "compress": {
             "support_obj": true
         },
+        "findfirst": {
+            "support_obj": true,
+            "mask_pattern": "reduction_cycle"
+        },
+        "findlast": {
+            "support_obj": true,
+            "mask_pattern": "reduction_cycle"
+        },
+        "firstn": {
+            "domain": {
+                "by_datatype": {
+                    "float32": {
+                        "min": -3,
+                        "max": 40
+                    },
+                    "float64": {
+                        "min": -3,
+                        "max": 40
+                    },
+                    "int8": {
+                        "min": -3,
+                        "max": 40
+                    },
+                    "int16": {
+                        "min": -3,
+                        "max": 40
+                    },
+                    "int32": {
+                        "min": -3,
+                        "max": 40
+                    },
+                    "int64": {
+                        "min": -3,
+                        "max": 40
+                    },
+                    "uint8": {
+                        "min": 0,
+                        "max": 40
+                    },
+                    "uint16": {
+                        "min": 0,
+                        "max": 40
+                    },
+                    "uint32": {
+                        "min": 0,
+                        "max": 40
+                    },
+                    "uint64": {
+                        "min": 0,
+                        "max": 40
+                    }
+                }
+            }
+        },
         "floor": {
             "special_values": {
                 "by_datatype": {

@@ -800,6 +800,44 @@
             ]
         }
     ],
+    "findfirst": [
+        {
+            "type": "vector-wide",
+            "datatypes": "all_defs",
+            "variants": [],
+            "implem": [
+                "for (size_t i = 0; i < %N<tp>%; i++)",
+                "\tif (vm0.vm[i] != 0) return (%s<c:int|b:32>%)i;",
+                "return -1;"
+            ]
+        }
+    ],
+    "findlast": [
+        {
+            "type": "vector-wide",
+            "datatypes": "all_defs",
+            "variants": [],
+            "implem": [
+                "for (size_t i = %N<tp>%; i > 0; i--)",
+                "\tif (vm0.vm[i - 1] != 0) return (%s<c:int|b:32>%)(i - 1);",
+                "return -1;"
+            ]
+        }
+    ],
+    "firstn": [
+        {
+            "type": "vector-wide",
+            "datatypes": "all_defs",
+            "variants": [],
+            "implem": [
+                "%vm<tr>% res;",
+                "%s<c:int|b:tr>% m_on = -1, m_off = 0;",
+                "for (size_t i = 0; i < %N<tr>%; i++)",
+                "\tMIPP_BIT_CAST_1(&res.vm[i], ((int64_t)i < (int64_t)s0) ? &m_on : &m_off);",
+                "return res;"
+            ]
+        }
+    ],
     "floor": [
         {
             "type": "element-wide",
@@ -1126,6 +1164,16 @@
                 "\tresv *=  %!pred_cond!% vd0.vd[i] %!pred_alt!%;",
                 "",
                 "return resv;"
+            ]
+        }
+    ],
+    "iota": [
+        {
+            "type": "element-wide",
+            "datatypes": "all_defs",
+            "variants": [],
+            "implem": [
+                "res.vd[i] = (%s<tp>%)i;"
             ]
         }
     ],

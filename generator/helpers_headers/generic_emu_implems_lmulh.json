@@ -71,6 +71,30 @@
             "template_ref": "tpl_horiz_lmul_generic_emu.expand"
         }
     ],
+    "findfirst": [
+        {
+            "instr_name": "findfirst",
+            "datatypes": "all_datatypes",
+            "mode": "horiz_lmul",
+            "template_ref": "tpl_horiz_lmul_generic_emu.findfirst"
+        }
+    ],
+    "findlast": [
+        {
+            "instr_name": "findlast",
+            "datatypes": "all_datatypes",
+            "mode": "horiz_lmul",
+            "template_ref": "tpl_horiz_lmul_generic_emu.findlast"
+        }
+    ],
+    "firstn": [
+        {
+            "instr_name": "firstn",
+            "datatypes": "all_datatypes",
+            "mode": "horiz_lmul",
+            "template_ref": "tpl_horiz_lmul_generic_emu.firstn"
+        }
+    ],
     "get": [
         {
             "instr_name": "get",
@@ -133,6 +157,14 @@
             "datatypes": "all_datatypes",
             "mode": "horiz_lmul",
             "template_ref": "tpl_horiz_lmul_generic_emu.hmul"
+        }
+    ],
+    "iota": [
+        {
+            "instr_name": "iota",
+            "datatypes": "all_datatypes",
+            "mode": "horiz_lmul",
+            "template_ref": "tpl_horiz_lmul_generic_emu.iota"
         }
     ],
     "loadu_expand": [

@@ -97,6 +97,18 @@
             "return res;"
         ]
     },
+    "firstn": {
+        "format": "long",
+        "code": [
+            "%vm<tp>% res;",
+            "const size_t n = %N<tp>%;",
+            "if (s0 >= (%s<c:int|b:32>%)n)",
+            "\tres.vm = {{ isa.prefix }}_vmset_m_{{ isa_dt_par.data_ext_logi }}(n);",
+            "else // 0 <= s0 < n: the count fits in the lanes, as their indices",
+            "\tres.vm = {{ isa.prefix }}_vmsltu_vx_{{ isa_dt_par.uint_data_ext }}_{{ isa_dt_par.data_ext_logi }}({{ isa.prefix }}_vid_v_{{ isa_dt_par.uint_data_ext }}(n), (%s<c:uint|b:tp>%)(s0 < 0 ? 0 : s0), n);",
+            "return res;"
+        ]
+    },
     "float32_andnb": {
         "format": "long",
         "code": [

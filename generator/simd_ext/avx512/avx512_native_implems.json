@@ -1563,6 +1563,24 @@
             "if": "defined(__AVX512VBMI2__)"
         }
     ],
+    "findfirst": [
+        {
+            "instr_name": "findfirst",
+            "datatypes": "all_datatypes",
+            "template": "rea_findfirst",
+            "skip_audit_level": true,
+            "skip_audit_level_reason": "The mask is an integer: one tzcnt / lzcnt instruction (a builtin, not an intrinsic of the ISA)."
+        }
+    ],
+    "findlast": [
+        {
+            "instr_name": "findlast",
+            "datatypes": "all_datatypes",
+            "template": "rea_findlast",
+            "skip_audit_level": true,
+            "skip_audit_level_reason": "The mask is an integer: one tzcnt / lzcnt instruction (a builtin, not an intrinsic of the ISA)."
+        }
+    ],
     "floor": [
         {
             "instr_name": "roundscale",

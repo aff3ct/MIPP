@@ -191,7 +191,7 @@ class CppDialectAdapter(DialectAdapter):
             base_fname = "cast" if fname == "cast_k" else fname
             dt_dst = dt_ext.split(",")[-1].split("_")[-1]
             return f"mipp::{base_fname}_{dt_dst}({args_str})"
-        if fname in ("set", "set_k", "set1", "set1_k", "set0", "set0_k", "load", "loadu", "loadu_unzip"):
+        if fname in ("set", "set_k", "set1", "set1_k", "set0", "set0_k", "iota", "firstn", "load", "loadu", "loadu_unzip"):
             if coeff != "1":
                 return f"mipp::{fname}<T, {coeff}>({args_str})"
             return f"mipp::{fname}<T>({args_str})"
@@ -212,7 +212,7 @@ class CppDialectAdapter(DialectAdapter):
             base_fname = "cast" if fname == "cast_k" else fname
             dt_dst = dt_ext.split(",")[-1].split("_")[-1]
             return f"mipp::{base_fname}_{dt_dst}({args_str})"
-        if fname in ("set", "set_k", "set1", "set1_k", "set0", "set0_k", "load", "loadu", "loadu_unzip"):
+        if fname in ("set", "set_k", "set1", "set1_k", "set0", "set0_k", "iota", "firstn", "load", "loadu", "loadu_unzip"):
             return f"mipp::{fname}<T, {coeff}, mipp::ISA::SCALAR>({args_str})"
         return f"mipp::{fname}({args_str})"
 
@@ -384,6 +384,8 @@ class CppObjDialectAdapter(DialectAdapter):
             "set_k": "set_k_obj",
             "set0_k": "set0_k_obj",
             "set1_k": "set1_k_obj",
+            "iota": "iota_obj",
+            "firstn": "firstn_obj",
             "cast_k": "cast",
         }
         fname = obj_name_map.get(func_name, func_name)

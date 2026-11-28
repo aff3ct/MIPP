@@ -49,6 +49,8 @@
         "wcvt"
     ],
     "load": [
+        "firstn",
+        "iota",
         "load",
         "loadu",
         "set",
@@ -145,6 +147,8 @@
         "expand"
     ],
     "reduction": [
+        "findfirst",
+        "findlast",
         "hadd",
         "hadds",
         "hmul",

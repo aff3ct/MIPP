@@ -147,9 +147,25 @@
     "description": "The active lanes of `vd0` (mask `vm0`), in order, packed at the beginning of the register; the other lanes are zero.",
     "latex": "\\text{res} = (vd0_i)_{vm0_i \\neq 0},\\ 0, \\ldots"
   },
+  "findfirst": {
+    "description": "Returns the index of the first active lane of a mask register, or $-1$ when no lane is active.",
+    "latex": "\\text{res} = \\min \\{ i \\mid m_i \\} \\text{ or } -1"
+  },
+  "findlast": {
+    "description": "Returns the index of the last active lane of a mask register, or $-1$ when no lane is active.",
+    "latex": "\\text{res} = \\max \\{ i \\mid m_i \\} \\text{ or } -1"
+  },
+  "firstn": {
+    "description": "Returns the mask of the first $n$ lanes: the lane $i$ is active when $i < n$. No lane is active for $n \\le 0$, every lane for $n \\ge N$. It is the mask of the last iteration of a loop: `firstn(len - i)`.",
+    "latex": "m_{\\text{res}, i} = (i < s0)"
+  },
   "floor": {
     "description": "Rounds each floating-point element down, toward $-\\infty$, as the C function `floor`: `2.7` gives `2` and `-2.3` gives `-3`. The sign of a zero is kept (`-0.0` gives `-0.0`). The integers are returned unchanged.",
     "latex": "\\text{res}_i = \\lfloor vd0_i \\rfloor"
+  },
+  "iota": {
+    "description": "Returns the register of the lane indices: the lane $i$ holds $i$ ($0, 1, \\ldots, N - 1$). For the 8-bit integers, the indices wrap around beyond 127 (`int8`) or 255 (`uint8`), on the registers of more than 128 or 256 lanes.",
+    "latex": "\\text{res}_i = i"
   },
   "isfinite": {
     "description": "Returns the mask of the elements that are finite: neither infinite nor NaN. Zeros and subnormal values are finite.",

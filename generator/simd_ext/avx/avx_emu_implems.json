@@ -164,6 +164,56 @@
             "if": "defined(__AVX2__)"
         }
     ],
+    "findfirst": [
+        {
+            "instr_name": "findfirst",
+            "datatypes": [
+                "float32",
+                "int32",
+                "uint32",
+                "float64",
+                "int64",
+                "uint64"
+            ],
+            "template": "rea_findfirst_ps"
+        },
+        {
+            "instr_name": "findfirst",
+            "datatypes": [
+                "int16",
+                "uint16",
+                "int8",
+                "uint8"
+            ],
+            "template": "rea_findfirst_epi8",
+            "if": "defined(__AVX2__)"
+        }
+    ],
+    "findlast": [
+        {
+            "instr_name": "findlast",
+            "datatypes": [
+                "float32",
+                "int32",
+                "uint32",
+                "float64",
+                "int64",
+                "uint64"
+            ],
+            "template": "rea_findlast_ps"
+        },
+        {
+            "instr_name": "findlast",
+            "datatypes": [
+                "int16",
+                "uint16",
+                "int8",
+                "uint8"
+            ],
+            "template": "rea_findlast_epi8",
+            "if": "defined(__AVX2__)"
+        }
+    ],
     "hadd": [
         {
             "instr_name": "add",

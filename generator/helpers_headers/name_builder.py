@@ -411,7 +411,7 @@ def build_proto_set1(dt_ret, isa, func_name, lmul=0, isa_name=True, cpp=False, m
     if func_name == "set1":
         dt_par = f"{dt_ret}_t"
         reg_type = "vd"
-    elif func_name == "set1_k":
+    elif func_name in ("set1_k", "firstn"):
         dt_par = "int32_t"
         reg_type = "vm"
     else:
@@ -526,24 +526,24 @@ def gen_set_func_error(func_name, file):
         print(f"template <typename T, int LMUL=1, ISA ISA_TYPE=DEFAULT_ISA> inline vd<T, LMUL, ISA_TYPE> {func_name}(const T[N<T, LMUL, ISA_TYPE>()]);", file=file)
     if func_name == "set1":
         print(f"template <typename T, int LMUL=1, ISA ISA_TYPE=DEFAULT_ISA> inline vd<T, LMUL, ISA_TYPE> {func_name}(const T);", file=file)
-    if func_name == "set0":
+    if func_name in ("set0", "iota"):
         print(f"template <typename T, int LMUL=1, ISA ISA_TYPE=DEFAULT_ISA> inline vd<T, LMUL, ISA_TYPE> {func_name}();", file=file)
     if func_name == "set_k":
         print(f"template <typename T, int LMUL=1, ISA ISA_TYPE=DEFAULT_ISA> inline vm<T, LMUL, ISA_TYPE> {func_name}(const int32_t[N<T, LMUL, ISA_TYPE>()]);", file=file)
     if func_name == "set0_k":
         print(f"template <typename T, int LMUL=1, ISA ISA_TYPE=DEFAULT_ISA> inline vm<T, LMUL, ISA_TYPE> {func_name}();", file=file)
-    if func_name == "set1_k":
+    if func_name in ("set1_k", "firstn"):
         print(f"template <typename T, int LMUL=1, ISA ISA_TYPE=DEFAULT_ISA> inline vm<T, LMUL, ISA_TYPE> {func_name}(const int32_t s0);", file=file)
     if func_name in LOAD_FUNCS:
         print(f"template <typename T, int LMUL=1, ISA ISA_TYPE=DEFAULT_ISA> inline vd<T, LMUL, ISA_TYPE> {func_name}(const T* p0);", file=file)
 
 def build_proto(proto, dt_par, dt_ret, isa, func_name, lmul=0, isa_name=True, cpp=False, masked_version=False):
     #build proto for set functions
-    if func_name == "set0" or func_name =="set0_k":
+    if func_name in ("set0", "set0_k", "iota"):
         return  build_proto_set0(dt_ret, isa, func_name, lmul=lmul, isa_name=isa_name, cpp=cpp, masked_version=masked_version) +')'
     if func_name == "set" or func_name =="set_k":
         return  build_proto_set(dt_ret, isa, func_name, lmul=lmul, isa_name=isa_name, cpp=cpp, masked_version=masked_version) +')'
-    if func_name =="set1_k" or func_name =="set1":
+    if func_name in ("set1_k", "set1", "firstn"):
         return  build_proto_set1(dt_ret, isa, func_name, lmul=lmul, isa_name=isa_name, cpp=cpp, masked_version=masked_version) +')'
     if func_name in LOAD_FUNCS:
         return  build_proto_load(dt_ret, isa, func_name, lmul=lmul, isa_name=isa_name, cpp=cpp, masked_version=masked_version) +')'

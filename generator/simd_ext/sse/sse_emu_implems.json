@@ -181,6 +181,56 @@
             "if": "defined(__SSE2__)"
         }
     ],
+    "findfirst": [
+        {
+            "instr_name": "findfirst",
+            "datatypes": [
+                "float32"
+            ],
+            "template": "rea_findfirst"
+        },
+        {
+            "instr_name": "findfirst",
+            "datatypes": [
+                "float64",
+                "int64",
+                "uint64",
+                "int32",
+                "uint32",
+                "int16",
+                "uint16",
+                "int8",
+                "uint8"
+            ],
+            "template": "rea_findfirst",
+            "if": "defined(__SSE2__)"
+        }
+    ],
+    "findlast": [
+        {
+            "instr_name": "findlast",
+            "datatypes": [
+                "float32"
+            ],
+            "template": "rea_findlast"
+        },
+        {
+            "instr_name": "findlast",
+            "datatypes": [
+                "float64",
+                "int64",
+                "uint64",
+                "int32",
+                "uint32",
+                "int16",
+                "uint16",
+                "int8",
+                "uint8"
+            ],
+            "template": "rea_findlast",
+            "if": "defined(__SSE2__)"
+        }
+    ],
     "hadd": [
         {
             "instr_name": "add",
