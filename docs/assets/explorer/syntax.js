@@ -222,7 +222,8 @@ export function highlightCpp(code, customMacros = {}, options = {}) {
     } else if (customMacros && customMacros[token]) {
       const macroInfo = customMacros[token];
       const macroDef = typeof macroInfo === "object" ? (macroInfo.definition || macroInfo.body || "") : String(macroInfo);
-      html += `<span class="mipp-hl-macro mipp-macro-ref" data-macro-name="${escapeHtml(token)}" data-macro-def="${escapeHtml(macroDef)}" tabindex="0" role="button" aria-label="${escapeHtml(token)}: macro, its definition">${escapeHtml(token)}</span>`;
+      const macroDesc = typeof macroInfo === "object" ? (macroInfo.description || "") : "";
+      html += `<span class="mipp-hl-macro mipp-macro-ref" data-macro-name="${escapeHtml(token)}" data-macro-def="${escapeHtml(macroDef)}" data-macro-desc="${escapeHtml(macroDesc)}" tabindex="0" role="button" aria-label="${escapeHtml(token)}: macro, its definition">${escapeHtml(token)}</span>`;
     } else if (match[7] && options.isa && isIntrinsicName(token, options.isa) && /^\s*\(/.test(cleanCode.slice(tokenRegex.lastIndex))) {
       html += `<span class="mipp-hl-fn mipp-intrinsic-ref" data-intrinsic="${escapeHtml(token)}" data-isa="${escapeHtml(options.isa)}" tabindex="0" role="button" aria-label="${escapeHtml(token)}: intrinsic, its details">${escapeHtml(token)}</span>`;
     } else if (cls) {
@@ -363,11 +364,13 @@ export function toggleTooltip(anchor, show) {
   show(anchor, true);
 }
 
-/** Opens the tooltip of a macro (its definition); `pinned`: kept open by a click. */
+/** Opens the tooltip of a macro (what it does, then its definition); `pinned`: kept open by a click. */
 export function showMacroTooltip(macroEl, pinned = false) {
   if (!macroEl) return;
   const macroName = macroEl.getAttribute("data-macro-name") || "";
   const macroDef = macroEl.getAttribute("data-macro-def") || "";
+  // `code` spans of the description, the rest escaped
+  const macroDesc = escapeHtml(macroEl.getAttribute("data-macro-desc") || "").replace(/`([^`]+)`/g, "<code>$1</code>");
   if (!macroDef || !tooltipWanted(macroEl, pinned)) return;
 
   const tooltip = document.createElement("div");
@@ -380,7 +383,10 @@ export function showMacroTooltip(macroEl, pinned = false) {
         <button class="mipp-macro-tooltip-close" title="Close">×</button>
       </div>
     </div>
-    <pre class="mipp-macro-tooltip-code mipp-macro-tooltip-body"><code>${escapeHtml(macroDef)}</code></pre>
+    <div class="mipp-macro-tooltip-body">
+      ${macroDesc ? `<p class="mipp-macro-tooltip-desc">${macroDesc}</p>` : ""}
+      <pre class="mipp-macro-tooltip-code"><code>${escapeHtml(macroDef)}</code></pre>
+    </div>
   `;
   openTooltip(tooltip, macroEl, pinned, 650);
 }

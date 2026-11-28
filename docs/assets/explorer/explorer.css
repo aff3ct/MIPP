@@ -1863,6 +1863,21 @@ body.mipp-has-explorer .md-typeset>h1:first-child {
   color: #ef4444;
 }
 
+/* What a macro does, above its definition */
+.mipp-macro-tooltip-desc {
+  margin: 0 0 0.45rem;
+  line-height: 1.45;
+  font-size: var(--mipp-fs-base, 0.72rem);
+}
+
+.mipp-macro-tooltip-desc code {
+  white-space: nowrap;
+  font-size: 0.95em;
+  padding: 0 0.2em;
+  border-radius: 3px;
+  background: var(--md-code-bg-color, #f1f5f9);
+}
+
 .mipp-macro-tooltip-code {
   margin: 0;
   padding: 0.45rem 0.65rem;

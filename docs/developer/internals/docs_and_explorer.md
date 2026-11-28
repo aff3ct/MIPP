@@ -41,6 +41,7 @@ The [API Explorer](../../explorer/index.md) is a client-side application: `docs/
 | :--- | :--- |
 | `isas` | Display metadata of each ISA, from `<isa>_explorer.json` ([Explorer Metadata](../reference/registries/explorer_isa.md)): name, description, Compiler Explorer settings, extensions. |
 | `datatypes`, `datatype_groups`, `mask_modes`, `levels`, `categories` | Values of the filters. |
+| `scalar_macros` | The macros of the scalar references, written once (the details of a function only name the ones it uses): their definition, as in the generated scalar `common.h` (`MIPP_BIT_CAST_1`, `MIPP_SCALAR_N_<TYPE>`...), or the value of a limit of `<stdint.h>` / `<float.h>` (`INT8_MIN`, `FLT_MAX`...), and an English `description`. The tooltip of a macro of the Scalar C Reference tab shows the description, then the definition. |
 | `primitives` | One entry per function. |
 
 The main fields of a `primitives` entry:
@@ -52,7 +53,7 @@ The main fields of a `primitives` entry:
 | `isa_support` | Level and intrinsics per ISA, datatype, mask variant and LMUL. |
 | `prototypes` | The C, C++ Functional and C++ Object prototypes, per LMUL and mask variant (`c99_samples`, `cpp_samples`, `obj_samples`). `defined_lmuls` lists the LMULs where the function exists: the functions that change the LMUL are not generated for every LMUL (no `lo` from `d2`, no `combine` or `wcvt` from `m8`), and for the other LMULs the Explorer shows a notice instead of the prototype. |
 | `snippets`, `doc_url` | Code samples and link to the Function Support page. |
-| `reference_algo`, `reference_algos`, `scalar_macros`, `test_specs` | Scalar reference and test properties. Not in the index: in `mipp_api_details.json`, keyed by function name (see below). |
+| `reference_algo`, `reference_algos`, `scalar_macros`, `test_specs` | Scalar reference, the names of the macros it uses (their definitions are in the `scalar_macros` of the index, `data.js` gives each entry its own) and test properties. Not in the index: in `mipp_api_details.json`, keyed by function name (see below). |
 
 **Utilities.** The functions written by hand in `helpers_headers/templates/` (`utils_generator.py`: aligned memory, printing, `reduce`, `transpose`, `permute<P>`, `mipp_info`) are not in the registry: they have no implementation per ISA. `helpers_headers/registry_utilities.json` lists them, one card each, and `build_utility_entries()` adds them to `primitives` in the category `utilities`, with `kind: "utility"`, a `label` (the shown name), the signatures and the header of each API (`utility.apis`, `utility.headers`, an empty list for an API that does not have the utility) and `doc_url`, the section of the user documentation. Their cards only have the Prototypes tab (signatures and header in the selected API) and a link to that section: no hardware matrix, no scalar reference, no verification specs, no comparison, no mask variant. The script fails when a name is also a function of the registry, or when the page of `doc` does not exist. A new utility is one more entry of that file.
 

@@ -187,42 +187,122 @@ def format_scalar_proto(code):
     return header + body
 
 
-def extract_scalar_macros(scalar_gen_path):
-    """
-    Extracts all custom macro definitions from tpl_header_scalar in scalar_gen.py.
-    """
+def _scalar_macro_description(name):
+    """English description of a macro of the scalar ISA used in the scalar references, or "" (unknown)."""
+    if name == "MIPP_BIT_CAST_1":
+        return ("Copies the bits of `*src_ptr` into `*dst_ptr`, a variable of another type of the same size "
+                "(`sizeof(*dst_ptr)` bytes): the value is reinterpreted, not converted. This is the portable "
+                "way to read the bits of a float as an integer (or the reverse) in C, without the undefined "
+                "behavior of a pointer cast (strict aliasing); compilers reduce it to a register move.")
+    if name == "MIPP_BIT_CAST_N":
+        return ("MIPP_BIT_CAST_1 on `n` consecutive elements: copies the bits of the `n` elements at `src_ptr` "
+                "into the `n` elements at `dst_ptr` (`n * sizeof(*dst_ptr)` bytes), e.g. the lanes of a "
+                "register into a register of another datatype, bit for bit.")
+    m = re.fullmatch(r"MIPP_SCALAR_N_(U?INT|FLOAT)(8|16|32|64)(?:_(M|D)(\d))?", name)
+    if m:
+        dt = m.group(1).lower() + m.group(2)
+        bits = int(m.group(2))
+        k = int(m.group(4)) if m.group(4) else 1
+        div = m.group(3) == "D"
+        if div:
+            where, formula = "a half-register (`d2`)", f"`MIPP_SCALAR_SIZE / {bits} / {k}`"
+        elif k > 1:
+            where, formula = f"a register group of LMUL {k}", f"`MIPP_SCALAR_SIZE / {bits} * {k}`"
+        else:
+            where, formula = "a register", f"`MIPP_SCALAR_SIZE / {bits}`"
+        sizes = (128, 256, 512)
+        vals = [size // bits // k if div else size // bits * k for size in sizes]
+        return (f"Number of lanes of `{dt}` in {where} of the scalar ISA, the bound of the loops: {formula}, "
+                f"where `MIPP_SCALAR_SIZE` is the size of a register in bits (`-DMIPP_SCALAR_SIZE=...`). "
+                f"{vals[0]}, {vals[1]} and {vals[2]} lanes for 128, 256 and 512 bits.")
+    return ""
+
+
+def _standard_macros():
+    """The limits of <stdint.h> and <float.h> used by the scalar references: description and value."""
     macros = {}
-    if not os.path.exists(scalar_gen_path):
+    for bits in (8, 16, 32, 64):
+        for name, value, what in ((f"INT{bits}_MIN", -(1 << (bits - 1)), f"Minimum value of `int{bits}_t`"),
+                                  (f"INT{bits}_MAX", (1 << (bits - 1)) - 1, f"Maximum value of `int{bits}_t`"),
+                                  (f"UINT{bits}_MAX", (1 << bits) - 1, f"Maximum value of `uint{bits}_t`")):
+            power = f"-2^{bits - 1}" if value < 0 else (f"2^{bits - 1} - 1" if name.startswith("INT") else f"2^{bits} - 1")
+            macros[name] = (f"{what}, from the standard header `<stdint.h>`.",
+                            f"#include <stdint.h>\n// {name} == {value} ({power})")
+    macros["FLT_MAX"] = ("Largest finite value of `float32_t` (`float`), from the standard header `<float.h>`.",
+                         "#include <float.h>\n// FLT_MAX == 0x1.fffffep+127 (about 3.40282347e+38)")
+    macros["DBL_MAX"] = ("Largest finite value of `float64_t` (`double`), from the standard header `<float.h>`.",
+                         "#include <float.h>\n// DBL_MAX == 0x1.fffffffffffffp+1023 (about 1.7976931348623157e+308)")
+    return {name: {"name": name, "signature": name, "description": desc, "definition": definition, "body": ""}
+            for name, (desc, definition) in macros.items()}
+
+
+def extract_scalar_macros(common_h_path):
+    """
+    Macros of the scalar references (tooltips of the API Explorer): the #define of the generated
+    scalar common.h (MIPP_BIT_CAST_1, MIPP_SCALAR_N_<TYPE>...), with their text as in the header
+    and an English description, and the limits of <stdint.h> / <float.h>. A macro defined more than
+    once (MIPP_SCALAR_SIZE, per architecture) is left out: it has no single definition.
+    """
+    macros = _standard_macros()
+    if not os.path.exists(common_h_path):
+        print(f"Warning: {common_h_path} not found (headers not generated?): no tooltip for the MIPP macros "
+              "of the scalar references.", file=sys.stderr)
         return macros
 
-    with open(scalar_gen_path, "r", encoding="utf-8") as f:
-        lines = f.readlines()
+    with open(common_h_path, "r", encoding="utf-8") as f:
+        lines = f.read().splitlines()
 
+    defined = {}
     i = 0
     while i < len(lines):
-        line = lines[i].strip()
-        if line.startswith("#define"):
-            macro_line = line
-            while macro_line.endswith("\\") and i + 1 < len(lines):
+        if re.match(r"^\s*#\s*define\b", lines[i]):
+            raw = [lines[i].strip()]
+            while raw[-1].endswith("\\") and i + 1 < len(lines):
                 i += 1
-                macro_line = macro_line[:-1].strip() + " " + lines[i].strip()
-
-            m = re.match(r"^#define\s+([A-Za-z0-9_]+)(?:\(([^)]*)\))?\s*(.*)$", macro_line)
+                raw.append("\t" + lines[i].strip())
+            m = re.match(r"^#\s*define\s+([A-Za-z0-9_]+)(\([^)]*\))?", raw[0])
             if m:
-                name = m.group(1)
-                args = m.group(2)
-                body = m.group(3).strip()
-                body = re.sub(r'^[\\ ]+', '', body).strip()
-                if not (name.startswith("MIPP_") or name.startswith("MY_")):
-                    sig = name + "(" + args + ")" if args is not None else name
-                    macros[name] = {
-                        "name": name,
-                        "signature": sig,
-                        "definition": "#define " + sig + " " + body,
-                        "body": body
-                    }
+                defined.setdefault(m.group(1), []).append((m.group(1) + (m.group(2) or ""), "\n".join(raw)))
         i += 1
+
+    for name, defs in defined.items():
+        if len(defs) != 1 or name.endswith("_H_") or name.endswith("_TYPEDEFS_"):
+            continue
+        sig, definition = defs[0]
+        macros[name] = {
+            "name": name,
+            "signature": sig,
+            "description": _scalar_macro_description(name),
+            "definition": definition,
+            "body": re.sub(r"^#\s*define\s+" + re.escape(sig) + r"\s*", "", definition.replace("\\\n\t", " ")).strip(),
+        }
     return macros
+
+
+def scalar_macros_used(ref_algos, catalog):
+    """
+    Names of the macros of `catalog` that the scalar references of a function use (outside of the
+    comments). The definitions are written once, in the index ("scalar_macros"): data.js gives each
+    entry the ones it names.
+    """
+    code = "\n".join(re.sub(r"//[^\n]*|/\*[\s\S]*?\*/", "", c) for c in _strings_of(ref_algos))
+    used = set(re.findall(r"\b[A-Z_][A-Z0-9_]*\b", code))
+    unknown = sorted(n for n in used if n.startswith("MIPP_") and n not in catalog)
+    if unknown:
+        print("Warning: macros of the scalar references without a definition for the tooltips: "
+              + ", ".join(unknown), file=sys.stderr)
+    return sorted(n for n in used if n in catalog)
+
+
+def _strings_of(x):
+    if isinstance(x, str):
+        yield x
+    elif isinstance(x, dict):
+        for v in x.values():
+            yield from _strings_of(v)
+    elif isinstance(x, list):
+        for v in x:
+            yield from _strings_of(v)
 
 
 def extract_scalar_reference_algos(func, dtypes, mask_flags):
@@ -736,9 +816,9 @@ def generate_mipp_api_data(project_root=None):
     for im in isas_meta.values():
         ignored_intrinsics.update(im.get("ignored_intrinsics", []))
 
-    # Extract scalar macros from scalar_gen.py
-    scalar_gen_path = os.path.join(base_generator_dir, "simd_ext", "scalar", "scalar_gen.py")
-    scalar_macros = extract_scalar_macros(scalar_gen_path)
+    # Macros of the scalar references (tooltips), from the generated scalar common.h
+    scalar_macro_catalog = extract_scalar_macros(os.path.join(
+        project_root, "include", "mipp", "internal", "simd_ext", "scalar", "c", "common.h"))
 
     # 4. Process each function of the registry
     # written by helpers_docs/algo_sources.py, exported before this file (gen_mipp_docs.py)
@@ -983,6 +1063,7 @@ def generate_mipp_api_data(project_root=None):
 
         # Reference algorithms across supported datatypes and mask variants
         ref_algos = extract_scalar_reference_algos(func, func_def["datatypes"], mask_flags)
+        scalar_macros = scalar_macros_used(ref_algos, scalar_macro_catalog)
         first_dt = func_def["datatypes"][0] if func_def["datatypes"] else "float32"
         ref_algo_default = ref_algos.get("1", {}).get(first_dt, {}).get("unmasked", "") if ref_algos else ""
 
@@ -1112,6 +1193,9 @@ def generate_mipp_api_data(project_root=None):
         "mask_modes": mask_modes_meta,
         "levels": levels_meta,
         "categories": list(categories.keys()) + [UTILITIES_CATEGORY],
+        # definitions of the macros named by the "scalar_macros" of the details (tooltips)
+        "scalar_macros": {n: scalar_macro_catalog[n] for n in sorted(
+            {n for d in details_payload.values() for n in d.get("scalar_macros", [])})},
         "primitives": api_entries
     }
 

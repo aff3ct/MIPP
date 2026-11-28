@@ -196,8 +196,15 @@ export function loadApiDetails() {
       return resp.json();
     })
     .then((details) => {
+      // "scalar_macros" of a function: the names of the macros of its scalar references, whose
+      // definitions are written once in the index (apiMetadata.scalar_macros)
+      const macroDefs = (apiMetadata && apiMetadata.scalar_macros) || {};
       for (const entry of apiData) {
         if (details[entry.name]) Object.assign(entry, details[entry.name]);
+        if (Array.isArray(entry.scalar_macros)) {
+          entry.scalar_macros = Object.fromEntries(
+            entry.scalar_macros.filter((n) => macroDefs[n]).map((n) => [n, macroDefs[n]]));
+        }
       }
       apiDetailsLoaded = true;
       return apiData;
