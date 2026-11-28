@@ -227,6 +227,10 @@
     "description": "Rotates the bits of every element right by the same number of bits `s0`, taken modulo the number of bits $n$ of the type (scalar form `vs` of `rotr`; `mipp::rotr(vd0, s0)` in C++).",
     "latex": "\\text{res}_i = \\operatorname{rotr}(vd0_i, s0 \\bmod n)"
   },
+  "storent": {
+    "description": "Stores a vector register to aligned memory with a non-temporal hint: the data bypasses the caches when the target allows it, for the large arrays that are written once and not read soon (the caches keep the data that is reused). The address must be aligned as for `store`. On x86, the non-temporal stores are weakly ordered: call `mipp_storent_fence()` / `mipp::storent_fence()` before another thread reads the data. Where the target has no such store (NEON with GCC, RVV), it is an ordinary `store`.",
+    "latex": "\\text{mem}[p_0 + i] = vd0_i"
+  },
   "storeu_compress": {
     "description": "Stores the active lanes of `vd0` (mask `vm0`), in order, at `p0` (no alignment required) and returns their number. Exactly this number of elements is written.",
     "latex": "p0_k = vd0_{i_k},\\ \\text{res} = \\#\\{i \\mid vm0_i \\neq 0\\}"

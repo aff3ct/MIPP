@@ -966,6 +966,14 @@
             "{{ isa.prefix }}_mask_{{ instr_name }}_{{ isa_dt_par.data_ext_var }}(({{ isa_dt_par.to_ptr }}*) p0, vm0.vm, vd0.vd);"
         ]
     },
+    "storent_stream_f": {
+        "format": "short",
+        "code": "_mm512_stream_{{ isa_dt_par.data_ext }}(({{ isa_dt_par.to_ptr }}*) p0, vd0.vd);"
+    },
+    "storent_stream_i": {
+        "format": "short",
+        "code": "_mm512_stream_si512((__m512i*) p0, vd0.vd);"
+    },
     "sxl": {
         "format": "short",
         "code": [

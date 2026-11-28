@@ -514,6 +514,16 @@
             "if": "!(defined(__aarch64__) || (defined(__ARM_ARCH) && __ARM_ARCH >= 8))"
         }
     ],
+    "storent": [
+        {
+            "instr_name": "stnp",
+            "datatypes": "all_datatypes",
+            "template": "storent_builtin",
+            "if": "defined(__clang__)",
+            "skip_audit_level": true,
+            "skip_audit_level_reason": "A builtin of Clang (stnp), not an intrinsic of the ISA."
+        }
+    ],
     "testz": [
         {
             "instr_name": "testz",

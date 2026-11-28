@@ -1578,6 +1578,19 @@
             "template": "store"
         }
     ],
+    "storent": [
+        {
+            "instr_name": "stnt1",
+            "datatypes": "all_datatypes",
+            "variant": "m",
+            "template": "storent_m"
+        },
+        {
+            "instr_name": "stnt1",
+            "datatypes": "all_datatypes",
+            "template": "storent"
+        }
+    ],
     "storeu": [
         {
             "instr_name": "st1",

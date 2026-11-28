@@ -1047,6 +1047,13 @@
             "return %cast<c:uint|b:tp,tp>%(%orb<c:uint|b:tp>%(%rshift_vs<c:uint|b:tp>%(x, c), %lshift_vs<c:uint|b:tp>%(x, ({{ dt_par.n_bits }} - c) & {{ dt_par.n_bits - 1 }})));"
         ]
     },
+    "storent_store": {
+        "format": "long",
+        "code": [
+            "// no non-temporal store: an ordinary aligned store",
+            "%store<tp>%(p0, vd0);"
+        ]
+    },
     "storeu_compress_buf": {
         "format": "long",
         "code": [

@@ -2079,6 +2079,20 @@
             "template_ref": "tpl_mask_generic_emu.store_mskz"
         }
     ],
+    "storent": [
+        {
+            "instr_name": "storent",
+            "datatypes": "all_datatypes",
+            "variant": "m",
+            "template_ref": "tpl_mask_generic_emu.store_msk"
+        },
+        {
+            "instr_name": "storent",
+            "datatypes": "all_datatypes",
+            "variant": "z",
+            "template_ref": "tpl_mask_generic_emu.store_mskz"
+        }
+    ],
     "storeu": [
         {
             "instr_name": "storeu",

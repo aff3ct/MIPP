@@ -96,6 +96,38 @@ In the Object API, loads are named `load_obj` / `loadu_obj` (masked or not) so t
 
 In the C++ Functional API, a masked access deduces `T` from the pointer and assumes `LMUL = 1`: the mask type does not allow the deduction of `LMUL`, so give `T` and `LMUL` for a multi-register vector (`mipp::loadu<mipp::Z, float, 2>`). In the C++ Object API, `T` and `LMUL` are deduced from the `Vm` mask.
 
+### 2.3. Non-Temporal Stores & Prefetch
+
+A large array that is written once and not read soon fills the caches, and evicts the data that the program reuses. `storent` stores a register with a **non-temporal hint**: the data goes to memory without staying in the caches, when the target allows it. Its contract is the one of `store`: an address aligned on the register size, and the Merge-Masked (`M`) and Zero-Masked (`Z`) variants.
+
+| Operation | C API | C++ Functional API | C++ Object API |
+| :--- | :--- | :--- | :--- |
+| **Non-temporal store** | `mipp_storent_[type]_[lmul]` | `mipp::storent(ptr, r)` | `mipp::storent(ptr, r)` |
+| **Order the non-temporal stores** | `mipp_storent_fence()` | `mipp::storent_fence()` | `mipp::storent_fence()` |
+| **Prefetch** (read, write) | `mipp_prefetch(p)`, `mipp_prefetchw(p)` | `mipp::prefetch(p)`, `mipp::prefetchw(p)` | `mipp::prefetch(p)`, `mipp::prefetchw(p)` |
+
+- **Targets.** `storent` is `movntps` / `movntdq` on SSE, AVX and AVX-512, `stnt1` on SVE and `stnp` on NEON with Clang (a builtin of the compiler: GCC has no equivalent). Elsewhere (NEON with GCC, RVV, the half-vectors), it is an ordinary `store`: the result is the same, the hint is lost.
+- **Ordering.** On x86, the non-temporal stores are weakly ordered: before another thread reads the data (for instance before the store of a flag that says that the data is ready), call `storent_fence()` (`sfence`). It does nothing on the other targets.
+- **Prefetch.** `prefetch(p)` and `prefetchw(p)` load the cache line of `p` in advance, before a read or a write (`prefetcht0` / `prefetchw` on x86, `prfm` on Arm, `prefetch.r` / `prefetch.w` on RISC-V with Zicbop). They take an address, not a register, so they are utilities and not functions of a type and an LMUL. They are hints: they never fault, even on an invalid address, and may do nothing. The hardware prefetchers already follow the sequential accesses: measure before adding them, they help on irregular accesses (a list, a gather) or on strides that the hardware does not follow.
+
+=== "C API"
+
+    ```c
+    --8<-- "examples/doc/memory_and_alignment/c.c:streaming"
+    ```
+
+=== "C++ Functional API"
+
+    ```cpp
+    --8<-- "examples/doc/memory_and_alignment/fun.cpp:streaming"
+    ```
+
+=== "C++ Object API"
+
+    ```cpp
+    --8<-- "examples/doc/memory_and_alignment/obj.cpp:streaming"
+    ```
+
 ---
 
 ## 3. Non-Contiguous Memory Access: Gather & Scatter

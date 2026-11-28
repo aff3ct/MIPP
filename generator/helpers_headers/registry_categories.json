@@ -185,6 +185,7 @@
     ],
     "store": [
         "store",
+        "storent",
         "storeu",
         "get",
         "get_k",

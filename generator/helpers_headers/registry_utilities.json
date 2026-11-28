@@ -47,6 +47,45 @@
       "doc": "user/memory_and_alignment.md#12-allocating-aligned-memory"
     },
     {
+      "name": "prefetch",
+      "label": "prefetch / prefetchw",
+      "description": "Loads the cache line of an address in advance, before a read (`prefetch`) or a write (`prefetchw`): a hint that never faults and may do nothing.",
+      "apis": {
+        "c99": [
+          "void mipp_prefetch(const void* p);",
+          "void mipp_prefetchw(const void* p);"
+        ],
+        "cpp": [
+          "void mipp::prefetch(const void* p);",
+          "void mipp::prefetchw(const void* p);"
+        ],
+        "obj": [
+          "void mipp::prefetch(const void* p);",
+          "void mipp::prefetchw(const void* p);"
+        ]
+      },
+      "headers": {"c99": "mipp/c/utils.h", "cpp": "mipp/cpp/utils.hpp", "obj": "mipp/obj/utils.hpp"},
+      "doc": "user/memory_and_alignment.md#23-non-temporal-stores-prefetch"
+    },
+    {
+      "name": "storent_fence",
+      "label": "storent_fence",
+      "description": "Orders the non-temporal stores (`storent`) before the stores that follow: `sfence` on x86, where they are weakly ordered; nothing elsewhere.",
+      "apis": {
+        "c99": [
+          "void mipp_storent_fence(void);"
+        ],
+        "cpp": [
+          "void mipp::storent_fence();"
+        ],
+        "obj": [
+          "void mipp::storent_fence();"
+        ]
+      },
+      "headers": {"c99": "mipp/c/utils.h", "cpp": "mipp/cpp/utils.hpp", "obj": "mipp/obj/utils.hpp"},
+      "doc": "user/memory_and_alignment.md#23-non-temporal-stores-prefetch"
+    },
+    {
       "name": "dump",
       "label": "dump / operator<<",
       "description": "Prints the lanes of a register, `[0, 1, 2, 3 | 4, 5, 6, 7]` with a `|` between the 128-bit blocks, or of a mask (`1` for an active lane).",

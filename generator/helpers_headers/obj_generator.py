@@ -275,7 +275,7 @@ def generate_obj_func_file(fn, output_dir="../include", fine=False):
         lines.append("")
 
     # Category 2: Store / Memory operations
-    elif fn in ("store", "storeu", "storeu_zip"):
+    elif fn in ("store", "storeu", "storeu_zip", "storent"):
         lines.append("template <typename T, int LMUL = 1>")
         lines.append(f"inline void {fn}(T* p0, const Vd<T, LMUL>& vd0)")
         lines.append(f"{{ mipp::{fn}(p0, vd0.vd); }}")

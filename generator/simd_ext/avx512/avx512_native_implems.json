@@ -4385,6 +4385,27 @@
             "variant": "m"
         }
     ],
+    "storent": [
+        {
+            "instr_name": "stream",
+            "datatypes": "all_float",
+            "template": "storent_stream_f"
+        },
+        {
+            "instr_name": "stream",
+            "datatypes": [
+                "int64",
+                "int32",
+                "int16",
+                "int8",
+                "uint64",
+                "uint32",
+                "uint16",
+                "uint8"
+            ],
+            "template": "storent_stream_i"
+        }
+    ],
     "storeu": [
         {
             "instr_name": "storeu",

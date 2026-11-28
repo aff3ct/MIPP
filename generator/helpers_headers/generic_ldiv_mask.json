@@ -346,7 +346,7 @@
             ]
         }
     ],
-    "store|storeu": [
+    "store|storent|storeu": [
         {
             "level": 3,
             "variants": [

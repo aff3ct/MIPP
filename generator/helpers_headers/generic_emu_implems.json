@@ -1740,6 +1740,12 @@
             "template_ref": "tpl_generic_emu.slideup_b128"
         }
     ],
+    "storent": [
+        {
+            "datatypes": "all_datatypes",
+            "template_ref": "tpl_generic_emu.storent_store"
+        }
+    ],
     "storeu_compress": [
         {
             "datatypes": "all_datatypes",

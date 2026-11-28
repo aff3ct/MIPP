@@ -2593,6 +2593,29 @@
             ]
           }
       ],
+    "storent": [
+        {
+            "type": "element-wide",
+            "datatypes": "all_defs",
+            "variants": [
+                "u",
+                "z"
+            ],
+            "implem": [
+                "p0[i] = %!pred_cond!% vd0.vd[i] %!pred_alt!%;"
+            ]
+        },
+        {
+            "type": "element-wide",
+            "datatypes": "all_defs",
+            "variants": [
+                "m"
+            ],
+            "implem": [
+                "if (vm0.vm[i]) p0[i] = vd0.vd[i];"
+            ]
+        }
+    ],
     "storeu_compress": [
         {
             "type": "vector-wide",

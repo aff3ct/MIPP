@@ -1177,6 +1177,38 @@
             "template": "store"
         }
     ],
+    "storent": [
+        {
+            "instr_name": "stream",
+            "datatypes": [
+                "float32"
+            ],
+            "template": "storent_stream_f"
+        },
+        {
+            "instr_name": "stream",
+            "datatypes": [
+                "float64"
+            ],
+            "template": "storent_stream_f",
+            "if": "defined(__SSE2__)"
+        },
+        {
+            "instr_name": "stream",
+            "datatypes": [
+                "int64",
+                "int32",
+                "int16",
+                "int8",
+                "uint64",
+                "uint32",
+                "uint16",
+                "uint8"
+            ],
+            "template": "storent_stream_i",
+            "if": "defined(__SSE2__)"
+        }
+    ],
     "storeu": [
         {
             "instr_name": "storeu",

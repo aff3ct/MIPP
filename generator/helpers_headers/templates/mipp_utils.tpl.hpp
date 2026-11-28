@@ -32,6 +32,14 @@ inline void free(void* p) { mipp_free(p); }
 
 inline bool is_aligned(const void* p) { return mipp_is_aligned(p) != 0; }
 
+// Prefetch of the cache line of `p` before a read / a write, and ordering of the non-temporal stores (mipp::storent)
+// before the stores that follow (see mipp_prefetch, mipp_prefetchw and mipp_storent_fence).
+inline void prefetch(const void* p) { mipp_prefetch(p); }
+
+inline void prefetchw(const void* p) { mipp_prefetchw(p); }
+
+inline void storent_fence() { mipp_storent_fence(); }
+
 // Standard allocator that aligns the storage on MIPP_REQUIRED_ALIGNMENT (e.g. for std::vector, see mipp::vector).
 template <typename T>
 struct allocator

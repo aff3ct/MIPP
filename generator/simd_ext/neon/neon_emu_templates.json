@@ -310,6 +310,13 @@
             "return res;"
         ]
     },
+    "storent_builtin": {
+        "format": "long",
+        "code": [
+            "// stnp: no intrinsic, the non-temporal store builtin of Clang",
+            "__builtin_nontemporal_store(vd0.vd, ({{ isa_dt_par.reg }}*) p0);"
+        ]
+    },
     "testz_maxv": {
         "format": "long",
         "code": [

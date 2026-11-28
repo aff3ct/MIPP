@@ -141,6 +141,26 @@ static void extract(void)
     DOC_CHECK(w_last == A[MIPP_N_FLOAT32_M2 - 1]);
 }
 
+/* §2.3: non-temporal stores and prefetch */
+static void streaming(void)
+{
+    const float* src = A;
+    float* dst = OUT;
+    const int n = DOC_BUF;
+    /* --8<-- [start:streaming] */
+    const int N = MIPP_N_FLOAT32;
+    for (int i = 0; i + N <= n; i += N) {
+        if (i + 16 * N < n)
+            mipp_prefetch(src + i + 16 * N); // 16 registers ahead
+        vd_float32_t v = mipp_load_float32(src + i);
+        mipp_storent_float32(dst + i, mipp_mul_float32(v, mipp_set1_float32(2.f))); // dst aligned, not cached
+    }
+    mipp_storent_fence(); // before another thread reads dst
+    /* --8<-- [end:streaming] */
+    for (int i = 0; i < n; i++)
+        DOC_CHECK(dst[i] == 2.f * A[i]);
+}
+
 int main(void)
 {
     fill();
@@ -149,5 +169,6 @@ int main(void)
     gather();
     scatter();
     extract();
+    streaming();
     return doc_status();
 }

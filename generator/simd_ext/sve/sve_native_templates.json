@@ -344,6 +344,14 @@
         "format": "short",
         "code": "{{ isa.prefix }}st1_{{ isa_dt_par.data_ext }}(vm0.vm, ({{ isa_dt_par.to_ptr }}*) p0, vd0.vd);"
     },
+    "storent": {
+        "format": "short",
+        "code": "{{ isa.prefix }}stnt1_{{ isa_dt_par.data_ext }}(svptrue_{{ isa_dt_par.data_ext_logi }}(), ({{ isa_dt_par.to_ptr }}*) p0, vd0.vd);"
+    },
+    "storent_m": {
+        "format": "short",
+        "code": "{{ isa.prefix }}stnt1_{{ isa_dt_par.data_ext }}(vm0.vm, ({{ isa_dt_par.to_ptr }}*) p0, vd0.vd);"
+    },
     "ter_m": {
         "format": "short",
         "code": "{{ isa.prefix }}{{ instr_name }}_{{ isa_dt_par.data_ext }}_m(vm0.vm, vd0.vd, vd1.vd, vd2.vd);"

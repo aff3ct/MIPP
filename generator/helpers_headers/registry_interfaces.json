@@ -945,6 +945,12 @@
         "horizontal": false,
         "variants": ["u", "m", "z"]
     },
+    "storent": {
+        "proto_ref": "ret_void_2args_ptr_reg",
+        "datatypes": "all_datatypes",
+        "horizontal": false,
+        "variants": ["u", "m", "z"]
+    },
     "storeu": {
         "proto_ref": "ret_void_2args_ptr_reg",
         "datatypes": "all_datatypes",

@@ -433,6 +433,14 @@
         "format": "short",
         "code": "{{ isa.prefix }}_{{ instr_name }}_{{ isa_dt_par.data_ext_logi }}(({{ isa_dt_par.to_ptr }}{{ '_u' if instr_name in ('loadu', 'storeu') and isa_dt_par.to_ptr.startswith('__m') else '' }}*) p0, vd0.vd);"
     },
+    "storent_stream_f": {
+        "format": "short",
+        "code": "_mm256_stream_{{ isa_dt_par.data_ext }}(({{ isa_dt_par.to_ptr }}*) p0, vd0.vd);"
+    },
+    "storent_stream_i": {
+        "format": "short",
+        "code": "_mm256_stream_si256((__m256i*) p0, vd0.vd);"
+    },
     "sxl_var": {
         "format": "short",
         "code": "{{ isa.prefix }}_{{ instr_name }}_{{ isa_dt_par.data_ext_var }}(vd0.vd, s0);"

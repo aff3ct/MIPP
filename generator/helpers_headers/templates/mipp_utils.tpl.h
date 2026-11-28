@@ -1,5 +1,6 @@
 #pragma once
-// MIPP utilities of the C API: aligned memory allocation and printing of the registers.
+// MIPP utilities of the C API: aligned memory allocation, prefetch and ordering of the non-temporal stores, and printing
+// of the registers.
 // Generated from generator/helpers_headers/templates/mipp_utils.tpl.h (utils_generator.py).
 
 #include "mipp/internal/interfaces/c/common.h"
@@ -8,6 +9,9 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
+#if defined(__SSE__) || defined(_M_X64) || (defined(_M_IX86_FP) && _M_IX86_FP >= 1)
+#include <xmmintrin.h> /* _mm_sfence, _mm_prefetch */
+#endif
 
 /* Alignment required by the aligned loads and stores (mipp_load_*, mipp_store_*): the size of a register. */
 #define MIPP_REQUIRED_ALIGNMENT (MIPP_RVD_SIZE_BYTE)
@@ -43,6 +47,41 @@ static inline void mipp_free(void* p)
 static inline int mipp_is_aligned(const void* p)
 {
 	return ((uintptr_t)p % (uintptr_t)MIPP_REQUIRED_ALIGNMENT) == 0;
+}
+
+/* Prefetch of the cache line of `p` into all the levels of cache, before a read (mipp_prefetch) or a write
+ * (mipp_prefetchw): prefetcht0 / prefetchw on x86, prfm on Arm, prefetch.r / prefetch.w on RISC-V (Zicbop). A hint
+ * that never faults, whatever `p`, and does nothing where the target has no such instruction. */
+static inline void mipp_prefetch(const void* p)
+{
+#if defined(__GNUC__) || defined(__clang__)
+	__builtin_prefetch(p, 0, 3);
+#elif defined(_MSC_VER) && (defined(_M_X64) || defined(_M_IX86))
+	_mm_prefetch((const char*)p, _MM_HINT_T0);
+#else
+	(void)p;
+#endif
+}
+
+static inline void mipp_prefetchw(const void* p)
+{
+#if defined(__GNUC__) || defined(__clang__)
+	__builtin_prefetch(p, 1, 3);
+#elif defined(_MSC_VER) && (defined(_M_X64) || defined(_M_IX86))
+	_mm_prefetch((const char*)p, _MM_HINT_T0);
+#else
+	(void)p;
+#endif
+}
+
+/* Orders the non-temporal stores (mipp_storent_*) before the stores that follow, e.g. the flag that tells another
+ * thread that the data is ready: sfence on x86, where these stores are weakly ordered. Nothing elsewhere (the Arm and
+ * RISC-V non-temporal stores follow the ordering of the ordinary stores). */
+static inline void mipp_storent_fence(void)
+{
+#if defined(__SSE__) || defined(_M_X64) || (defined(_M_IX86_FP) && _M_IX86_FP >= 1)
+	_mm_sfence();
+#endif
 }
 
 /* Printing of the lanes of a register: "[l0, l1, l2, l3 | l4, ...]", a '|' between the 128-bit blocks.
