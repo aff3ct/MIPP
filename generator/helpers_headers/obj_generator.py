@@ -48,10 +48,9 @@ _OBJ_MEMBER_OPS = {
     "loadu": ("vd_loadu_op", "vd<T, {L}>", "const T* p0", "mipp::loadu<T, {L}>(p0)"),
     "set1": ("vd_set1_op", "vd<T, {L}>", "const T s0", "mipp::set1<T, {L}>(s0)"),
     "get": ("vd_get_op", "T", "const vd<T, {L}>& vd0, const size_t idx", "mipp::get(vd0, idx)"),
-    "set1_k": ("vm_set1_k_op", "vm<T, {L}>", "const int32_t s0", "mipp::set1_k<T, {L}>(s0)"),
-    "set_k": ("vm_set_k_op", "vm<T, {L}>", "const int32_t* vals", "mipp::set_k<T, {L}>(vals)"),
-    "get_k": ("vm_get_k_op", "bool", "const vm<T, {L}>& vm0, const size_t idx",
-              "mask_get_val<T>(mipp::get(vm0, idx), typename std::is_floating_point<T>::type())"),
+    "set1_k": ("vm_set1_k_op", "vm<T, {L}>", "const bool s0", "mipp::set1_k<T, {L}>(s0)"),
+    "set_k": ("vm_set_k_op", "vm<T, {L}>", "const bool* vals", "mipp::set_k<T, {L}>(vals)"),
+    "get_k": ("vm_get_k_op", "bool", "const vm<T, {L}>& vm0, const size_t idx", "mipp::get(vm0, idx)"),
     # lo / hi / combine: `{D}` / `{U}` are the LMULs below / above `{L}`. The functions are called by their
     # (unqualified) name: the cpp granule of the LMUL is included before, and the register types of the ISAs are
     # not always in namespace mipp (so argument-dependent lookup cannot be relied on).
@@ -264,13 +263,13 @@ def generate_obj_func_file(fn, output_dir="../include", fine=False):
 
     elif fn == "set1_k":
         lines.append("template <typename T, int LMUL = 1>")
-        lines.append("inline Vm<T, LMUL> set1_k_obj(const int32_t s0)")
+        lines.append("inline Vm<T, LMUL> set1_k_obj(const bool s0)")
         lines.append("{ return Vm<T, LMUL>(mipp::set1_k<T, LMUL>(s0)); }")
         lines.append("")
 
     elif fn == "set_k":
         lines.append("template <typename T, int LMUL = 1>")
-        lines.append("inline Vm<T, LMUL> set_k_obj(const int32_t vals[mipp::N<T, LMUL>()])")
+        lines.append("inline Vm<T, LMUL> set_k_obj(const bool vals[mipp::N<T, LMUL>()])")
         lines.append("{ return Vm<T, LMUL>(mipp::set_k<T, LMUL>(vals)); }")
         lines.append("")
 
@@ -323,7 +322,7 @@ def generate_obj_func_file(fn, output_dir="../include", fine=False):
     elif fn == "get_k":
         lines.append("template <typename T, int LMUL = 1>")
         lines.append("inline bool get(const Vm<T, LMUL>& vm0, const size_t idx)")
-        lines.append("{ return details::mask_get_val<T>(mipp::get(vm0.vm, idx), typename std::is_floating_point<T>::type()); }")
+        lines.append("{ return mipp::get(vm0.vm, idx); }")
         lines.append("")
     elif fn == "getfirst":
         lines.append("template <typename T, int LMUL = 1>")
@@ -342,7 +341,7 @@ def generate_obj_func_file(fn, output_dir="../include", fine=False):
     elif args == ["msk", "msk"]:
         lines.append("template <typename T, int LMUL = 1>")
         if fn.startswith("testz"):
-            lines.append(f"inline int32_t {fn}(const Vm<T, LMUL>& vm0, const Vm<T, LMUL>& vm1)")
+            lines.append(f"inline {info.get('cpp_ret', 'int32_t')} {fn}(const Vm<T, LMUL>& vm0, const Vm<T, LMUL>& vm1)")
             lines.append(f"{{ return mipp::{cpp_fn}(vm0.vm, vm1.vm); }}")
         else:
             lines.append(f"inline Vm<T, LMUL> {cpp_fn}(const Vm<T, LMUL>& vm0, const Vm<T, LMUL>& vm1)")
@@ -379,9 +378,9 @@ def generate_obj_func_file(fn, output_dir="../include", fine=False):
 
     elif args == ["msk"] and fn in ("notb_k", "none", "any", "all", "count", "findfirst", "findlast"):
         lines.append("template <typename T, int LMUL = 1>")
-        ret_t = "int32_t" if fn in ("none", "any", "all", "count", "findfirst", "findlast") else "Vm<T, LMUL>"
+        ret_t = info.get("cpp_ret", "int32_t") if fn in ("none", "any", "all", "count", "findfirst", "findlast") else "Vm<T, LMUL>"
         lines.append(f"inline {ret_t} {cpp_fn}(const Vm<T, LMUL>& vm0)")
-        lines.append(f"{{ return {ret_t if ret_t == 'int32_t' else 'Vm<T, LMUL>'}(mipp::{cpp_fn}(vm0.vm)); }}")
+        lines.append(f"{{ return {ret_t}(mipp::{cpp_fn}(vm0.vm)); }}")
         lines.append("")
         if fn == "notb_k":
             lines.append("template <typename T, int LMUL = 1>")
@@ -696,7 +695,7 @@ def generate_obj_func_file(fn, output_dir="../include", fine=False):
     # Immediate version (`"imm"` of the registry, see codegen/imm.py): `mipp::slide<3>(a, b)`, the C++ Functional
     # template of the same name on the registers
     if info.get("imm"):
-        ret_t = "T" if p["ret"]["type"] == "val" else "Vd<T, LMUL>"
+        ret_t = (info.get("cpp_ret") or "T") if p["ret"]["type"] == "val" else "Vd<T, LMUL>"
         typed, raw, cnt = [], [], {"reg": 0, "msk": 0}
         for a in args:  # the registers and masks; the integer argument is the template parameter
             if a in cnt:
@@ -708,7 +707,7 @@ def generate_obj_func_file(fn, output_dir="../include", fine=False):
         call = f"mipp::{cpp_fn}<S>({raw})"
         lines.append("template <int S, typename T, int LMUL = 1>")
         lines.append(f"inline {ret_t} {cpp_fn}({typed})")
-        lines.append(f"{{ return {call if ret_t == 'T' else ret_t + '(' + call + ')'}; }}")
+        lines.append(f"{{ return {call if p['ret']['type'] == 'val' else ret_t + '(' + call + ')'}; }}")
         lines.append("")
 
     body = lines[body_start:]

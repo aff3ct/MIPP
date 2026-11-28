@@ -61,6 +61,7 @@ namespace mipp
     file_common_enum = open(f"{common_enum_dir}/common.hpp", "w")
     print("#pragma once\n", file=file_common_enum)
     print("#include <cstdint>", file=file_common_enum)
+    print("#include <cstring>", file=file_common_enum)
     print("#include <type_traits>", file=file_common_enum)
     print("#include \"mipp/internal/interfaces/c/common.h\" // ISA detection (MIPP_NEON, MIPP_RVV, ...): makes this header self-contained\n", file=file_common_enum)
     print("namespace mipp {\n", file=file_common_enum)
@@ -82,6 +83,9 @@ namespace mipp
     print("{ return lmul_idx > 0 ? idx_lmul_frac(lmul_idx * (int)sizeof(T), (int)sizeof(U)) : idx_lmul_frac((int)sizeof(T), -lmul_idx * (int)sizeof(U)); }", file=file_common_enum)
     # unsigned type of the width of T: indices of permute (`"fixeddatatype": "uint"`)
     print("template <typename T> struct uint_of { typedef typename std::conditional<sizeof(T) == 1, uint8_t, typename std::conditional<sizeof(T) == 2, uint16_t, typename std::conditional<sizeof(T) == 4, uint32_t, uint64_t>::type>::type>::type type; };", file=file_common_enum)
+    # a lane of a mask (or the int32_t of a test of masks) as a bool: its bits, not its value (the active lane of a
+    # float mask is a NaN, an inactive one could be -0.0 on some targets)
+    print("template <typename T> inline bool mask_lane(const T v) { typename uint_of<T>::type b; std::memcpy(&b, &v, sizeof(b)); return b != 0; }", file=file_common_enum)
     print("} // namespace details", file=file_common_enum)
 
     isa_list_copy = prepare_isa_defines(isa_list) # this is the function that sets the gen_define key for every ISAs for some reason
@@ -216,8 +220,30 @@ def _emit_imm_template(funcs, f, dt_par, dt_ret, isa, cpp_func_name, c_func_name
     print(f"template <int S>", file=file)
     print(proto + " {", file=file)
     print(f'\tstatic_assert(S >= {lo} && S {op} {hi}, "mipp::{cpp_func_name}<S>: S out of range");', file=file)
-    print("\t" + call + ";", file=file)
+    _print_cpp_body(funcs, f, proto, call, file)
     print("}", file=file)
+
+def _cpp_body(funcs, f, proto, call):
+    """
+    Body of a C++ function that calls the C function: `call` (the `return ...` of build_call), turned into a bool for
+    the functions whose `cpp_ret` is bool (any, all, none, testz, get_k), and preceded by the conversion of the bool
+    array of set_k to the int32_t array of the C API.
+    """
+    lines = []
+    if f == "set_k":
+        n = re.search(r"vals\[(N<[^\]]*>\(\))\]", proto).group(1)
+        lines.append(f"int32_t vals_[{n}];")
+        lines.append(f"for (uint32_t i = 0; i < {n}; i++) vals_[i] = vals[i] ? -1 : 0;")
+        call = re.sub(r"\bvals\)", "vals_)", call)
+    if funcs[f].get("cpp_ret") == "bool" and call.startswith("return "):
+        call = "return details::mask_lane(" + call[len("return "):] + ")"
+    return lines + [call + ";"]
+
+
+def _print_cpp_body(funcs, f, proto, call, file):
+    for line in _cpp_body(funcs, f, proto, call):
+        print("\t" + line, file=file)
+
 
 def _cpp_base_name(funcs, f):
     """
@@ -709,8 +735,9 @@ def _gen_cpp_functions_isa(include_manager, isa, funcs):
                     cpp_func_name = build_cpp_func_name(dt_ret, f)
 
                 for lmul in [l for l in all_lmul if isa_provides_lmul(isa, funcs[f]["proto"], l) and is_defined_for_dt_lmul(funcs[f]["proto"], dt, l)]:
-                    print(build_proto(funcs[f]["proto"], dt_par, dt_ret, isa, cpp_func_name, lmul, isa_name=True, cpp=True) + " {", file=file)
-                    print("\t" + build_call(funcs[f]["proto"], dt_par, dt_ret, "", c_func_name + "_m" + str(lmul), lmul, False) + ";", file=file)
+                    proto_ = build_proto(funcs[f]["proto"], dt_par, dt_ret, isa, cpp_func_name, lmul, isa_name=True, cpp=True)
+                    print(proto_ + " {", file=file)
+                    _print_cpp_body(funcs, f, proto_, build_call(funcs[f]["proto"], dt_par, dt_ret, "", c_func_name + "_m" + str(lmul), lmul, False), file)
                     print("}", file=file)
                     _emit_imm_template(funcs, f, dt_par, dt_ret, isa, cpp_func_name, c_func_name + "_m" + str(lmul), lmul, file)
                 mask_status = funcs[f]["variants"]
@@ -718,8 +745,9 @@ def _gen_cpp_functions_isa(include_manager, isa, funcs):
                 has_ldiv = (isa.get("is_scalar", False) or any(x < 0 for x in isa.get("hw_lmul", []) + isa.get("sw_lmul", []))) and isa_provides_lmul(isa, funcs[f]["proto"], -2) and is_defined_for_dt_lmul(funcs[f]["proto"], dt, -2)
                 if has_ldiv:
                     ldiv = -2
-                    print(build_proto(funcs[f]["proto"], dt_par, dt_ret, isa, cpp_func_name, ldiv, isa_name=True, cpp=True) + " {", file=file)
-                    print("\t" + build_call(funcs[f]["proto"], dt_par, dt_ret, "", c_func_name + "_d" + str(-ldiv), ldiv, False) + ";", file=file)
+                    proto_ = build_proto(funcs[f]["proto"], dt_par, dt_ret, isa, cpp_func_name, ldiv, isa_name=True, cpp=True)
+                    print(proto_ + " {", file=file)
+                    _print_cpp_body(funcs, f, proto_, build_call(funcs[f]["proto"], dt_par, dt_ret, "", c_func_name + "_d" + str(-ldiv), ldiv, False), file)
                     print("}", file=file)
                     _emit_imm_template(funcs, f, dt_par, dt_ret, isa, cpp_func_name, c_func_name + "_d" + str(-ldiv), ldiv, file)
                 
@@ -763,8 +791,9 @@ def _gen_cpp_functions_isa(include_manager, isa, funcs):
 
                 for lmul in [l for l in all_lmul if isa_provides_lmul(isa, funcs[f]["proto"], l) and is_defined_for_dt_lmul(funcs[f]["proto"], dt, l)]:
                     file_u = include_manager.get_fd(layer_name, f, variant="u", lmul=lmul)
-                    print(build_proto(funcs[f]["proto"], dt_par, dt_ret, isa, cpp_func_name, lmul, isa_name=True, cpp=True) + " {", file=file_u)
-                    print("\t" + build_call(funcs[f]["proto"], dt_par, dt_ret, "", c_func_name + "_m" + str(lmul), lmul, False) + ";", file=file_u)
+                    proto_ = build_proto(funcs[f]["proto"], dt_par, dt_ret, isa, cpp_func_name, lmul, isa_name=True, cpp=True)
+                    print(proto_ + " {", file=file_u)
+                    _print_cpp_body(funcs, f, proto_, build_call(funcs[f]["proto"], dt_par, dt_ret, "", c_func_name + "_m" + str(lmul), lmul, False), file_u)
                     print("}", file=file_u)
                     _emit_imm_template(funcs, f, dt_par, dt_ret, isa, cpp_func_name, c_func_name + "_m" + str(lmul), lmul, file_u)
 
@@ -772,8 +801,9 @@ def _gen_cpp_functions_isa(include_manager, isa, funcs):
                 if has_ldiv:
                     ldiv = -2
                     file_u = include_manager.get_fd(layer_name, f, variant="u", lmul=ldiv)
-                    print(build_proto(funcs[f]["proto"], dt_par, dt_ret, isa, cpp_func_name, ldiv, isa_name=True, cpp=True) + " {", file=file_u)
-                    print("\t" + build_call(funcs[f]["proto"], dt_par, dt_ret, "", c_func_name + "_d" + str(-ldiv), ldiv, False) + ";", file=file_u)
+                    proto_ = build_proto(funcs[f]["proto"], dt_par, dt_ret, isa, cpp_func_name, ldiv, isa_name=True, cpp=True)
+                    print(proto_ + " {", file=file_u)
+                    _print_cpp_body(funcs, f, proto_, build_call(funcs[f]["proto"], dt_par, dt_ret, "", c_func_name + "_d" + str(-ldiv), ldiv, False), file_u)
                     print("}", file=file_u)
                     _emit_imm_template(funcs, f, dt_par, dt_ret, isa, cpp_func_name, c_func_name + "_d" + str(-ldiv), ldiv, file_u)
                 

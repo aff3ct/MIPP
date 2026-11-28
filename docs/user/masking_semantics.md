@@ -247,14 +247,14 @@ MIPP provides functions to construct and initialize mask registers from scalar v
 
 | Function | C API Function | C++ Functional API | C++ Object API | Semantics |
 | :--- | :--- | :--- | :--- | :--- |
-| **Array Init** | `mipp_set_k_[type]_[lmul](vals)` | `mipp::set_k<T, LMUL>(vals)` | `mipp::set_k_obj<T, LMUL>(vals)` or `Vm<T, LMUL>(vals)` | Sets element $i$ active if `vals[i] != 0`, inactive if `vals[i] == 0`. |
-| **Broadcast** | `mipp_set1_k_[type]_[lmul](val)` | `mipp::set1_k<T, LMUL>(val)` | `mipp::set1_k_obj<T, LMUL>(val)` or `Vm<T, LMUL>(b)` (`bool b`) | Broadcasts truthiness: all elements active if `val != 0`, else inactive. |
+| **Array Init** | `mipp_set_k_[type]_[lmul](vals)` (`int32_t vals[]`) | `mipp::set_k<T, LMUL>(vals)` (`bool vals[]`) | `mipp::set_k_obj<T, LMUL>(vals)` or `Vm<T, LMUL>(vals)` (`bool vals[]`) | Sets element $i$ active if `vals[i]` is true (`!= 0` in C), inactive otherwise. |
+| **Broadcast** | `mipp_set1_k_[type]_[lmul](val)` (`int32_t val`) | `mipp::set1_k<T, LMUL>(b)` (`bool b`) | `mipp::set1_k_obj<T, LMUL>(b)` or `Vm<T, LMUL>(b)` (`bool b`) | Broadcasts: all elements active if `b` is true (`val != 0` in C), else inactive. |
 | **Zero Init** | `mipp_set0_k_[type]_[lmul]()` | `mipp::set0_k<T, LMUL>()` | `mipp::set0_k_obj<T, LMUL>()` | Clears all elements (all inactive). |
 
 ### 7.2. Important Semantics & Particularities
 
-1. **Fixed `int32_t` Input Array Type**:
-    - Regardless of the underlying vector datatype `T` (whether `float64`, `int8`, `uint16`, etc.), `set_k` **always expects an array of `int32_t`** (in the C++ Object API, `set_k_obj` and the `Vm` constructor taking an array call `set_k`):
+1. **Fixed Input Array Type**:
+    - Regardless of the underlying vector datatype `T` (whether `float64`, `int8`, `uint16`, etc.), `set_k` **always expects an array of `int32_t` in C and of `bool` in C++** (in the C++ Object API, `set_k_obj` and the `Vm` constructor taking an array call `set_k`). An `int32_t` array is rejected at compile time in C++:
 
         === "C API"
 
@@ -275,7 +275,7 @@ MIPP provides functions to construct and initialize mask registers from scalar v
             ```
 
 2. **C Truthiness Evaluation**:
-    - `set_k` evaluates the *truthiness* of each integer element rather than copying raw bit patterns. Any non-zero integer (`vals[i] != 0`) sets the corresponding mask element to **active** (one mask bit or predicate lane on RVV, AVX-512 and SVE, an all-ones `~0` element on the full-vector mask targets). A zero integer (`vals[i] == 0`) sets the element to **inactive** (`0`).
+    - In C, `set_k` evaluates the *truthiness* of each integer element rather than copying raw bit patterns. Any non-zero integer (`vals[i] != 0`) sets the corresponding mask element to **active** (one mask bit or predicate lane on RVV, AVX-512 and SVE, an all-ones `~0` element on the full-vector mask targets). A zero integer (`vals[i] == 0`) sets the element to **inactive** (`0`).
 3. **The `_k` Suffix**:
     - The `_k` naming convention reflects AVX-512 opmask / predicate register naming (`k1..k7`), distinguishing mask factory functions (`set_k`, `set1_k`, `set0_k`) from numeric vector factories (`set`, `set1`, `set0`).
 
@@ -319,7 +319,7 @@ In C, $\text{LMUL}$ is part of the type and function names. In the C++ Functiona
 
 ## 9. Mask Tests (`testz`, `none`, `any`, `all`)
 
-Four functions reduce masks to a scalar `int32_t` (`1` for true, `0` for false), typically to leave a loop early or to skip a branch when no lane is concerned:
+Four functions reduce masks to a boolean, typically to leave a loop early or to skip a branch when no lane is concerned: an `int32_t` in C (`1` for true, `0` for false), a `bool` in the C++ APIs:
 
 | Function | C API Function | C++ Functional API | C++ Object API | Semantics |
 | :--- | :--- | :--- | :--- | :--- |

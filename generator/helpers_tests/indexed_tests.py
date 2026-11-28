@@ -80,12 +80,12 @@ def _table_size() -> List[str]:
             "constexpr size_t M = N > K ? N : K;"]
 
 
-def _body_common(func: str) -> List[str]:
+def _body_common(func: str, mk_bool: bool = False) -> List[str]:
     """Random inputs: the table (data for gather, initial memory for scatter), the register inputs and the indices."""
     lines = ["for (size_t i = 0; i < M; i++)", "\ttable[i] = rnd::uniform<T>(seed);",
              "for (size_t i = 0; i < N; i++)", "{",
              "\tsrc[i] = rnd::uniform<T>(seed);",
-             "\tmk[i] = rnd::uniform_bool(seed) ? -1 : 0;"]
+             "\tmk[i] = rnd::uniform_bool(seed);" if mk_bool else "\tmk[i] = rnd::uniform_bool(seed) ? -1 : 0;"]
     if func == "gather":
         lines += ["\tidx[i] = rnd::uniform<IDX>(seed, static_cast<IDX>(0), static_cast<IDX>(M - 1));", "}"]
     else:
@@ -101,12 +101,13 @@ def _body_common(func: str) -> List[str]:
     return lines
 
 
-def _decls(func: str) -> List[str]:
-    """The table of M elements is a vector (up to 1 MiB); the register-sized arrays stay on the stack."""
+def _decls(func: str, mk_type: str = "int32_t") -> List[str]:
+    """The table of M elements is a vector (up to 1 MiB); the register-sized arrays stay on the stack. mk: int32_t
+    lanes for the set_k of the C API, bool for the C++ APIs."""
     d = _table_size() + ["std::vector<T> table(M);",
                          "alignas(64) T src[N];",
                          "alignas(64) IDX idx[N];",
-                         "int32_t mk[N];"]
+                         f"{mk_type} mk[N];"]
     if func == "gather":
         d += ["alignas(64) T res_r[N];", "alignas(64) T res_s[N];"]
     else:
@@ -261,7 +262,7 @@ def _cpp_test(func: str, dialect: str, variants: List[str]) -> List[str]:
     b: List[str] = [
         "constexpr size_t N = (LMUL > 0) ? (mipp::N<T>() * static_cast<size_t>(LMUL)) : (mipp::N<T>() / static_cast<size_t>(-LMUL));",
     ]
-    b += _decls(func) + [""] + _body_common(func) + [""]
+    b += _decls(func, "bool") + [""] + _body_common(func, mk_bool=True) + [""]
     b += regs(False) + regs(True)
     if func == "gather":
         b += dispatch(False, False, "rres") + dispatch(True, False, "sres")

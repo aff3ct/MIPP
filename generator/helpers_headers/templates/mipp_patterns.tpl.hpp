@@ -260,10 +260,10 @@ constexpr std::array<U, N_> pattern_table(const std::array<int, N_>& a, int offs
 	for (std::size_t i = 0; i < N_; i++) t[i] = static_cast<U>(a[i] < 0 ? 0 : a[i] - offset);
 	return t;
 }
-template <std::size_t N_> constexpr std::array<int32_t, N_> pattern_mask(const std::array<int, N_>& a)
+template <std::size_t N_> constexpr std::array<bool, N_> pattern_mask(const std::array<int, N_>& a)
 {
-	std::array<int32_t, N_> m{};
-	for (std::size_t i = 0; i < N_; i++) m[i] = a[i] < 0 ? 0 : -1;
+	std::array<bool, N_> m{};
+	for (std::size_t i = 0; i < N_; i++) m[i] = a[i] >= 0;
 	return m;
 }
 
@@ -310,7 +310,7 @@ inline R permute(const R& r)
 			return p;
 		else
 		{
-			static constexpr std::array<int32_t, n> m = details::pattern_mask(a);
+			static constexpr std::array<bool, n> m = details::pattern_mask(a);
 			return mipp::select(mipp::set_k<T, LMUL>(m.data()), p, mipp::set0<T, LMUL>());
 		}
 	}
@@ -346,7 +346,7 @@ inline R permute2(const R& vd0, const R& vd1)
 			return p;
 		else
 		{
-			static constexpr std::array<int32_t, n> m = details::pattern_mask(a);
+			static constexpr std::array<bool, n> m = details::pattern_mask(a);
 			return mipp::select(mipp::set_k<T, LMUL>(m.data()), p, mipp::set0<T, LMUL>());
 		}
 	}

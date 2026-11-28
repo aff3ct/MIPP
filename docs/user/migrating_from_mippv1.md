@@ -157,7 +157,7 @@ Signs:
 --8<-- "examples/doc/migrating_from_mippv1/obj.cpp:signs"
 ```
 
-Two other differences are compile errors, not silent changes. The indices of `gather` and `scatter` are **unsigned** integers (`mipp::Vd<uint32_t>` for `float`), where MIPPv1 took signed ones. And the constructor of a mask from an array takes `int32_t` values, not `bool` ([Programming Model §4.1](programming_model.md#41-class-structure-constructors)).
+Another difference is a compile error, not a silent change: the indices of `gather` and `scatter` are **unsigned** integers (`mipp::Vd<uint32_t>` for `float`), where MIPPv1 took signed ones. The constructor of a mask from an array takes `bool` values, as in MIPPv1 ([Programming Model §4.1](programming_model.md#41-class-structure-constructors)).
 
 ---
 

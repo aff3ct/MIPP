@@ -51,12 +51,12 @@ def _indent(lines: List[str], n: int) -> List[str]:
     return [("\t" * n + l) if l else l for l in lines]
 
 
-def _inputs(func: str) -> List[str]:
+def _inputs(func: str, mk_bool: bool = False) -> List[str]:
     """Random inputs: a, b (data), idx (indices in the valid range of the function), mk (mask), src, mem (memory)."""
     top = {"permute": "N", "permute2": "2 * N", "permute_b128": "NB"}.get(func)
     lines = ["for (size_t i = 0; i < N; i++)", "{",
              "\ta[i] = rnd::uniform<T>(seed);", "\tb[i] = rnd::uniform<T>(seed);", "\tsrc[i] = rnd::uniform<T>(seed);",
-             "\tmk[i] = rnd::uniform_bool(seed) ? -1 : 0;"]
+             "\tmk[i] = rnd::uniform_bool(seed);" if mk_bool else "\tmk[i] = rnd::uniform_bool(seed) ? -1 : 0;"]
     if top:
         # the largest index of the type bounds the range (uint8: 256 lanes)
         lines += [f"\tconst uint64_t top = (uint64_t)({top}) - 1 < (uint64_t)(IDX)~(IDX)0 ? (uint64_t)({top}) - 1 : (uint64_t)(IDX)~(IDX)0;",
@@ -68,10 +68,11 @@ def _inputs(func: str) -> List[str]:
     return lines
 
 
-def _decls() -> List[str]:
+def _decls(mk_type: str = "int32_t") -> List[str]:
+    """mk: int32_t lanes for the set_k of the C API, bool for the C++ APIs."""
     return ["constexpr size_t NB = (16 / sizeof(T)) < N ? 16 / sizeof(T) : N; // lanes of a block of 128 bits",
             "alignas(64) T a[N];", "alignas(64) T b[N];", "alignas(64) T src[N];", "alignas(64) IDX idx[N];",
-            "int32_t mk[N];", "alignas(64) T mem[2 * N];", "alignas(64) T res_r[2 * N];", "alignas(64) T res_s[2 * N];",
+            f"{mk_type} mk[N];", "alignas(64) T mem[2 * N];", "alignas(64) T res_r[2 * N];", "alignas(64) T res_s[2 * N];",
             "(void)NB; (void)idx; // idx: the indices of permute, zeros for compress and expand"]
 
 
@@ -205,7 +206,7 @@ def _cpp_test(func: str, dialect: str, variants: List[str]) -> List[str]:
 
     b: List[str] = [
         "constexpr size_t N = (LMUL > 0) ? (mipp::N<T>() * static_cast<size_t>(LMUL)) : (mipp::N<T>() / static_cast<size_t>(-LMUL));",
-    ] + _decls() + [""] + _inputs(func) + [""]
+    ] + _decls("bool") + [""] + _inputs(func, mk_bool=True) + [""]
     b += regs(False) + regs(True)
     b += ["std::memcpy(res_r, mem, sizeof(mem));", "std::memcpy(res_s, mem, sizeof(mem));",
           "[[maybe_unused]] int32_t cnt_r = 0, cnt_s = 0;"]

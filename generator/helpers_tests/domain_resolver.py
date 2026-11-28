@@ -522,24 +522,26 @@ class DomainResolver:
             return f"rnd::normal<{T_str}>(seed)"
         return f"rnd::uniform<{T_str}>(seed)"
 
-    def _format_mask_call(self, pattern: str, var_name: str = "inputs_m") -> str:
-        if pattern == "uniform_bool":
-            return f"{var_name}[i] = rnd::uniform_bool(seed) ? -1 : 0;"
-        elif pattern == "alternating":
-            return f"{var_name}[i] = (i % 2 == 0) ? -1 : 0;"
-        elif pattern == "all_true":
-            return f"{var_name}[i] = -1;"
-        elif pattern == "all_false":
-            return f"{var_name}[i] = 0;"
-        elif pattern == "sparse":
-            return f"{var_name}[i] = (i % 4 == 0) ? -1 : 0;"
-        elif pattern == "dense":
-            return f"{var_name}[i] = (i % 4 != 0) ? -1 : 0;"
-        elif pattern == "reduction_cycle":
+    def _format_mask_call(self, pattern: str, var_name: str = "inputs_m", as_bool: bool = False) -> str:
+        """One lane of a mask array: -1 / 0 for the int32_t arrays of the C API, true / false for the bool arrays of
+        the C++ APIs (an integer constant in a bool context is an error with -Werror)."""
+        on, off = ("true", "false") if as_bool else ("-1", "0")
+        exprs = {
+            "uniform_bool": "rnd::uniform_bool(seed)",
+            "alternating": "(i % 2 == 0)",
+            "sparse": "(i % 4 == 0)",
+            "dense": "(i % 4 != 0)",
+        }
+        if pattern == "all_true":
+            return f"{var_name}[i] = {on};"
+        if pattern == "all_false":
+            return f"{var_name}[i] = {off};"
+        if pattern == "reduction_cycle":
             # one pattern per iteration n: all true, all false, one lane off, one lane on, random
-            return f"{var_name}[i] = rnd::mask_cycle(seed, n, i);"
-        else:
-            return f"{var_name}[i] = rnd::uniform_bool(seed) ? -1 : 0;"
+            call = "rnd::mask_cycle(seed, n, i)"
+            return f"{var_name}[i] = {call} != 0;" if as_bool else f"{var_name}[i] = {call};"
+        e = exprs.get(pattern, exprs["uniform_bool"])
+        return f"{var_name}[i] = {e};" if as_bool else f"{var_name}[i] = {e} ? -1 : 0;"
 
     def render_mask_filling(self, func_spec: dict, var_name: str = "inputs_m", dialect: str = "c", mkind: str = "") -> List[str]:
         is_cpp = (dialect in ("cpp", "obj"))
@@ -568,10 +570,10 @@ class DomainResolver:
                     pat = patterns.get(mk_key, func_spec.get("mask_pattern", "uniform_bool"))
                     kw = "if constexpr" if first_mk else "else if constexpr"
                     first_mk = False
-                    res.append(f"\t\t\t{kw} ({cpp_cond}) {self._format_mask_call(pat, var_name)}")
+                    res.append(f"\t\t\t{kw} ({cpp_cond}) {self._format_mask_call(pat, var_name, as_bool=True)}")
                 def_pat = func_spec.get("mask_pattern", "uniform_bool")
-                res.append(f"\t\t\telse {self._format_mask_call(def_pat, var_name)}")
+                res.append(f"\t\t\telse {self._format_mask_call(def_pat, var_name, as_bool=True)}")
                 return res
 
             pattern = func_spec.get("mask_pattern", "uniform_bool")
-            return [f"\t\t\t{self._format_mask_call(pattern, var_name)}"]
+            return [f"\t\t\t{self._format_mask_call(pattern, var_name, as_bool=True)}"]

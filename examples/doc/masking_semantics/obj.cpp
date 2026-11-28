@@ -151,10 +151,10 @@ static void select_example()
 static void set_k()
 {
     // --8<-- [start:set_k]
-    // Array of int32_t, one value per lane
-    int32_t mask_values[mipp::N<float>()];
+    // Array of bool, one value per lane
+    bool mask_values[mipp::N<float>()];
     for (uint32_t i = 0; i < mipp::N<float>(); i++)
-        mask_values[i] = (i % 3 == 0) ? 1 : 0; // lanes 0, 3, 6, ... active
+        mask_values[i] = (i % 3 == 0); // lanes 0, 3, 6, ... active
     mipp::Vm<float> m = mipp::set_k_obj<float>(mask_values);
     // --8<-- [end:set_k]
     for (int i = 0; i < mipp::Vm<float>::N(); i++)

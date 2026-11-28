@@ -365,7 +365,8 @@ def build_proto_set(dt_ret, isa, func_name, lmul=0, isa_name=True, cpp=False, ma
         dt_par = f"{dt_ret}_t"
         reg_type = "vd"
     elif func_name == "set_k":
-        dt_par = "int32_t"
+        # C++: a bool per lane (the C function takes an int32_t array, converted by the body)
+        dt_par = "bool" if cpp else "int32_t"
         reg_type = "vm"
     else:
         # keep fallback sane
@@ -411,7 +412,10 @@ def build_proto_set1(dt_ret, isa, func_name, lmul=0, isa_name=True, cpp=False, m
     if func_name == "set1":
         dt_par = f"{dt_ret}_t"
         reg_type = "vd"
-    elif func_name in ("set1_k", "firstn"):
+    elif func_name == "set1_k":
+        dt_par = "bool" if cpp else "int32_t"
+        reg_type = "vm"
+    elif func_name == "firstn":
         dt_par = "int32_t"
         reg_type = "vm"
     else:
@@ -529,10 +533,12 @@ def gen_set_func_error(func_name, file):
     if func_name == "set0":
         print(f"template <typename T, int LMUL=1, ISA ISA_TYPE=DEFAULT_ISA> inline vd<T, LMUL, ISA_TYPE> {func_name}();", file=file)
     if func_name == "set_k":
-        print(f"template <typename T, int LMUL=1, ISA ISA_TYPE=DEFAULT_ISA> inline vm<T, LMUL, ISA_TYPE> {func_name}(const int32_t[N<T, LMUL, ISA_TYPE>()]);", file=file)
+        print(f"template <typename T, int LMUL=1, ISA ISA_TYPE=DEFAULT_ISA> inline vm<T, LMUL, ISA_TYPE> {func_name}(const bool[N<T, LMUL, ISA_TYPE>()]);", file=file)
     if func_name == "set0_k":
         print(f"template <typename T, int LMUL=1, ISA ISA_TYPE=DEFAULT_ISA> inline vm<T, LMUL, ISA_TYPE> {func_name}();", file=file)
-    if func_name in ("set1_k", "firstn"):
+    if func_name == "set1_k":
+        print(f"template <typename T, int LMUL=1, ISA ISA_TYPE=DEFAULT_ISA> inline vm<T, LMUL, ISA_TYPE> {func_name}(const bool s0);", file=file)
+    if func_name == "firstn":
         print(f"template <typename T, int LMUL=1, ISA ISA_TYPE=DEFAULT_ISA> inline vm<T, LMUL, ISA_TYPE> {func_name}(const int32_t s0);", file=file)
     if func_name in LOAD_FUNCS:
         print(f"template <typename T, int LMUL=1, ISA ISA_TYPE=DEFAULT_ISA> inline vd<T, LMUL, ISA_TYPE> {func_name}(const T* p0);", file=file)
@@ -554,7 +560,11 @@ def build_proto(proto, dt_par, dt_ret, isa, func_name, lmul=0, isa_name=True, cp
 
     realdatatype = resolve_param_datatype(proto["ret"], dt_par, dt_ret, is_ret=True)
 
-    p = "inline " + build_type(proto["ret"]["type"], realdatatype, isa, resolve_ret_lmul(proto["ret"], lmul), isa_name, cpp) + " " + func_name + "("
+    ret_type = build_type(proto["ret"]["type"], realdatatype, isa, resolve_ret_lmul(proto["ret"], lmul), isa_name, cpp)
+    if cpp and proto.get("cpp_ret"):
+        # `cpp_ret` of the registry: bool for the tests of masks, whose C function returns an int32_t
+        ret_type = proto["cpp_ret"]
+    p = "inline " + ret_type + " " + func_name + "("
     cnt_reg = 0
     cnt_msk = 0
     cnt_val = 0

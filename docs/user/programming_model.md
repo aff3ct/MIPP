@@ -217,8 +217,8 @@ struct Vm {
 };
 ```
 
-!!! warning "Per-lane initialization takes `int32_t`, not `bool`"
-    Like `set_k` in every API, the per-lane constructor takes an `int32_t` array, whatever `T`. A `bool` array is rejected at compile time: `Vm<float> m(bool_array)` would otherwise decay to a pointer, convert to `bool` and activate **all** lanes through `Vm(const bool)`, so the `const bool*` constructor and assignment are deleted. Use an `int32_t` array.
+!!! warning "Per-lane initialization takes `bool`, not `int32_t`"
+    Like `set_k` in the C++ APIs, the per-lane constructor takes a `bool` array, whatever `T` (the C API takes an `int32_t` array). An `int32_t` array is rejected at compile time: `Vm<float> m(int32_array)` would otherwise decay to a pointer, convert to `bool` and activate **all** lanes through `Vm(const bool)`, so the `const int32_t*` constructor and assignment are deleted.
 
 Element access: `v[i]` and the free function `mipp::get(v, i)` return the element as `T`. On a mask, `m[i]` and `mipp::get(m, i)` return a `bool`: `get` taking a `Vm` is the C++ name of the C function `get_k` (see [Memory & Alignment](memory_and_alignment.md#4-scalar-element-extraction)).
 

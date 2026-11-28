@@ -24,7 +24,7 @@
     "latex": "\\text{res}_i = \\operatorname{saturate}(vd0_i + vd1_i)"
   },
   "all": {
-    "description": "Tests if every element of a mask register is active (returns 1 if all active, 0 otherwise).",
+    "description": "Tests if every element of a mask register is active: 1 if all active, 0 otherwise (`int32_t` in C, `bool` in the C++ APIs).",
     "latex": "\\text{res} = \\begin{cases} 1 & \\text{if } \\forall i, \\, m_{0, i} \\neq 0 \\\\ 0 & \\text{otherwise} \\end{cases}"
   },
   "andb": {
@@ -44,7 +44,7 @@
     "latex": "m_{\\text{res}, i} = (\\sim m_{0, i}) \\ \\& \\ m_{1, i}"
   },
   "any": {
-    "description": "Tests if at least one element of a mask register is active (returns 1 if any active, 0 otherwise).",
+    "description": "Tests if at least one element of a mask register is active: 1 if any active, 0 otherwise (`int32_t` in C, `bool` in the C++ APIs).",
     "latex": "\\text{res} = \\begin{cases} 1 & \\text{if } \\exists i, \\, m_{0, i} \\neq 0 \\\\ 0 & \\text{otherwise} \\end{cases}"
   },
   "asin": {
@@ -324,7 +324,7 @@
     "latex": "\\text{res} = vd0_{s0}"
   },
   "get_k": {
-    "description": "Returns the lane `s0` of a mask register as a value of the element type: all bits set for an active lane (`-1` for the signed integers, the maximum for the unsigned ones, NaN for the floating-point types), 0 for an inactive lane, on every target. Test it with `!= 0`, and do not convert a floating-point result to an integer. In the C++ Object API, `mipp::get(vm, idx)` returns a `bool`.",
+    "description": "Returns the lane `s0` of a mask register. In C, a value of the element type: all bits set for an active lane (`-1` for the signed integers, the maximum for the unsigned ones, NaN for the floating-point types), 0 for an inactive lane, on every target; test it with `!= 0`, and do not convert a floating-point result to an integer. In the C++ APIs (`mipp::get(vm, idx)`), a `bool`.",
     "latex": "\\text{res} = vm0_{s0}\\ ?\\ (\\sim 0) : 0"
   },
   "getfirst": {
@@ -439,7 +439,7 @@
     "latex": "\\text{res}_i = -vd0_i"
   },
   "none": {
-    "description": "Tests if every element in a mask register is zero (returns 1 if all inactive, 0 otherwise).",
+    "description": "Tests if every element in a mask register is inactive: 1 if all inactive, 0 otherwise (`int32_t` in C, `bool` in the C++ APIs).",
     "latex": "\\text{res} = \\begin{cases} 1 & \\text{if } \\forall i, \\, m_{0, i} == 0 \\\\ 0 & \\text{otherwise} \\end{cases}"
   },
   "notb": {
@@ -551,11 +551,11 @@
     "latex": "\\text{res}_i = s0"
   },
   "set1_k": {
-    "description": "Broadcasts boolean truthiness to all elements of a mask register.",
+    "description": "Broadcasts a boolean to all elements of a mask register: an `int32_t` in C (active when not 0), a `bool` in the C++ APIs.",
     "latex": "m_i = (s0 \\neq 0)"
   },
   "set_k": {
-    "description": "Initializes a mask register from an array of `int32_t` evaluating boolean truthiness.",
+    "description": "Initializes a mask register from one value per lane: an array of `int32_t` in C (a lane is active when its value is not 0), of `bool` in the C++ APIs.",
     "latex": "m_i = (\\text{vals}[i] \\neq 0)"
   },
   "signbit": {
@@ -631,7 +631,7 @@
     "latex": "\\text{res}_i = \\tanh(vd0_i)"
   },
   "testz": {
-    "description": "Tests if the bitwise AND of two mask registers is all zero (returns 1 if disjoint/all zero, 0 otherwise).",
+    "description": "Tests if the bitwise AND of two mask registers is all zero: 1 if disjoint, 0 otherwise (`int32_t` in C, `bool` in the C++ APIs).",
     "latex": "\\text{res} = \\begin{cases} 1 & \\text{if } \\forall i, \\, (m_{0, i} \\ \\& \\ m_{1, i}) == 0 \\\\ 0 & \\text{otherwise} \\end{cases}"
   },
   "tovd": {

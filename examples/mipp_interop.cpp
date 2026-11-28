@@ -145,10 +145,10 @@ int main(int argc, char** argv)
 
 	// 10f. set_obj and set_k_obj
 	alignas(64) float vals[N];
-	alignas(64) int32_t kvals[N];
+	bool kvals[N];
 	for (int i = 0; i < N; ++i) {
 		vals[i] = static_cast<float>(i * 10);
-		kvals[i] = (i % 2 == 0) ? 1 : 0;
+		kvals[i] = (i % 2 == 0);
 	}
 	auto r_set = mipp::set_obj<float>(vals);
 	static_assert(std::is_same<decltype(r_set), mipp::Vd<float, 1>>::value, "Type mismatch for set_obj");

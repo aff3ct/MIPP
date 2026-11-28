@@ -1627,9 +1627,10 @@ class TestsBuilderEngineCppBase:
         if is_3arg:
             out.append("\t\talignas(64) T inputs3[size];")
         out.append("\t\t[[maybe_unused]] alignas(64) T inputs_src[size];")
-        out.append("\t\t[[maybe_unused]] int32_t inputs_m[size];")
+        # C++: a bool per lane for set_k (the fillings -1 / 0 convert to true / false)
+        out.append("\t\t[[maybe_unused]] bool inputs_m[size];")
         if has_m2:
-            out.append("\t\t[[maybe_unused]] int32_t inputs_m2[size];")
+            out.append("\t\t[[maybe_unused]] bool inputs_m2[size];")
         out.append("")
         out.append("\t\tfor (size_t i = 0; i < size; i++)")
         out.append("\t\t{")

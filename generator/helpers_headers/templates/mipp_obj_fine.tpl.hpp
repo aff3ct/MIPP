@@ -27,21 +27,6 @@ namespace mipp
 
 namespace details
 {
-template <typename T>
-inline bool mask_get_val(T val, std::true_type)
-{
-	typedef typename std::conditional<sizeof(T) == 8, uint64_t, uint32_t>::type uint_t;
-	uint_t bits = 0;
-	std::memcpy(&bits, &val, sizeof(bits));
-	return bits != 0;
-}
-
-template <typename T>
-inline bool mask_get_val(T val, std::false_type)
-{
-	return val != 0;
-}
-
 template <typename T, int LMUL> struct vd_loadu_op
 { static_assert(sizeof(T) == 0, "Vd(const T*): include <mipp/obj/fun/u/m<LMUL>/loadu.hpp> (obj loadu atom of this LMUL)"); };
 template <typename T, int LMUL> struct vd_set1_op
@@ -132,30 +117,30 @@ struct Vm
 	static inline mipp::vm<T, LMUL> from_list(std::initializer_list<bool> l)
 	{
 		if (l.size() == 1)
-			return details::vm_set1_k_op<T, LMUL>::apply(*l.begin() ? 1 : 0);
+			return details::vm_set1_k_op<T, LMUL>::apply(*l.begin());
 		if (l.size() != (size_t)N())
 			throw std::invalid_argument("mipp::Vm: the initializer list must have 1 or N() values");
-		int32_t vals[N()];
+		bool vals[N()];
 		size_t i = 0;
 		for (const bool b : l)
-			vals[i++] = b ? -1 : 0;
+			vals[i++] = b;
 		return details::vm_set_k_op<T, LMUL>::apply(vals);
 	}
 
 	inline Vm() = default;
 	inline Vm(mipp::vm<T, LMUL> vm0) : vm(vm0) {}
-	inline Vm(const bool val) : vm(details::vm_set1_k_op<T, LMUL>::apply(val ? 1 : 0)) {}
-	inline Vm(const int32_t vals[mipp::N<T, LMUL>()]) : vm(details::vm_set_k_op<T, LMUL>::apply(vals)) {}
+	inline Vm(const bool val) : vm(details::vm_set1_k_op<T, LMUL>::apply(val)) {}
+	inline Vm(const bool vals[mipp::N<T, LMUL>()]) : vm(details::vm_set_k_op<T, LMUL>::apply(vals)) {}
 	// The lanes in order, {b0, b1, ...} (N() values), or a single value broadcast to every lane ({b}, as Vm(b))
 	inline Vm(std::initializer_list<bool> l) : vm(from_list(l)) {}
-	// A bool array would decay to bool* then silently convert to `true` through Vm(bool): forbid it
-	Vm(const bool*) = delete;
+	// An int32_t array (the C API) would decay to int32_t* then silently convert to `true` through Vm(bool): forbid it
+	Vm(const int32_t*) = delete;
 
 	// Implicit conversion to underlying functional SIMD mask (C++ Func interop)
 	inline operator mipp::vm<T, LMUL>() const { return this->vm; }
 	inline Vm& operator=(const mipp::vm<T, LMUL>& vm0) { this->vm = vm0; return *this; }
-	inline Vm& operator=(const bool val) { this->vm = details::vm_set1_k_op<T, LMUL>::apply(val ? 1 : 0); return *this; }
-	Vm& operator=(const bool*) = delete;
+	inline Vm& operator=(const bool val) { this->vm = details::vm_set1_k_op<T, LMUL>::apply(val); return *this; }
+	Vm& operator=(const int32_t*) = delete;
 
 	inline bool operator[](const size_t index) const { return details::vm_get_k_op<T, LMUL>::apply(this->vm, index); }
 

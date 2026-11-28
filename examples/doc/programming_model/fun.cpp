@@ -100,7 +100,7 @@ void leaky_relu(std::size_t n, float alpha, const float* x, float* y)
     }
 
     if (i < n) { // fewer than N elements left
-        int32_t active[N];
+        bool active[N];
         for (std::size_t j = 0; j < N; j++)
             active[j] = (i + j < n);
         mipp::vm<float> m   = mipp::set_k<float>(active);      // lane j active iff i + j < n

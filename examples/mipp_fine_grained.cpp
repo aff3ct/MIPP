@@ -23,7 +23,7 @@
 #include <mipp/obj/fun/u/m1/set1.hpp>    // Vd(T), Vd = T
 #include <mipp/obj/fun/u/m1/get.hpp>     // Vd::operator[]
 #include <mipp/obj/fun/u/m1/set1_k.hpp>  // Vm(bool), Vm = bool
-#include <mipp/obj/fun/u/m1/set_k.hpp>   // Vm(const int32_t[])
+#include <mipp/obj/fun/u/m1/set_k.hpp>   // Vm(const bool[])
 #include <mipp/obj/fun/u/m1/get_k.hpp>   // Vm::operator[]
 
 // --- C++ object API, masked variants (m, z, s), LMUL = 1 --------------------------------------------------------
@@ -126,8 +126,8 @@ int main(int argc, char** argv)
 	for (int i = 0; i < N; i++) { CHECK(mt[i]); CHECK(!mf[i]); }
 	mf = true;
 	for (int i = 0; i < N; i++) CHECK(mf[i]);
-	int32_t alt[N];
-	for (int i = 0; i < N; i++) alt[i] = i % 2;
+	bool alt[N];
+	for (int i = 0; i < N; i++) alt[i] = (i % 2 != 0);
 	const mipp::Vm<float, 1> malt(alt);
 	for (int i = 0; i < N; i++) CHECK(malt[i] == (alt[i] != 0));
 

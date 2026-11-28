@@ -56,11 +56,13 @@ TEST_CASE("utils - dump", "[utils]")
 {
 	constexpr int n = MIPP_N_INT32;
 	int32_t in[n];
-	int32_t mk[n];
+	int32_t mk[n]; // C API: int32_t lanes
+	bool bk[n];    // C++ APIs: bool lanes
 	for (int i = 0; i < n; i++)
 	{
 		in[i] = i;
 		mk[i] = (i % 2 == 0) ? -1 : 0;
+		bk[i] = (i % 2 == 0);
 	}
 	const std::string lanes = expected_lanes(n, 4);
 	const std::string lanes_k = expected_lanes(n, 4, true);
@@ -82,12 +84,12 @@ TEST_CASE("utils - dump", "[utils]")
 	// C++ Functional API
 	std::ostringstream fun;
 	mipp::dump<int32_t>(mipp::loadu<int32_t>(in), fun);
-	mipp::dump_k<int32_t>(mipp::set_k<int32_t>(mk), fun);
+	mipp::dump_k<int32_t>(mipp::set_k<int32_t>(bk), fun);
 	REQUIRE(fun.str() == lanes + "\n" + lanes_k + "\n");
 
 	// C++ Object API
 	std::ostringstream obj;
-	obj << mipp::Vd<int32_t>(in) << ";" << mipp::Vm<int32_t>(mk);
+	obj << mipp::Vd<int32_t>(in) << ";" << mipp::Vm<int32_t>(bk);
 	REQUIRE(obj.str() == lanes + ";" + lanes_k);
 
 	// 8-bit lanes are printed as numbers, 16 lanes per 128-bit block

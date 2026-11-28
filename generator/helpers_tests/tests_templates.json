@@ -98,7 +98,7 @@
                 "{",
                 "\tif constexpr (!std::is_floating_point_v<T>)",
                 "\t{",
-                "\t\tconst int32_t* m_ptr = nullptr;",
+                "\t\tconst std::remove_reference_t<decltype(inputs_m[0])>* m_ptr = nullptr; // int32_t (C) or bool (C++) lanes",
                 "\t\tbool is_z = (V == mipp::Z);",
                 "\t\tif constexpr (V == mipp::Z || V == mipp::M || V == mipp::S) m_ptr = inputs_m;",
                 "\t\tov = ovf::will_reduction_hadd_overflow<T>(inputs1, size, m_ptr, is_z);",

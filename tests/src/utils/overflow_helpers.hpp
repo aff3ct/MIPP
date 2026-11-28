@@ -184,9 +184,9 @@ bool will_overflow(Op op, T a, T b) {
     return false;
 }
 
-template <class T>
+template <class T, class M = int32_t> // M: the lanes of the mask, int32_t (C API) or bool (C++ APIs)
 requires (detail::is_supported_int_v<T> || detail::is_supported_fp_v<T>)
-bool will_reduction_hadd_overflow(const T* inputs, size_t size, const int32_t* mask = nullptr, bool is_maskz = false, const T* inputs_src = nullptr) {
+bool will_reduction_hadd_overflow(const T* inputs, size_t size, const M* mask = nullptr, bool is_maskz = false, const T* inputs_src = nullptr) {
     if constexpr (detail::is_supported_fp_v<T>) return false;
     // the reference sum wraps around (modulo 2^n) for the unsigned types, and for the 8/16-bit signed
     // types (computed in int, then converted back): the result is defined, it must be checked
@@ -215,9 +215,16 @@ bool will_reduction_hadd_overflow(const T* inputs, size_t size, const int32_t* m
     }
 }
 
+// no mask (nullptr): M cannot be deduced from it
 template <class T>
 requires (detail::is_supported_int_v<T> || detail::is_supported_fp_v<T>)
-bool will_reduction_hadds_overflow(const T* inputs, size_t size, const int32_t* mask = nullptr, bool is_maskz = false, const T* inputs_src = nullptr) {
+bool will_reduction_hadd_overflow(const T* inputs, size_t size, std::nullptr_t, bool is_maskz = false, const T* inputs_src = nullptr) {
+    return will_reduction_hadd_overflow<T, int32_t>(inputs, size, (const int32_t*)nullptr, is_maskz, inputs_src);
+}
+
+template <class T, class M = int32_t> // M: the lanes of the mask, int32_t (C API) or bool (C++ APIs)
+requires (detail::is_supported_int_v<T> || detail::is_supported_fp_v<T>)
+bool will_reduction_hadds_overflow(const T* inputs, size_t size, const M* mask = nullptr, bool is_maskz = false, const T* inputs_src = nullptr) {
     if constexpr (detail::is_supported_fp_v<T>) return false;
     else {
         using L = detail::lim<T>;
@@ -288,6 +295,13 @@ bool will_reduction_hadds_overflow(const T* inputs, size_t size, const int32_t* 
 
         return false;
     }
+}
+
+// no mask (nullptr): M cannot be deduced from it
+template <class T>
+requires (detail::is_supported_int_v<T> || detail::is_supported_fp_v<T>)
+bool will_reduction_hadds_overflow(const T* inputs, size_t size, std::nullptr_t, bool is_maskz = false, const T* inputs_src = nullptr) {
+    return will_reduction_hadds_overflow<T, int32_t>(inputs, size, (const int32_t*)nullptr, is_maskz, inputs_src);
 }
 
 } // namespace ovf

@@ -148,6 +148,10 @@ def _load_funcs_registry():
         }
         if "cpp_name" in v:
             interfaces[k]["cpp_name"] = v["cpp_name"]
+        if "cpp_ret" in v:
+            # return type of the C++ APIs (bool for the tests of masks), on a copy of the shared prototype
+            interfaces[k]["proto"] = dict(interfaces[k]["proto"], cpp_ret=v["cpp_ret"])
+            interfaces[k]["cpp_ret"] = v["cpp_ret"]
         if forms.FORM_OF_KEY in v:
             # scalar form: name of the base function and form ("vs", "sv"...)
             interfaces[k][forms.FORM_OF_KEY] = v[forms.FORM_OF_KEY]

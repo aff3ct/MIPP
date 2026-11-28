@@ -745,6 +745,8 @@ class SpecFuncInfo:
         self.func_name = func
         self.args = interfaces[func]["proto"]["args"]
         self.ret = interfaces[func]["proto"]["ret"]
+        # return type of the C++ APIs when it differs from the C one (`cpp_ret` of the registry: bool)
+        self.cpp_ret = interfaces[func]["proto"].get("cpp_ret")
         self.dttypes = interfaces[func]["datatypes"]
         self.variant_set = interfaces[func].get("variants", None)
 
@@ -818,6 +820,8 @@ class SpecFuncInfo:
             fixed = arg.get("fixeddatatype", False)
             arg_type = arg["type"]
             type_str = match_args_type_cpp(arg_type, False, False, fixed, lmul=lmul)
+            if self.func_name in ("set_k", "set1_k") and arg_type in ("Nele", "val"):
+                type_str = "bool"  # the C API takes int32_t
             is_const = arg.get("charac", "RO") == "RO"
             if arg_type == "reg":
                 type_str = index_reg_type_cpp("vd", fixed, lmul) or type_str
@@ -851,6 +855,8 @@ class SpecFuncInfo:
         args_str = ", ".join(args_parts)
         ret_fixed = self.ret.get("fixeddatatype", False)
         ret_str = match_args_type_cpp(self.ret["type"], False, True, ret_fixed, lmul=ret_lmul_of(self.func_name, lmul))
+        if self.cpp_ret:
+            ret_str = self.cpp_ret
         
         tmpl_parts.append("typename T")
         if is_indexed:
@@ -916,6 +922,8 @@ class SpecFuncInfo:
             fixed = arg.get("fixeddatatype", False)
             arg_type = arg["type"]
             type_str = match_args_type_obj(arg_type, False, False, fixed, lmul=lmul)
+            if self.func_name in ("set_k", "set1_k") and arg_type in ("Nele", "val"):
+                type_str = "bool"  # the C API takes int32_t
             is_const = arg.get("charac", "RO") == "RO"
             if arg_type == "reg":
                 type_str = index_reg_type_cpp("Vd", fixed, lmul) or type_str
@@ -958,6 +966,8 @@ class SpecFuncInfo:
         args_str = ", ".join(args_parts)
         ret_fixed = self.ret.get("fixeddatatype", False)
         ret_str = match_args_type_obj(self.ret["type"], False, True, ret_fixed, lmul=ret_lmul_of(self.func_name, lmul))
+        if self.cpp_ret:
+            ret_str = self.cpp_ret
 
         tmpl_parts.append("typename T")
         if is_indexed:
@@ -966,8 +976,6 @@ class SpecFuncInfo:
 
         lines = [f"{tmpl_header}{ret_str} {func_call_name}({args_str});"]
         imm_line = imm_template_line(self.func_name, lines[0]) if not mask_kind or mask_kind == "unmasked" else None
-        if self.func_name == "get_k":  # the lane of a Vm by a run-time index: its truth value
-            lines[0] = f"{tmpl_header}bool {func_call_name}({args_str});"
         if imm_line:
             lines.append(imm_line)
 
