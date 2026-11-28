@@ -97,7 +97,16 @@
     "add": [
         {
             "type": "element-wide",
-            "datatypes": "all_defs",
+            "datatypes": "all_int_uint",
+            "variants": [],
+            "implem": [
+                "// in uint64_t: the integer additions wrap around (modulo 2^n), without the undefined overflow of the signed types",
+                "res.vd[i] = %!pred_cond!% (%s<tp>%)((uint64_t)vd0.vd[i] + (uint64_t)vd1.vd[i]) %!pred_alt!%;"
+            ]
+        },
+        {
+            "type": "element-wide",
+            "datatypes": "all_float",
             "variants": [],
             "implem": [
                 "res.vd[i] = %!pred_cond!% vd0.vd[i] + vd1.vd[i] %!pred_alt!%;"
@@ -937,7 +946,16 @@
     "fmadd": [
         {
             "type": "element-wide",
-            "datatypes": "all_defs",
+            "datatypes": ["int32"],
+            "variants": [],
+            "implem": [
+                "// in uint64_t: the integer products and sums wrap around (modulo 2^n), without the undefined overflow of the signed types",
+                "res.vd[i] = %!pred_cond!% (%s<tp>%)((uint64_t)vd0.vd[i] * (uint64_t)vd1.vd[i] + (uint64_t)vd2.vd[i]) %!pred_alt!%;"
+            ]
+        },
+        {
+            "type": "element-wide",
+            "datatypes": "all_float",
             "variants": [],
             "implem": [
                 "res.vd[i] = %!pred_cond!% vd0.vd[i] * vd1.vd[i] + vd2.vd[i] %!pred_alt!%;"
@@ -947,7 +965,16 @@
     "fmsub": [
         {
             "type": "element-wide",
-            "datatypes": "all_defs",
+            "datatypes": ["int32"],
+            "variants": [],
+            "implem": [
+                "// in uint64_t: the integer products and differences wrap around (modulo 2^n), without the undefined overflow of the signed types",
+                "res.vd[i] = %!pred_cond!% (%s<tp>%)((uint64_t)vd0.vd[i] * (uint64_t)vd1.vd[i] - (uint64_t)vd2.vd[i]) %!pred_alt!%;"
+            ]
+        },
+        {
+            "type": "element-wide",
+            "datatypes": "all_float",
             "variants": [],
             "implem": [
                 "res.vd[i] = %!pred_cond!% vd0.vd[i] * vd1.vd[i] - vd2.vd[i] %!pred_alt!%;"
@@ -957,7 +984,16 @@
     "fnmadd": [
         {
             "type": "element-wide",
-            "datatypes": "all_defs",
+            "datatypes": ["int32"],
+            "variants": [],
+            "implem": [
+                "// in uint64_t: the integer products and sums wrap around (modulo 2^n), without the undefined overflow of the signed types",
+                "res.vd[i] = %!pred_cond!% (%s<tp>%)((uint64_t)vd2.vd[i] - (uint64_t)vd0.vd[i] * (uint64_t)vd1.vd[i]) %!pred_alt!%;"
+            ]
+        },
+        {
+            "type": "element-wide",
+            "datatypes": "all_float",
             "variants": [],
             "implem": [
                 "res.vd[i] = %!pred_cond!% -(vd0.vd[i] * vd1.vd[i]) + vd2.vd[i] %!pred_alt!%;"
@@ -967,7 +1003,16 @@
     "fnmsub": [
         {
             "type": "element-wide",
-            "datatypes": "all_defs",
+            "datatypes": ["int32"],
+            "variants": [],
+            "implem": [
+                "// in uint64_t: the integer products and differences wrap around (modulo 2^n), without the undefined overflow of the signed types",
+                "res.vd[i] = %!pred_cond!% (%s<tp>%)(0u - (uint64_t)vd0.vd[i] * (uint64_t)vd1.vd[i] - (uint64_t)vd2.vd[i]) %!pred_alt!%;"
+            ]
+        },
+        {
+            "type": "element-wide",
+            "datatypes": "all_float",
             "variants": [],
             "implem": [
                 "res.vd[i] = %!pred_cond!% -(vd0.vd[i] * vd1.vd[i]) - vd2.vd[i] %!pred_alt!%;"
@@ -1019,7 +1064,19 @@
     "hadd": [
         {
             "type": "vector-wide",
-            "datatypes": "all_defs",
+            "datatypes": "all_int_uint",
+            "variants": [],
+            "implem": [
+                "// in uint64_t: the integer sums wrap around (modulo 2^n), without the undefined overflow of the signed types",
+                "uint64_t resv = 0;",
+                "for (size_t i = 0; i < %N<tp>%; i++)",
+                "\tresv += %!pred_cond!% (uint64_t)vd0.vd[i] %!pred_alt!%;",
+                "return (%s<tr>%)resv;"
+            ]
+        },
+        {
+            "type": "vector-wide",
+            "datatypes": "all_float",
             "variants": [],
             "implem": [
                 "%s<tr>% resv = 0;",
@@ -1224,7 +1281,19 @@
     "hmul": [
         {
             "type": "vector-wide",
-            "datatypes": "all_defs",
+            "datatypes": "all_int_uint",
+            "variants": [],
+            "implem": [
+                "// in uint64_t: the integer products wrap around (modulo 2^n), without the undefined overflow of the signed types",
+                "uint64_t resv = 1;",
+                "for (size_t i = 0; i < %N<tp>%; i++)",
+                "\tresv *= %!pred_cond!% (uint64_t)vd0.vd[i] %!pred_alt!%;",
+                "return (%s<tr>%)resv;"
+            ]
+        },
+        {
+            "type": "vector-wide",
+            "datatypes": "all_float",
             "variants": [],
             "implem": [
                 "%s<tr>% resv = 1;",
@@ -1534,7 +1603,16 @@
     "mul": [
         {
             "type": "element-wide",
-            "datatypes": "all_defs",
+            "datatypes": "all_int_uint",
+            "variants": [],
+            "implem": [
+                "// in uint64_t: the integer products wrap around (modulo 2^n), without the undefined overflow of the signed types",
+                "res.vd[i] = %!pred_cond!% (%s<tp>%)((uint64_t)vd0.vd[i] * (uint64_t)vd1.vd[i]) %!pred_alt!%;"
+            ]
+        },
+        {
+            "type": "element-wide",
+            "datatypes": "all_float",
             "variants": [],
             "implem": [
                 "res.vd[i] = %!pred_cond!% vd0.vd[i] * vd1.vd[i] %!pred_alt!%;"
@@ -2534,7 +2612,16 @@
       "sub": [
           {
               "type": "element-wide",
-              "datatypes": "all_defs",
+              "datatypes": "all_int_uint",
+              "variants": [],
+              "implem": [
+                  "// in uint64_t: the integer subtractions wrap around (modulo 2^n), without the undefined overflow of the signed types",
+                  "res.vd[i] = %!pred_cond!% (%s<tp>%)((uint64_t)vd0.vd[i] - (uint64_t)vd1.vd[i]) %!pred_alt!%;"
+              ]
+          },
+          {
+              "type": "element-wide",
+              "datatypes": "all_float",
               "variants": [],
               "implem": [
                   "res.vd[i] = %!pred_cond!% vd0.vd[i] - vd1.vd[i] %!pred_alt!%;"
