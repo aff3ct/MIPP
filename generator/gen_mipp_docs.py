@@ -1525,7 +1525,7 @@ Each function reference page provides:
 # Main Execution Entrypoint
 # ---------------------------------------------------------------------------
 
-DOC_PARTS = ["isas_support", "funcs_support", "explorer", "dev_reference", "includes"]
+DOC_PARTS = ["isas_support", "funcs_support", "explorer", "simulator", "dev_reference", "includes"]
 
 
 def build_arg_parser():
@@ -1547,6 +1547,10 @@ def build_arg_parser():
             "'mipp_api_details.json') and the symbol tables of its Algorithm modal ('docs/assets/data/algo/'), "
             "read from the generated headers: run gen_mipp_headers.py first, otherwise the tables are skipped. "
             "It also validates the '<isa>_explorer.json' files;\n"
+            "- 'simulator': WebAssembly modules of the scalar simulator of the API Explorer ('docs/assets/data/sim/'): "
+            "the scalar references compiled with clang for WebAssembly, one module per register size (128 to 2048 "
+            "bits) and LMUL, from the generated headers and the 'explorer' data. It needs a WebAssembly toolchain "
+            "(WASI_SDK_PATH, or clang, wasm-ld and wasi-libc installed), otherwise it is skipped with a warning;\n"
             "- 'dev_reference': command-line and registry reference of the Developer Guide "
             "('docs/developer/reference/cli.md' and 'docs/developer/reference/registries/');\n"
             "- 'includes': tables included in the hand-written pages ('docs/includes/generated/'): LMUL and "
@@ -1675,6 +1679,11 @@ def main(argv=None):
         print("[MIPP DocGen] Exporting Interactive API Explorer metadata (docs/assets/data/mipp_api_index.json, mipp_api_details.json)...")
         from gen_mipp_api_data import export_api_data
         export_api_data(project_root)
+
+    if "simulator" in parts:
+        print("[MIPP DocGen] Compiling the scalar references for the simulator of the API Explorer (docs/assets/data/sim/)...")
+        from helpers_docs.simulator import build_simulator
+        build_simulator(project_root)
 
     if "dev_reference" in parts:
         print("[MIPP DocGen] Writing the Developer Guide reference (docs/developer/reference/cli.md, registries/)...")

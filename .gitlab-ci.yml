@@ -87,11 +87,20 @@ generation-docs:
       - docs/developer/reference/cli.md
       - docs/developer/reference/registries
       - docs/includes/generated
+  # wasi-sdk: compiles the scalar references for the simulator of the API Explorer (part 'simulator')
+  variables:
+    WASI_SDK: wasi-sdk-27.0-x86_64-linux
+  cache:
+    key: wasi-sdk-27.0
+    paths:
+      - .wasi-sdk/
   tags:
     - x86_64
     - linux
     - docker
   script:
+    - test -d .wasi-sdk/${WASI_SDK} || python3 -c "import tarfile, urllib.request; tarfile.open(fileobj=urllib.request.urlopen('https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-27/${WASI_SDK}.tar.gz'), mode='r|gz').extractall('.wasi-sdk')"
+    - export WASI_SDK_PATH=${CI_PROJECT_DIR}/.wasi-sdk/${WASI_SDK}
     - cd generator
     - python3 -m venv .venv
     - source .venv/bin/activate

@@ -47,7 +47,22 @@ jobs:
           cd generator
           ./gen_mipp_tests.py obj --lmul 0 8 --ldiv 2 --mask-kind "unmasked" "mask" "maskz" "masks"
 
+      # wasi-sdk: compiles the scalar references for the simulator of the API Explorer (part 'simulator')
+      - name: Cache wasi-sdk
+        id: wasi-sdk
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/wasi-sdk-27.0-x86_64-linux
+          key: wasi-sdk-27.0-x86_64-linux
+
+      - name: Install wasi-sdk
+        if: steps.wasi-sdk.outputs.cache-hit != 'true'
+        run: |
+          curl -sSfL https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-27/wasi-sdk-27.0-x86_64-linux.tar.gz | tar -xz -C "$RUNNER_TEMP"
+
       - name: Generate MIPP documentation pages
+        env:
+          WASI_SDK_PATH: ${{ runner.temp }}/wasi-sdk-27.0-x86_64-linux
         run: |
           cd generator
           ./gen_mipp_docs.py
