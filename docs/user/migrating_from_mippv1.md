@@ -183,7 +183,7 @@ Most functions keep their name and their meaning: `mul`, `div`, `fmadd`, `fnmadd
 | `Reg<T> r = val`, `r.set1(val)`, `mipp::oset1<T>(val)` | `Vd<T> v(val)`, `mipp::set1_obj<T>(val)` | |
 | `r.set0()`, `mipp::oset0<T>()` | `mipp::set0_obj<T>()` | |
 | `Reg<T> r = {a, b, c, d}`, `r.set(vals)`, `mipp::oset<T>(vals)` | `Vd<T> v = {a, b, c, d}`, `mipp::set_obj<T>(vals)` | The list has `N()` values, or one value that is broadcast. |
-| `Msk<N> m = {true, false, ...}`, `Msk<N>(bools)` | `Vm<T> m = {true, false, ...}`, `mipp::set_k_obj<T>(ints)` | An array of `int32_t`, not of `bool`. |
+| `Msk<N> m = {true, false, ...}`, `Msk<N>(bools)` | `Vm<T> m = {true, false, ...}`, `Vm<T>(bools)` or `mipp::set_k_obj<T>(bools)` | An array of `bool`, as in MIPPv1 (the C API takes an `int32_t` array). |
 | `mipp::maskzld(m, p)`, `mipp::maskzlds(m, p)` | `mipp::loadu_obj<mipp::Z>(m, p)` | The inactive lanes are never read. |
 | `mipp::maskst(m, p, r)`, `mipp::masksts(m, p, r)` | `mipp::storeu<mipp::M>(m, p, v)` | The inactive lanes are never written. |
 | `mipp::maskzgat(m, p, idx)`, `mipp::masksca(m, p, idx, r)` | `mipp::gather<mipp::Z>(m, p, idx)`, `mipp::scatter<mipp::M>(m, p, idx, v)` | Unsigned indices. |

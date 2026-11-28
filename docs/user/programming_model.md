@@ -199,14 +199,16 @@ struct Vm {
     Vm() = default;
     Vm(vm<T, LMUL> vm0);                          // Wraps a low-level vm register
     Vm(const bool val);                           // All lanes active or inactive (mipp::set1_k)
-    Vm(const int32_t vals[mipp::N<T, LMUL>()]);   // Lane i active iff vals[i] != 0 (mipp::set_k)
+    Vm(const bool vals[mipp::N<T, LMUL>()]);      // Lane i active iff vals[i] (mipp::set_k)
     Vm(std::initializer_list<bool> l);            // {b0, b1, ...}: the N() lanes in order; {b}: broadcast
+    Vm(const int32_t*) = delete;                  // An int32_t array (C API) is rejected, see below
 
     // Implicit conversion to the low-level register (interoperability with the C++ Functional API)
     operator vm<T, LMUL>() const;
 
     Vm& operator=(const vm<T, LMUL>& vm0); // Assignment
     Vm& operator=(const bool val);         // Broadcast
+    Vm& operator=(const int32_t*) = delete;
 
     bool operator[](const size_t index) const; // Reads one lane: true if active
 
@@ -286,7 +288,7 @@ See [Masking Semantics](masking_semantics.md) for the four variants.
 
 ## 5. Example: Remainder Handled with Masked Memory Accesses
 
-[Getting Started](getting_started.md#3-real-world-tutorial-vectorizing-a-loop-handling-tail-loops) shows the same Leaky ReLU loop in the three APIs, with a scalar loop for the last elements. MIPP can also process these last elements with SIMD code: a mask selects the valid lanes, and masked loads and stores never access memory outside them.
+[Getting Started](getting_started.md#3-real-world-tutorial-vectorizing-a-loop-handling-tail-loops) shows the same Leaky ReLU loop in the three APIs, with a scalar loop for the last elements. MIPP can also process these last elements with SIMD code: a mask selects the valid lanes, `firstn(n - i)` (the first `n - i` lanes active), and masked loads and stores never access memory outside them.
 
 === "C API"
 
