@@ -9,7 +9,7 @@
  * The tooltip opens on hover, and a click keeps it open (to follow its link).
  */
 import { escapeHtml } from "../explorer.config.js";
-import { renderDescription, typesetMath, tooltipWanted, openTooltip } from "../syntax.js";
+import { renderDescription, typesetMath, tooltipWanted, openTooltip, placeTooltip } from "../syntax.js";
 import { SIMD_EXT_DISPLAY_NAMES, apiMetadata } from "../data.js";
 
 /**
@@ -58,9 +58,9 @@ export function showImmTooltip(el, pinned = false) {
       <span class="mipp-macro-tooltip-title">${isTemplate ? "Template argument" : "Parameter"} <code>${escapeHtml(name)}</code>: ${isTemplate ? "always an immediate" : "variable or immediate"}</span>
       <button class="mipp-macro-tooltip-close" title="Close">×</button>
     </div>
-    <div class="mipp-imm-body">${body}
-      <a class="mipp-intrinsic-doc" href="../user/rearrangements/#31-constant-counts">Constant Counts →</a>
-    </div>`;
+    <div class="mipp-imm-body mipp-macro-tooltip-body">${body}</div>
+    <a class="mipp-intrinsic-doc" href="../user/rearrangements/#31-constant-counts">Constant Counts →</a>`;
   openTooltip(t, el, pinned, 460);
-  typesetMath(t);
+  // the typeset math changes the height of the tooltip: placed again
+  typesetMath(t).then(() => { if (t.isConnected) placeTooltip(t, el); });
 }

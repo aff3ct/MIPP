@@ -90,15 +90,10 @@ export function plainDescription(text) {
 export function typesetMath(el) {
   const mj = typeof window !== "undefined" ? window.MathJax : null;
   const els = (Array.isArray(el) ? el : [el]).filter(Boolean);
-  if (!mj || !els.length) return;
-  const run = () => {
-    if (mj.typesetPromise) mj.typesetPromise(els).catch(() => {});
-  };
-  if (mj.startup && mj.startup.promise) {
-    mj.startup.promise.then(run).catch(() => {});
-  } else {
-    run();
-  }
+  if (!mj || !els.length) return Promise.resolve();
+  const run = () => (mj.typesetPromise ? mj.typesetPromise(els) : undefined);
+  const done = mj.startup && mj.startup.promise ? mj.startup.promise.then(run) : Promise.resolve().then(run);
+  return done.catch(() => {}); // resolved once the math is typeset (the size of `el` may change)
 }
 
 export function formatMathHtml(expr) {
@@ -252,6 +247,7 @@ export function highlightCpp(code, customMacros = {}, options = {}) {
  */
 export function placeTooltip(tooltip, anchor, maxWidth) {
   const pad = 12;
+  const gap = 6;
   if (maxWidth) tooltip._maxWidth = maxWidth;
   const maxW = Math.min(tooltip._maxWidth || 560, window.innerWidth - 2 * pad);
   tooltip.style.maxWidth = `${maxW}px`;
@@ -262,8 +258,22 @@ export function placeTooltip(tooltip, anchor, maxWidth) {
   let left = rect.left + window.scrollX;
   if (left + width > right) left = right - width;
   left = Math.max(window.scrollX + pad, left);
-  tooltip.style.top = `${rect.bottom + window.scrollY + 6}px`;
   tooltip.style.left = `${left}px`;
+
+  // Below the element when the tooltip fits there, otherwise on the side with the most room
+  // (a phone, an element near the bottom of the window). It never goes past the window: its
+  // body scrolls (.mipp-macro-tooltip-body), the header and the footer link stay visible.
+  // Height of the whole content: what the body hides is added, so that the scroll position of
+  // the body is kept (no reset of the maximum height to measure it).
+  const body = tooltip.querySelector(".mipp-macro-tooltip-body");
+  const natural = tooltip.offsetHeight + (body ? body.scrollHeight - body.clientHeight : 0);
+  const below = window.innerHeight - rect.bottom - gap - pad;
+  const above = rect.top - gap - pad;
+  const up = natural > below && above > below;
+  const room = Math.max(0, up ? above : below);
+  tooltip.style.maxHeight = `${room}px`;
+  const top = up ? rect.top - gap - Math.min(natural, room) : rect.bottom + gap;
+  tooltip.style.top = `${top + window.scrollY}px`;
 }
 
 /** True when a scrolling ancestor of `el` hides it entirely (scrolled out of a modal, of a code box...). */
@@ -370,7 +380,7 @@ export function showMacroTooltip(macroEl, pinned = false) {
         <button class="mipp-macro-tooltip-close" title="Close">×</button>
       </div>
     </div>
-    <pre class="mipp-macro-tooltip-code"><code>${escapeHtml(macroDef)}</code></pre>
+    <pre class="mipp-macro-tooltip-code mipp-macro-tooltip-body"><code>${escapeHtml(macroDef)}</code></pre>
   `;
   openTooltip(tooltip, macroEl, pinned, 650);
 }

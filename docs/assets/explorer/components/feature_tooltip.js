@@ -29,7 +29,7 @@ export function showFeatureTooltip(el) {
     <div class="mipp-macro-tooltip-header">
       <span class="mipp-macro-tooltip-title">${escapeHtml(isaLabel)} feature: ${escapeHtml(item.label || item.id)}</span>
     </div>
-    <div class="mipp-feature-body">
+    <div class="mipp-feature-body mipp-macro-tooltip-body">
       ${item.description ? `<p>${escapeHtml(item.description)}.</p>` : ""}
       <dl>
         <dt>Macro</dt><dd><code>${escapeHtml(item.define)}</code></dd>

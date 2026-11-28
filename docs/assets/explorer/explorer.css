@@ -1492,6 +1492,10 @@ body.mipp-has-explorer .md-typeset>h1:first-child {
   line-height: 1.45;
 }
 
+.mipp-imm-body p:last-child {
+  margin-bottom: 0;
+}
+
 /* ISA Level Badges Strip */
 .mipp-isa-strip {
   display: flex;
@@ -1806,9 +1810,26 @@ body.mipp-has-explorer .md-typeset>h1:first-child {
   font-size: var(--mipp-fs-md, 0.8rem);
   animation: mippFadeIn 0.15s ease;
   box-sizing: border-box;
+  /* placeTooltip caps the height to the room left in the window: only the body scrolls */
+  display: flex;
+  flex-direction: column;
+}
+
+.mipp-macro-tooltip-body {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* Footer link (vendor documentation, user guide), out of the scrolled body */
+.mipp-macro-tooltip > .mipp-intrinsic-doc {
+  flex: none;
+  margin-top: 0.45rem;
 }
 
 .mipp-macro-tooltip-header {
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1980,8 +2001,6 @@ body.mipp-has-explorer .md-typeset>h1:first-child {
   grid-template-columns: max-content 1fr;
   gap: 0.15rem 0.6rem;
   align-items: baseline;
-  max-height: 14rem;
-  overflow-y: auto;
 }
 
 .mipp-intrinsic-use {

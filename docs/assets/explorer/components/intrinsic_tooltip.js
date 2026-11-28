@@ -156,10 +156,10 @@ export function showIntrinsicTooltip(el, pinned = false) {
       <span class="mipp-macro-tooltip-title"><code>${escapeHtml(name)}</code> <span class="mipp-intrinsic-isa">${escapeHtml(label)}${features.length ? ` · requires ${escapeHtml(features.join(", "))}` : ""}</span></span>
       <button class="mipp-macro-tooltip-close" title="Close">×</button>
     </div>
-    <div class="mipp-intrinsic-body">
-      ${funcs.length ? `<div class="mipp-intrinsic-label">Used by ${funcs.length} MIPP function${funcs.length > 1 ? "s" : ""} on ${escapeHtml(label)}${funcs.length > shown.length ? ` (first ${shown.length})` : ""}:</div><div class="mipp-intrinsic-uses">${usedBy}</div>` : ""}
-      ${doc ? `<a class="mipp-intrinsic-doc" href="${doc.url}" target="_blank" rel="noopener noreferrer">${escapeHtml(doc.label)} ↗</a>` : ""}
-    </div>`;
+    ${funcs.length ? `<div class="mipp-intrinsic-body mipp-macro-tooltip-body">
+      <div class="mipp-intrinsic-label">Used by ${funcs.length} MIPP function${funcs.length > 1 ? "s" : ""} on ${escapeHtml(label)}${funcs.length > shown.length ? ` (first ${shown.length})` : ""}:</div><div class="mipp-intrinsic-uses">${usedBy}</div>
+    </div>` : ""}
+    ${doc ? `<a class="mipp-intrinsic-doc" href="${doc.url}" target="_blank" rel="noopener noreferrer">${escapeHtml(doc.label)} ↗</a>` : ""}`;
   openTooltip(t, el, pinned, 560);
 
   t.querySelectorAll(".mipp-intrinsic-use").forEach((b) => b.addEventListener("click", (ev) => {
