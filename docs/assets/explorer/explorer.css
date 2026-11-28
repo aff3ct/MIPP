@@ -4504,6 +4504,28 @@ html:has(.mipp-modal-backdrop.active) {
   border-color: rgba(16, 185, 129, 0.35);
 }
 
+/* each evaluation: the lanes of the result flash in a brighter green, back to the green above in 0.5 s */
+@keyframes mipp-sim-flash {
+  from {
+    background: rgba(16, 185, 129, 0.45);
+    border-color: rgba(16, 185, 129, 0.95);
+  }
+  to {
+    background: rgba(16, 185, 129, 0.07);
+    border-color: rgba(16, 185, 129, 0.35);
+  }
+}
+
+.mipp-sim-result.mipp-sim-flash .mipp-sim-out {
+  animation: mipp-sim-flash 0.5s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mipp-sim-result.mipp-sim-flash .mipp-sim-out {
+    animation: none;
+  }
+}
+
 .mipp-sim-actions {
   display: flex;
   align-items: center;

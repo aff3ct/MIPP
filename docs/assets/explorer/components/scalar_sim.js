@@ -309,7 +309,7 @@ function renderResult(ctx, st) {
     const idx = info.kind === "s" ? "" : `<span class="mipp-sim-lane-idx">${i}</span>`;
     return `<span class="mipp-sim-out">${idx}<span class="mipp-sim-out-val">${escapeHtml(formatLane(bits, info.dt, simFmt))}</span></span>`;
   }).join("");
-  return `<div class="mipp-sim-arg mipp-sim-result">
+  return `<div class="mipp-sim-arg mipp-sim-result${st.flash ? " mipp-sim-flash" : ""}">
       <div class="mipp-sim-arg-head"><strong>Result</strong><span class="mipp-sim-arg-type">${escapeHtml(describe(info, r.lanes.length))}</span></div>
       <div class="mipp-sim-lanes">${cells}</div>
     </div>`;
@@ -361,6 +361,7 @@ function redraw(card, focus) {
   const el = document.querySelector(`.mipp-sim[data-sim-panel="${CSS.escape(card)}"]`);
   if (!st || !st.ctx || !el) return;
   el.outerHTML = renderPanel(card, st.ctx);
+  st.flash = false; // the flash of an evaluation plays once, not at the next drawings (size, format)
   if (focus) {
     const again = document.querySelector(`.mipp-sim[data-sim-panel="${CSS.escape(card)}"] ${focus}`);
     if (again) again.focus();
@@ -449,14 +450,15 @@ function collectArgs(ctx, st) {
   return { args: out };
 }
 
-async function evaluate(card) {
+/** Runs the reference on the values of the panel; `focus`: selector of the element focused again after the drawing. */
+async function evaluate(card, focus) {
   const st = cards.get(card);
   if (!st || !st.ctx) return;
   const ctx = st.ctx;
   st.result = null;
   st.error = null;
   const c = collectArgs(ctx, st);
-  if (c.error) { st.error = c.error; redraw(card); return; }
+  if (c.error) { st.error = c.error; redraw(card, focus); return; }
   try {
     const index = await loadIndex();
     const slot = index.slot;
@@ -479,10 +481,11 @@ async function evaluate(card) {
     const lanes = [];
     for (let i = 0; i < n; i++) lanes.push(readLane(after, base + i * (BITS[ret.dt] / 8), ret.dt));
     st.result = { name: ctx.sig.name, size: simSize, lanes };
+    st.flash = true; // even when the result is the same as before: the evaluation is visible
   } catch (e) {
     st.error = e instanceof WebAssembly.RuntimeError ? `The reference stopped: ${e.message}.` : (e.message || String(e));
   }
-  redraw(card);
+  redraw(card, focus);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -507,9 +510,13 @@ function bindOnce() {
     lane.title = err ? `Lane ${el.dataset.simLane}: ${err}` : `Lane ${el.dataset.simLane}`;
   });
 
+  // Enter in a lane (value or mask) evaluates, and the same lane keeps the focus: the panel is drawn again
   document.addEventListener("keydown", (e) => {
-    const el = e.target.closest && e.target.closest(".mipp-sim-input");
-    if (el && e.key === "Enter") { e.preventDefault(); evaluate(el.dataset.simCard); }
+    const el = e.target.closest && e.target.closest(".mipp-sim-input, .mipp-sim-check");
+    if (!el || e.key !== "Enter") return;
+    e.preventDefault();
+    const cls = el.classList.contains("mipp-sim-check") ? ".mipp-sim-check" : ".mipp-sim-input";
+    evaluate(el.dataset.simCard, `${cls}[data-sim-key="${CSS.escape(el.dataset.simKey)}"][data-sim-lane="${CSS.escape(el.dataset.simLane)}"]`);
   });
 
   document.addEventListener("change", (e) => {
