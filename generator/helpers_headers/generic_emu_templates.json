@@ -676,6 +676,32 @@
             "vm0.vm;"
         ]
     },
+    "cbrt_f32": {
+        "format": "long",
+        "code": [
+            "/* exp(log(|x|) / 3), then a Newton step y = (2 y + |x| / y^2) / 3, and the sign of x;",
+            "   0 and the infinities are returned as they are (log(0) is NaN) */",
+            "%vd<tp>% a = %abs<tp>%(vd0);",
+            "%vd<tp>% third = %set1<tp>%(0.333333333333333333333f);",
+            "%vd<tp>% y0 = %exp<tp>%(%mul<tp>%(%log<tp>%(a), third));",
+            "%vd<tp>% y1 = %mul<tp>%(%add<tp>%(%add<tp>%(y0, y0), %div<tp>%(a, %mul<tp>%(y0, y0))), third);",
+            "%vm<tp>% keep = %orb_k<tp>%(%cmpeq<tp>%(a, %set0<tp>%()), %isinf<tp>%(a));",
+            "return %copysign<tp>%(%select<tp>%(keep, a, y1), vd0);"
+        ]
+    },
+    "cbrt_f64": {
+        "format": "long",
+        "code": [
+            "/* exp(log(|x|) / 3), then a Newton step y = (2 y + |x| / y^2) / 3, and the sign of x;",
+            "   0 and the infinities are returned as they are (log(0) is NaN) */",
+            "%vd<tp>% a = %abs<tp>%(vd0);",
+            "%vd<tp>% third = %set1<tp>%(0.333333333333333333333);",
+            "%vd<tp>% y0 = %exp<tp>%(%mul<tp>%(%log<tp>%(a), third));",
+            "%vd<tp>% y1 = %mul<tp>%(%add<tp>%(%add<tp>%(y0, y0), %div<tp>%(a, %mul<tp>%(y0, y0))), third);",
+            "%vm<tp>% keep = %orb_k<tp>%(%cmpeq<tp>%(a, %set0<tp>%()), %isinf<tp>%(a));",
+            "return %copysign<tp>%(%select<tp>%(keep, a, y1), vd0);"
+        ]
+    },
     "ceil_trunc": {
         "format": "long",
         "code": [
@@ -1405,6 +1431,32 @@
             "return res;"
         ]
     },
+    "expm1_f32": {
+        "format": "long",
+        "code": [
+            "/* |x| < 0.5: (u - 1) x / log(u) with u = exp(x), the rounding error of u cancels (W. Kahan);",
+            "   elsewhere u - 1, and x itself when u rounds to 1 */",
+            "%vd<tp>% u = %exp<tp>%(vd0);",
+            "%vd<tp>% d = %sub<tp>%(u, %set1<tp>%(1.0f));",
+            "%vd<tp>% r = %div<tp>%(%mul<tp>%(d, vd0), %log<tp>%(u));",
+            "%vm<tp>% small = %cmplt<tp>%(%abs<tp>%(vd0), %set1<tp>%(0.5f));",
+            "%vm<tp>% tiny = %cmpeq<tp>%(d, %set0<tp>%());",
+            "return %select<tp>%(tiny, vd0, %select<tp>%(small, r, d));"
+        ]
+    },
+    "expm1_f64": {
+        "format": "long",
+        "code": [
+            "/* |x| < 0.5: (u - 1) x / log(u) with u = exp(x), the rounding error of u cancels (W. Kahan);",
+            "   elsewhere u - 1, and x itself when u rounds to 1 */",
+            "%vd<tp>% u = %exp<tp>%(vd0);",
+            "%vd<tp>% d = %sub<tp>%(u, %set1<tp>%(1.0));",
+            "%vd<tp>% r = %div<tp>%(%mul<tp>%(d, vd0), %log<tp>%(u));",
+            "%vm<tp>% small = %cmplt<tp>%(%abs<tp>%(vd0), %set1<tp>%(0.5));",
+            "%vm<tp>% tiny = %cmpeq<tp>%(d, %set0<tp>%());",
+            "return %select<tp>%(tiny, vd0, %select<tp>%(small, r, d));"
+        ]
+    },
     "loadu_expand_buf": {
         "format": "long",
         "code": [
@@ -1466,6 +1518,34 @@
         "format": "long",
         "code": "return %get<tp>%(vd0, 0);"
     },
+    "hypot_f32": {
+        "format": "long",
+        "code": [
+            "/* m sqrt(1 + (n / m)^2) with m = max(|x|, |y|) and n = min(|x|, |y|): no overflow nor underflow in the",
+            "   squares; m when m is 0 or infinite */",
+            "%vd<tp>% ax = %abs<tp>%(vd0);",
+            "%vd<tp>% ay = %abs<tp>%(vd1);",
+            "%vd<tp>% m = %max<tp>%(ax, ay);",
+            "%vd<tp>% r = %div<tp>%(%min<tp>%(ax, ay), m);",
+            "%vd<tp>% h = %mul<tp>%(m, %sqrt<tp>%(%fmadd<tp>%(r, r, %set1<tp>%(1.0f))));",
+            "%vm<tp>% keep = %orb_k<tp>%(%cmpeq<tp>%(m, %set0<tp>%()), %isinf<tp>%(m));",
+            "return %select<tp>%(keep, m, h);"
+        ]
+    },
+    "hypot_f64": {
+        "format": "long",
+        "code": [
+            "/* m sqrt(1 + (n / m)^2) with m = max(|x|, |y|) and n = min(|x|, |y|): no overflow nor underflow in the",
+            "   squares; m when m is 0 or infinite */",
+            "%vd<tp>% ax = %abs<tp>%(vd0);",
+            "%vd<tp>% ay = %abs<tp>%(vd1);",
+            "%vd<tp>% m = %max<tp>%(ax, ay);",
+            "%vd<tp>% r = %div<tp>%(%min<tp>%(ax, ay), m);",
+            "%vd<tp>% h = %mul<tp>%(m, %sqrt<tp>%(%fmadd<tp>%(r, r, %set1<tp>%(1.0))));",
+            "%vm<tp>% keep = %orb_k<tp>%(%cmpeq<tp>%(m, %set0<tp>%()), %isinf<tp>%(m));",
+            "return %select<tp>%(keep, m, h);"
+        ]
+    },
     "zip": {
         "format": "long",
         "code": [
@@ -1513,6 +1593,64 @@
             "*vd1 = %gather<tp,c:uint|b:tp>%(p0 + 1, ix);",
             "*vd2 = %gather<tp,c:uint|b:tp>%(p0 + 2, ix);",
             "*vd3 = %gather<tp,c:uint|b:tp>%(p0 + 3, ix);"
+        ]
+    },
+    "log10_f32": {
+        "format": "long",
+        "code": [
+            "/* log10(x) = log(x) / ln(10) */",
+            "return %mul<tp>%(%log<tp>%(vd0), %set1<tp>%(0.434294481903251827651f));"
+        ]
+    },
+    "log10_f64": {
+        "format": "long",
+        "code": [
+            "/* log10(x) = log(x) / ln(10) */",
+            "return %mul<tp>%(%log<tp>%(vd0), %set1<tp>%(0.434294481903251827651));"
+        ]
+    },
+    "log1p_f32": {
+        "format": "long",
+        "code": [
+            "/* |x| < 0.5: log(u) x / (u - 1) with u = 1 + x, the rounding error of u cancels (D. Goldberg, 1991);",
+            "   elsewhere log(u), and x itself when u rounds to 1 */",
+            "%vd<tp>% one = %set1<tp>%(1.0f);",
+            "%vd<tp>% u = %add<tp>%(one, vd0);",
+            "%vd<tp>% d = %sub<tp>%(u, one);",
+            "%vd<tp>% lu = %log<tp>%(u);",
+            "%vd<tp>% r = %div<tp>%(%mul<tp>%(lu, vd0), d);",
+            "%vm<tp>% small = %cmplt<tp>%(%abs<tp>%(vd0), %set1<tp>%(0.5f));",
+            "%vm<tp>% tiny = %cmpeq<tp>%(d, %set0<tp>%());",
+            "return %select<tp>%(tiny, vd0, %select<tp>%(small, r, lu));"
+        ]
+    },
+    "log1p_f64": {
+        "format": "long",
+        "code": [
+            "/* |x| < 0.5: log(u) x / (u - 1) with u = 1 + x, the rounding error of u cancels (D. Goldberg, 1991);",
+            "   elsewhere log(u), and x itself when u rounds to 1 */",
+            "%vd<tp>% one = %set1<tp>%(1.0);",
+            "%vd<tp>% u = %add<tp>%(one, vd0);",
+            "%vd<tp>% d = %sub<tp>%(u, one);",
+            "%vd<tp>% lu = %log<tp>%(u);",
+            "%vd<tp>% r = %div<tp>%(%mul<tp>%(lu, vd0), d);",
+            "%vm<tp>% small = %cmplt<tp>%(%abs<tp>%(vd0), %set1<tp>%(0.5));",
+            "%vm<tp>% tiny = %cmpeq<tp>%(d, %set0<tp>%());",
+            "return %select<tp>%(tiny, vd0, %select<tp>%(small, r, lu));"
+        ]
+    },
+    "log2_f32": {
+        "format": "long",
+        "code": [
+            "/* log2(x) = log(x) / ln(2) */",
+            "return %mul<tp>%(%log<tp>%(vd0), %set1<tp>%(1.44269504088896340736f));"
+        ]
+    },
+    "log2_f64": {
+        "format": "long",
+        "code": [
+            "/* log2(x) = log(x) / ln(2) */",
+            "return %mul<tp>%(%log<tp>%(vd0), %set1<tp>%(1.44269504088896340736));"
         ]
     },
     "log_f32": {

@@ -417,6 +417,24 @@
             ]
         }
     ],
+    "cbrt": [
+        {
+            "type": "element-wide",
+            "datatypes": "float32",
+            "variants": [],
+            "implem": [
+                "res.vd[i] = %!pred_cond!% cbrtf(vd0.vd[i]) %!pred_alt!%;"
+            ]
+        },
+        {
+            "type": "element-wide",
+            "datatypes": "float64",
+            "variants": [],
+            "implem": [
+                "res.vd[i] = %!pred_cond!% cbrt(vd0.vd[i]) %!pred_alt!%;"
+            ]
+        }
+    ],
     "cdiv": [
         {
             "type": "element-wide",
@@ -877,6 +895,24 @@
             ]
         }
     ],
+    "expm1": [
+        {
+            "type": "element-wide",
+            "datatypes": "float32",
+            "variants": [],
+            "implem": [
+                "res.vd[i] = %!pred_cond!% expm1f(vd0.vd[i]) %!pred_alt!%;"
+            ]
+        },
+        {
+            "type": "element-wide",
+            "datatypes": "float64",
+            "variants": [],
+            "implem": [
+                "res.vd[i] = %!pred_cond!% expm1(vd0.vd[i]) %!pred_alt!%;"
+            ]
+        }
+    ],
     "findfirst": [
         {
             "type": "vector-wide",
@@ -1304,6 +1340,24 @@
             ]
         }
     ],
+    "hypot": [
+        {
+            "type": "element-wide",
+            "datatypes": "float32",
+            "variants": [],
+            "implem": [
+                "res.vd[i] = %!pred_cond!% hypotf(vd0.vd[i], vd1.vd[i]) %!pred_alt!%;"
+            ]
+        },
+        {
+            "type": "element-wide",
+            "datatypes": "float64",
+            "variants": [],
+            "implem": [
+                "res.vd[i] = %!pred_cond!% hypot(vd0.vd[i], vd1.vd[i]) %!pred_alt!%;"
+            ]
+        }
+    ],
     "iota": [
         {
             "type": "element-wide",
@@ -1521,6 +1575,60 @@
             "variants": [],
             "implem": [
                 "res.vd[i] = %!pred_cond!% log(vd0.vd[i]) %!pred_alt!%;"
+            ]
+        }
+    ],
+    "log10": [
+        {
+            "type": "element-wide",
+            "datatypes": "float32",
+            "variants": [],
+            "implem": [
+                "res.vd[i] = %!pred_cond!% log10f(vd0.vd[i]) %!pred_alt!%;"
+            ]
+        },
+        {
+            "type": "element-wide",
+            "datatypes": "float64",
+            "variants": [],
+            "implem": [
+                "res.vd[i] = %!pred_cond!% log10(vd0.vd[i]) %!pred_alt!%;"
+            ]
+        }
+    ],
+    "log1p": [
+        {
+            "type": "element-wide",
+            "datatypes": "float32",
+            "variants": [],
+            "implem": [
+                "res.vd[i] = %!pred_cond!% log1pf(vd0.vd[i]) %!pred_alt!%;"
+            ]
+        },
+        {
+            "type": "element-wide",
+            "datatypes": "float64",
+            "variants": [],
+            "implem": [
+                "res.vd[i] = %!pred_cond!% log1p(vd0.vd[i]) %!pred_alt!%;"
+            ]
+        }
+    ],
+    "log2": [
+        {
+            "type": "element-wide",
+            "datatypes": "float32",
+            "variants": [],
+            "implem": [
+                "res.vd[i] = %!pred_cond!% log2f(vd0.vd[i]) %!pred_alt!%;"
+            ]
+        },
+        {
+            "type": "element-wide",
+            "datatypes": "float64",
+            "variants": [],
+            "implem": [
+                "res.vd[i] = %!pred_cond!% log2(vd0.vd[i]) %!pred_alt!%;"
             ]
         }
     ],

@@ -158,6 +158,12 @@
         "variants": ["u"],
         "cpp_name": "cast"
     },
+    "cbrt": {
+        "proto_ref": "ret_reg_1arg_reg",
+        "datatypes": "all_float",
+        "horizontal": false,
+        "variants": ["u", "m", "z", "s"]
+    },
     "cdiv": {
         "proto_ref": "ret_reg_2args_reg_noldiv",
         "datatypes": "all_float",
@@ -359,6 +365,12 @@
         "lane_crossing": true,
         "variants": ["u"]
     },
+    "expm1": {
+        "proto_ref": "ret_reg_1arg_reg",
+        "datatypes": "all_float",
+        "horizontal": false,
+        "variants": ["u", "m", "z", "s"]
+    },
     "findfirst": {
         "proto_ref": "ret_i32_1arg_msk",
         "datatypes": "all_datatypes",
@@ -495,6 +507,13 @@
         "horizontal": true,
         "variants": ["u", "z"]
     },
+    "hypot": {
+        "proto_ref": "ret_reg_2args_reg",
+        "datatypes": "all_float",
+        "horizontal": false,
+        "variants": ["u", "m", "z", "s"],
+        "forms": ["vs", "sv"]
+    },
     "iota": {
         "proto_ref": "ret_reg_1arg_val",
         "datatypes": "all_datatypes",
@@ -581,6 +600,24 @@
         "variants": ["u"]
     },
     "log": {
+        "proto_ref": "ret_reg_1arg_reg",
+        "datatypes": "all_float",
+        "horizontal": false,
+        "variants": ["u", "m", "z", "s"]
+    },
+    "log10": {
+        "proto_ref": "ret_reg_1arg_reg",
+        "datatypes": "all_float",
+        "horizontal": false,
+        "variants": ["u", "m", "z", "s"]
+    },
+    "log1p": {
+        "proto_ref": "ret_reg_1arg_reg",
+        "datatypes": "all_float",
+        "horizontal": false,
+        "variants": ["u", "m", "z", "s"]
+    },
+    "log2": {
         "proto_ref": "ret_reg_1arg_reg",
         "datatypes": "all_float",
         "horizontal": false,

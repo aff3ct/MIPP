@@ -361,6 +361,20 @@
             "template_ref": "tpl_generic_emu.cast_k_same_size"
         }
     ],
+    "cbrt": [
+        {
+            "datatypes": [
+                "float32"
+            ],
+            "template_ref": "tpl_generic_emu.cbrt_f32"
+        },
+        {
+            "datatypes": [
+                "float64"
+            ],
+            "template_ref": "tpl_generic_emu.cbrt_f64"
+        }
+    ],
     "cdiv": [
         {
             "datatypes": "all_float",
@@ -788,6 +802,20 @@
             "template_ref": "tpl_generic_emu.exp_f64"
         }
     ],
+    "expm1": [
+        {
+            "datatypes": [
+                "float32"
+            ],
+            "template_ref": "tpl_generic_emu.expm1_f32"
+        },
+        {
+            "datatypes": [
+                "float64"
+            ],
+            "template_ref": "tpl_generic_emu.expm1_f64"
+        }
+    ],
     "findfirst": [
         {
             "datatypes": "all_datatypes",
@@ -1002,6 +1030,20 @@
             "template_ref": "tpl_generic_emu.getfirst"
         }
     ],
+    "hypot": [
+        {
+            "datatypes": [
+                "float32"
+            ],
+            "template_ref": "tpl_generic_emu.hypot_f32"
+        },
+        {
+            "datatypes": [
+                "float64"
+            ],
+            "template_ref": "tpl_generic_emu.hypot_f64"
+        }
+    ],
     "iota": [
         {
             "datatypes": "all_datatypes",
@@ -1068,6 +1110,48 @@
                 "float64"
             ],
             "template_ref": "tpl_generic_emu.log_f64"
+        }
+    ],
+    "log10": [
+        {
+            "datatypes": [
+                "float32"
+            ],
+            "template_ref": "tpl_generic_emu.log10_f32"
+        },
+        {
+            "datatypes": [
+                "float64"
+            ],
+            "template_ref": "tpl_generic_emu.log10_f64"
+        }
+    ],
+    "log1p": [
+        {
+            "datatypes": [
+                "float32"
+            ],
+            "template_ref": "tpl_generic_emu.log1p_f32"
+        },
+        {
+            "datatypes": [
+                "float64"
+            ],
+            "template_ref": "tpl_generic_emu.log1p_f64"
+        }
+    ],
+    "log2": [
+        {
+            "datatypes": [
+                "float32"
+            ],
+            "template_ref": "tpl_generic_emu.log2_f32"
+        },
+        {
+            "datatypes": [
+                "float64"
+            ],
+            "template_ref": "tpl_generic_emu.log2_f64"
         }
     ],
     "lshift_vs": [

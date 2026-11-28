@@ -479,6 +479,27 @@
         "cast_k": {
             "comparison": "logical"
         },
+        "cbrt": {
+            "domain": {
+                "min": -1000.0,
+                "max": 1000.0
+            },
+            "tolerance": {
+                "by_datatype": {
+                    "float32": {
+                        "type": "hybrid",
+                        "abs_value": 1e-06,
+                        "rel_value": 1e-06
+                    },
+                    "float64": {
+                        "type": "hybrid",
+                        "abs_value": 1e-12,
+                        "rel_value": 1e-12
+                    }
+                }
+            },
+            "comparison": "tolerance"
+        },
         "cdiv": {
             "support_obj": true,
             "input_domain": [
@@ -1224,6 +1245,27 @@
         "expand": {
             "support_obj": true
         },
+        "expm1": {
+            "domain": {
+                "min": -3.0,
+                "max": 3.0
+            },
+            "tolerance": {
+                "by_datatype": {
+                    "float32": {
+                        "type": "hybrid",
+                        "abs_value": 1e-06,
+                        "rel_value": 1e-06
+                    },
+                    "float64": {
+                        "type": "hybrid",
+                        "abs_value": 1e-08,
+                        "rel_value": 1e-08
+                    }
+                }
+            },
+            "comparison": "tolerance"
+        },
         "loadu_expand": {
             "support_obj": true
         },
@@ -1389,6 +1431,27 @@
                 }
             }
         },
+        "hypot": {
+            "domain": {
+                "min": -100.0,
+                "max": 100.0
+            },
+            "tolerance": {
+                "by_datatype": {
+                    "float32": {
+                        "type": "hybrid",
+                        "abs_value": 1e-06,
+                        "rel_value": 1e-06
+                    },
+                    "float64": {
+                        "type": "hybrid",
+                        "abs_value": 1e-12,
+                        "rel_value": 1e-12
+                    }
+                }
+            },
+            "comparison": "tolerance"
+        },
         "zip": {
             "support_obj": true
         },
@@ -1403,6 +1466,69 @@
             "tolerance": {
                 "type": "relative_percent",
                 "value": 0.01
+            },
+            "comparison": "tolerance"
+        },
+        "log10": {
+            "domain": {
+                "min": 0.001,
+                "max": 1000.0
+            },
+            "tolerance": {
+                "by_datatype": {
+                    "float32": {
+                        "type": "hybrid",
+                        "abs_value": 1e-06,
+                        "rel_value": 1e-06
+                    },
+                    "float64": {
+                        "type": "hybrid",
+                        "abs_value": 1e-08,
+                        "rel_value": 1e-08
+                    }
+                }
+            },
+            "comparison": "tolerance"
+        },
+        "log1p": {
+            "domain": {
+                "min": -0.9,
+                "max": 10.0
+            },
+            "tolerance": {
+                "by_datatype": {
+                    "float32": {
+                        "type": "hybrid",
+                        "abs_value": 1e-06,
+                        "rel_value": 1e-06
+                    },
+                    "float64": {
+                        "type": "hybrid",
+                        "abs_value": 1e-08,
+                        "rel_value": 1e-08
+                    }
+                }
+            },
+            "comparison": "tolerance"
+        },
+        "log2": {
+            "domain": {
+                "min": 0.001,
+                "max": 1000.0
+            },
+            "tolerance": {
+                "by_datatype": {
+                    "float32": {
+                        "type": "hybrid",
+                        "abs_value": 1e-06,
+                        "rel_value": 1e-06
+                    },
+                    "float64": {
+                        "type": "hybrid",
+                        "abs_value": 1e-08,
+                        "rel_value": 1e-08
+                    }
+                }
             },
             "comparison": "tolerance"
         },

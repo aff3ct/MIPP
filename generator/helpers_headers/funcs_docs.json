@@ -95,6 +95,10 @@
     "description": "In-register bitcast/reinterpretation of a mask register to another datatype of the same element size with zero runtime instructions: the mask keeps its lanes.",
     "latex": "m_{\\text{dst}} = \\operatorname{bit_cast}\\langle \\operatorname{vm}\\langle T_{\\text{dst}}\\rangle \\rangle(vm0)"
   },
+  "cbrt": {
+    "description": "Computes the cube root of each floating-point element, negative elements included. On the SIMD targets (measured on SSE, AVX, AVX-512, NEON, SVE and RVV), it is computed as $e^{\\ln |x| / 3}$ followed by a Newton step, with the sign of $x$: the relative error is below 3e-7 in `float32` and 7e-16 in `float64`, from the subnormals to the largest values. $\\pm 0$, $\\pm\\infty$ and NaN are returned as they are. The scalar target calls the C library.",
+    "latex": "\\text{res}_i = \\sqrt[3]{vd0_i}"
+  },
   "cdiv": {
     "description": "Complex division of the complex numbers of `vd0` by the ones of `vd1` (interleaved layout), with the algorithm of Smith: the division by the part of the largest absolute value avoids the overflows and the losses of $b_r^2 + b_i^2$.",
     "latex": "\\frac{a}{b} = \\frac{(a_r b_r + a_i b_i) + i (a_i b_r - a_r b_i)}{b_r^2 + b_i^2}"
@@ -295,6 +299,10 @@
     "description": "The inverse of `compress`: the first lanes of `vd0`, in order, go to the active lanes (mask `vm0`); the inactive lanes are zero.",
     "latex": "\\text{res}_i = vm0_i\\ ?\\ vd0_{\\#\\{j < i \\mid vm0_j\\}} : 0"
   },
+  "expm1": {
+    "description": "Computes $e^x - 1$ for each floating-point element, without the loss of precision of `exp(x) - 1` near 0. On the SIMD targets (measured on SSE, AVX, AVX-512, NEON, SVE and RVV), it uses the identity $(u - 1)\\,x / \\ln u$ with $u = e^x$ for $|x| < 0.5$ (W. Kahan) and $u - 1$ elsewhere: the relative error is below 3e-7 in `float32` and 4e-9 in `float64`, tiny $x$ included (the result is then $x$). The special values follow `exp`: $+\\infty$ gives about `2.4e38` in `float32`, $-\\infty$ gives $-1$, and a NaN does not give NaN on SSE, AVX, AVX-512 and RVV. The scalar target calls the C library.",
+    "latex": "\\text{res}_i = e^{vd0_i} - 1"
+  },
   "loadu_expand": {
     "description": "Loads as many elements from `p0` (no alignment required) as there are active lanes (mask `vm0`) and puts them in the active lanes, in order; the inactive lanes are zero. Only these elements are read.",
     "latex": "\\text{res}_i = vm0_i\\ ?\\ p0_{\\#\\{j < i \\mid vm0_j\\}} : 0"
@@ -374,6 +382,10 @@
       "maskz": "only the active lanes are multiplied: the inactive lanes count as 1, which is also the result when no lane is active."
     }
   },
+  "hypot": {
+    "description": "Computes $\\sqrt{x^2 + y^2}$ element-wise without overflow nor underflow in the squares: it is computed as $m \\sqrt{1 + (n / m)^2}$ with $m = \\max(|x|, |y|)$ and $n = \\min(|x|, |y|)$. On the SIMD targets (measured on SSE, AVX, AVX-512, NEON, SVE and RVV), the relative error is below 3e-7 in `float32` and 4e-16 in `float64`, from the subnormals to the largest values, and an infinite argument gives $+\\infty$. A NaN follows `min` and `max`: it gives NaN on NEON and SVE, and may give a number elsewhere (`hypot(NaN, 1)` is $\\sqrt{2}$ on SSE, AVX, AVX-512 and RVV). The scalar target calls the C library.",
+    "latex": "\\text{res}_i = \\sqrt{vd0_i^2 + vd1_i^2}"
+  },
   "zip": {
     "description": "Interleaves the two halves of the register: the lane $2k$ receives the lane $k$, the lane $2k+1$ the lane $N/2 + k$ (planar to interleaved layout; the inverse of `unzip`).",
     "latex": "\\text{res}_{2k} = vd0_k,\\ \\text{res}_{2k+1} = vd0_{N/2+k}"
@@ -405,6 +417,18 @@
   "log": {
     "description": "Computes the natural (base-e) logarithm of each floating-point element. On the SIMD targets (measured on SSE, AVX and NEON), the relative error is below 1e-7 in `float32` and 4e-9 in `float64`. `log(0)` gives NaN instead of $-\\infty$, $+\\infty$ gives the logarithm of the largest finite value (`88.7` in `float32`, `709.8` in `float64`), a NaN gives a number, and the subnormals count as the smallest normal number. The scalar target calls the C library.",
     "latex": "\\text{res}_i = \\ln(vd0_i)"
+  },
+  "log10": {
+    "description": "Computes the base-10 logarithm of each floating-point element, as $\\ln x / \\ln 10$. On the SIMD targets (measured on SSE, AVX, AVX-512, NEON, SVE and RVV), the relative error is below 2e-7 in `float32` and 4e-9 in `float64`; the special values follow `log`: `log10(0)` and the negative elements give NaN, $+\\infty$ gives a finite value (`38.5` in `float32`) and a NaN gives a number. The scalar target calls the C library.",
+    "latex": "\\text{res}_i = \\log_{10}(vd0_i)"
+  },
+  "log1p": {
+    "description": "Computes $\\ln(1 + x)$ for each floating-point element, without the loss of precision of `log(1 + x)` near 0. On the SIMD targets (measured on SSE, AVX, AVX-512, NEON, SVE and RVV), it uses the identity $\\ln(u)\\,x / (u - 1)$ with $u = 1 + x$ for $|x| < 0.5$ (D. Goldberg) and $\\ln u$ elsewhere: the relative error is below 3e-7 in `float32` and 4e-9 in `float64`, tiny $x$ included (the result is then $x$). The special values follow `log`: `log1p(-1)` gives NaN instead of $-\\infty$, $+\\infty$ gives a finite value (`88.7` in `float32`) and a NaN gives a number. The scalar target calls the C library.",
+    "latex": "\\text{res}_i = \\ln(1 + vd0_i)"
+  },
+  "log2": {
+    "description": "Computes the base-2 logarithm of each floating-point element, as $\\ln x / \\ln 2$. On the SIMD targets (measured on SSE, AVX, AVX-512, NEON, SVE and RVV), the relative error is below 2e-7 in `float32` and 4e-9 in `float64`; the special values follow `log`: `log2(0)` and the negative elements give NaN, $+\\infty$ gives `128` in `float32` and a NaN gives a number. The scalar target calls the C library.",
+    "latex": "\\text{res}_i = \\log_2(vd0_i)"
   },
   "lo": {
     "description": "Returns the lower half of a vector register as a register of the LMUL below (`m2` to `m1`, `m1` to `d2`, ...).",
