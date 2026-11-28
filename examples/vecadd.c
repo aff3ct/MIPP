@@ -40,9 +40,9 @@ float32_t vecadd_mask_red(const float32_t* a1, const float32_t* a2)
 		vm_float32_t vm1 = mipp_cmplt_float32(vd1, vd2);
 		vd_float32_t vd3 = mipp_add_float32_maskz(vm1, vd1, vd2);
 
-		sum = mipp_add_float32(mipp_hadd_float32(vd3), sum);
+		sum = mipp_add_float32(sum, vd3); // one partial sum per lane
 	}
-	return mipp_get_float32(sum, 0);
+	return mipp_hadd_float32(sum); // reduced once, after the loop
 }
 
 float32_t vecadd_mask_red2(const float32_t* a1, const float32_t* a2)
@@ -55,7 +55,7 @@ float32_t vecadd_mask_red2(const float32_t* a1, const float32_t* a2)
 		vm_float32_t vm1 = mipp_cmplt_float32(vd1, vd2);
 		vd_float32_t vd3 = mipp_add_float32_maskz(vm1, vd1, vd2);
 
-		sum += mipp_hadd_to_scal_float32(vd3);
+		sum += mipp_hadd_float32(vd3); // the reduction returns a scalar
 	}
 	return sum;
 }
@@ -83,8 +83,9 @@ int main()
 	// 	sum += a3[i];
 	// printf("sum: %f\n", sum);
 
-	float32_t sum = vecadd_mask_red2(a1, a2);
-	printf("sum: %f\n", sum);
+	float32_t sum  = vecadd_mask_red(a1, a2);
+	float32_t sum2 = vecadd_mask_red2(a1, a2);
+	printf("sum: %f, sum2: %f\n", sum, sum2);
 
 	return 0;
 }
