@@ -600,7 +600,7 @@
             "if(s0 < %N<tp>% / 2)",
             "\treturn %get<c:tp|b:tp|m:tp/2>%(vd0.lo, s0);",
             "else {",
-            "\t%s<tp>% tmp = s0 - %N<tp>% / 2;",
+            "\tconst uint32_t tmp = s0 - (uint32_t)(%N<tp>% / 2); // an index: not of the type of the elements (int8_t would wrap beyond 127)",
             "\treturn %get<c:tp|b:tp|m:tp/2>%(vd0.hi, tmp);",
             "}",
             "{% endif %}"
@@ -615,7 +615,7 @@
             "if(s0 < %N<tp>% / 2)",
             "\treturn %get_k<c:tp|b:tp|m:tp/2>%(vm0.lo, s0);",
             "else {",
-            "\t%s<tp>% tmp = s0 - %N<tp>% / 2;",
+            "\tconst uint32_t tmp = s0 - (uint32_t)(%N<tp>% / 2); // an index: not of the type of the elements (int8_t would wrap beyond 127)",
             "\treturn %get_k<c:tp|b:tp|m:tp/2>%(vm0.hi, tmp);",
             "}",
             "{% endif %}"
