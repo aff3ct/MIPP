@@ -362,14 +362,14 @@
     "latex": "m_{\\text{res}, i} = m_{0, i + N/2}, \\quad 0 \\le i < N / 2"
   },
   "hmax": {
-    "description": "Computes the horizontal maximum (reduction maximum) of all elements in a vector register. With a NaN element, the result depends on the target.",
+    "description": "Computes the horizontal maximum (reduction maximum) of all elements in a vector register. With a NaN element, the result depends on the target (measured): NEON and SVE return NaN; RVV and the scalar target ignore the NaN elements (and return `-FLT_MAX` / `-DBL_MAX` when all the elements are NaN); on SSE, AVX and AVX-512, the result depends on the position of the NaN in the register (in the measures: NaN with the NaN in the last lane, the maximum of the other elements with the NaN in the first or a middle lane, NaN when all the elements are NaN). To get a NaN whenever an element is NaN, test `any(isnan(v))` first.",
     "latex": "\\text{res} = \\max_{i=0}^{N-1} vd0_i",
     "variants": {
       "maskz": "only the active lanes are compared: the inactive lanes are ignored. With no active lane, the result is the lowest value of the type: `-FLT_MAX`, `-DBL_MAX`, `INT8_MIN` to `INT64_MIN`, or 0 for the unsigned types."
     }
   },
   "hmin": {
-    "description": "Computes the horizontal minimum (reduction minimum) of all elements in a vector register. With a NaN element, the result depends on the target.",
+    "description": "Computes the horizontal minimum (reduction minimum) of all elements in a vector register. With a NaN element, the result depends on the target (measured): NEON and SVE return NaN; RVV and the scalar target ignore the NaN elements (and return `FLT_MAX` / `DBL_MAX` when all the elements are NaN); on SSE, AVX and AVX-512, the result depends on the position of the NaN in the register (in the measures: NaN with the NaN in the last lane, the minimum of the other elements with the NaN in the first or a middle lane, NaN when all the elements are NaN). To get a NaN whenever an element is NaN, test `any(isnan(v))` first.",
     "latex": "\\text{res} = \\min_{i=0}^{N-1} vd0_i",
     "variants": {
       "maskz": "only the active lanes are compared: the inactive lanes are ignored. With no active lane, the result is the highest value of the type: `FLT_MAX`, `DBL_MAX`, `INT8_MAX` to `INT64_MAX`, or `UINT8_MAX` to `UINT64_MAX`."
@@ -447,11 +447,11 @@
     "latex": "\\text{res}_i = vd0_i \\ll s0"
   },
   "max": {
-    "description": "Selects the maximum value element-wise between two vector registers. When an element is NaN, the result depends on the target (the NaN or the other element), and so does the sign of the zero returned for `-0.0` and `0.0`.",
+    "description": "Selects the maximum value element-wise between two vector registers. With a NaN, the result depends on the target (measured): SSE, AVX, AVX-512 and the scalar target return the second element when one of the two is NaN (`max(NaN, 1)` is 1, `max(1, NaN)` is NaN), NEON and SVE return NaN, RVV returns the other element (`vfmax`, IEEE 754-2019 `maximumNumber`: NaN only when both are NaN); on ARMv7, `float64` (emulated) behaves as the scalar target. The sign of the zero returned for `-0.0` and `0.0` depends on the target too.",
     "latex": "\\text{res}_i = \\max(vd0_i, vd1_i)"
   },
   "min": {
-    "description": "Selects the minimum value element-wise between two vector registers. When an element is NaN, the result depends on the target (the NaN or the other element), and so does the sign of the zero returned for `-0.0` and `0.0`.",
+    "description": "Selects the minimum value element-wise between two vector registers. With a NaN, the result depends on the target (measured): SSE, AVX, AVX-512 and the scalar target return the second element when one of the two is NaN (`min(NaN, 1)` is 1, `min(1, NaN)` is NaN), NEON and SVE return NaN, RVV returns the other element (`vfmin`, IEEE 754-2019 `minimumNumber`: NaN only when both are NaN); on ARMv7, `float64` (emulated) behaves as the scalar target. The sign of the zero returned for `-0.0` and `0.0` depends on the target too.",
     "latex": "\\text{res}_i = \\min(vd0_i, vd1_i)"
   },
   "msb": {
