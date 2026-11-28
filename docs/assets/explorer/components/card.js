@@ -153,7 +153,7 @@ export function renderCardExpandedDetails(entry) {
           Hardware Matrix
         </button>
         <button class="mipp-card-tab-btn ${activeTab === "scalar" ? "active" : ""}" data-tab="scalar" data-card-tab="scalar" data-target-card="${escapeHtml(entry.name)}" data-card="${escapeHtml(entry.name)}">
-          Scalar C Reference
+          Semantics
         </button>
         <button class="mipp-card-tab-btn ${activeTab === "specs" ? "active" : ""}" data-tab="specs" data-card-tab="specs" data-target-card="${escapeHtml(entry.name)}" data-card="${escapeHtml(entry.name)}">
           Verification Specs

@@ -1,5 +1,5 @@
 /**
- * MIPP API Explorer - scalar simulator of the Scalar C Reference tab: runs the shown scalar reference
+ * MIPP API Explorer - scalar simulator of the Semantics tab: runs the shown scalar reference
  * on the values typed by the reader.
  *
  * The references are compiled for WebAssembly by the doc generator (generator/helpers_docs/simulator.py):
@@ -321,7 +321,7 @@ function renderPanel(card, ctx) {
   const fmts = [["dec", "Dec"], ["hex", "Hex"], ["bin", "Bin"]].map(([f, l]) => `<button type="button" class="mipp-segment-btn ${simFmt === f ? "active" : ""}" data-sim-card="${escapeHtml(card)}" data-sim-fmt="${f}">${l}</button>`).join("");
   return `<div class="mipp-sim" data-sim-panel="${escapeHtml(card)}">
       <div class="mipp-sim-head">
-        <span class="mipp-code-box-title">Run the Reference</span>
+        <span class="mipp-code-box-title">Simulator</span>
         <label class="mipp-sim-size">Register size
           <select class="mipp-sim-size-select" data-sim-card="${escapeHtml(card)}">${sizeOptions}</select>
         </label>
@@ -340,7 +340,7 @@ function renderPanel(card, ctx) {
 }
 
 /**
- * Simulator of the Scalar C Reference tab of `entry`, under the shown `code` (variant `variant`).
+ * Simulator of the Semantics tab of `entry`, under the shown `code` (variant `variant`).
  * A note instead for the functions it does not support.
  */
 export function renderScalarSim(entry, code, variant) {

@@ -17,7 +17,7 @@ import io
 import textwrap
 
 # Fields of a function exported to mipp_api_details.json instead of the index:
-# scalar reference (Scalar C Reference tab, Algorithm modal) and test specification
+# scalar reference (Semantics tab, Algorithm modal) and test specification
 # (Verification Specs tab, "Run in Godbolt")
 API_DETAIL_FIELDS = ("reference_algo", "reference_algos", "scalar_macros", "test_specs")
 

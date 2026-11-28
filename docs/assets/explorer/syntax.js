@@ -433,7 +433,7 @@ function parseParam(paramStr) {
  * Exposes and formats function definition and declaration arguments across multiple lines:
  * - Single argument stays on one line.
  * - Multiple arguments (>= 2) split one parameter per line.
- * - Aligns parameter names in a vertical column matching Scalar C Reference styling.
+ * - Aligns parameter names in a vertical column matching the C Semantics styling.
  */
 export function formatFunctionHeaders(code) {
   if (!code) return "";

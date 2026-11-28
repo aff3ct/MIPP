@@ -4341,7 +4341,7 @@ html:has(.mipp-modal-backdrop.active) {
 }
 
 /* =============================================================================
-   Scalar simulator of the Scalar C Reference tab (components/scalar_sim.js)
+   Scalar simulator of the Semantics tab (components/scalar_sim.js)
    ============================================================================= */
 .mipp-sim {
   border: 1px solid var(--mipp-card-border, #e2e8f0);
