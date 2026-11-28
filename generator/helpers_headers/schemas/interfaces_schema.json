@@ -66,6 +66,16 @@
                 "description": "Values of the integer argument when it is a constant (`lt_n`: [0, N), `le_n`: [0, N], `lt_nb` / `le_nb`: the same with the lanes of a block of 128 bits, `lt_bits`: [0, bits of the elements)): the ISAs that have immediate bodies for the function (`<isa>_imm_implems.json`) start its unmasked LMUL 1 version with a dispatch on these values, used when the argument is known at compile time (see `codegen/imm.py`), and the C++ APIs have a template version `f<N>(...)`.",
                 "type": "string",
                 "enum": ["lt_n", "le_n", "lt_nb", "le_nb", "lt_bits"]
+            },
+            "domain": {
+                "description": "Values of the lanes of a register argument outside of which the function is undefined behavior, as its documentation says: one entry per argument (`vd0`, `vd1`... of the unmasked prototype), checked on the active lanes only (an inactive lane does not compute the operation). `lt_n`: [0, N), N the lanes of the register; `lt_nb`: [0, B), B the lanes of a block of 128 bits; `lt_2n`: [0, 2N) (indices in the concatenation of two registers); `lt_bits`: [0, bits of the elements) (shift counts); `lt_64`: [0, 64) on the integer datatypes (`1 << x` in 64 bits), no constraint on the floating-point ones; `in_tr`: representable in the type of the result once truncated toward zero (conversion from a floating-point type to an integer type; NaN is out of the domain). The scalar simulator of the API Explorer refuses the other values; the immediate arguments are checked with `imm`.",
+                "type": "object",
+                "propertyNames": { "pattern": "^vd[0-9]+$" },
+                "additionalProperties": {
+                    "type": "string",
+                    "enum": ["lt_n", "lt_nb", "lt_2n", "lt_bits", "lt_64", "in_tr"]
+                },
+                "minProperties": 1
             }
         },
         "required": [

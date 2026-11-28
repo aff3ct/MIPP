@@ -132,6 +132,10 @@ def expand_interfaces(raw_protos, raw_interfaces):
             f_iface["cpp_name"] = iface.get("cpp_name", func)
             f_iface[FORM_OF_KEY] = func
             f_iface[FORM_KEY] = form
+            if "domain" in f_iface:
+                # the constraint follows its register, renamed (vd1 of `vs` is s0)
+                names = arg_renaming(form)
+                f_iface["domain"] = {names[int(k[2:])]: v for k, v in f_iface["domain"].items()}
             raw_interfaces[name] = f_iface
             derived[name] = func
     return derived

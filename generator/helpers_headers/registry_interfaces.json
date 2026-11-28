@@ -305,6 +305,7 @@
         "variants": ["u", "m", "z", "s"]
     },
     "cvt": {
+        "domain": {"vd0": "in_tr"},
         "proto_ref": "ret_reg_1arg_reg",
         "datatypes": "all_datatypes_same_size",
         "horizontal": false,
@@ -562,6 +563,7 @@
         "variants": ["u", "m", "z", "s"]
     },
     "lshift": {
+        "domain": {"vd1": "lt_bits"},
         "proto_ref": "ret_reg_2args_reg",
         "datatypes": "all_int_uint",
         "horizontal": false,
@@ -663,6 +665,7 @@
         "cpp_name": "orb"
     },
     "permute": {
+        "domain": {"vd1": "lt_n"},
         "proto_ref": "ret_reg_2args_reg_idx",
         "datatypes": "all_datatypes",
         "horizontal": false,
@@ -670,6 +673,7 @@
         "variants": ["u", "m", "z", "s"]
     },
     "permute2": {
+        "domain": {"vd2": "lt_2n"},
         "proto_ref": "ret_reg_3args_2reg_idx",
         "datatypes": "all_datatypes",
         "horizontal": false,
@@ -677,6 +681,7 @@
         "variants": ["u", "m", "z", "s"]
     },
     "permute_b128": {
+        "domain": {"vd1": "lt_nb"},
         "proto_ref": "ret_reg_2args_reg_idx",
         "datatypes": "all_datatypes",
         "horizontal": false,
@@ -700,6 +705,7 @@
         "forms": ["vs", "sv"]
     },
     "pow2": {
+        "domain": {"vd0": "lt_64"},
         "proto_ref": "ret_reg_1arg_reg",
         "datatypes": [
             "all_uint",
@@ -785,6 +791,7 @@
         "variants": ["u", "m", "z", "s"]
     },
     "rshift": {
+        "domain": {"vd1": "lt_bits"},
         "proto_ref": "ret_reg_2args_reg",
         "datatypes": "all_int_uint",
         "horizontal": false,
@@ -799,6 +806,7 @@
         "cpp_name": "rshift"
     },
     "rshiftl": {
+        "domain": {"vd1": "lt_bits"},
         "proto_ref": "ret_reg_2args_reg",
         "datatypes": "all_int_uint",
         "horizontal": false,

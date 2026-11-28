@@ -144,6 +144,8 @@ def _load_funcs_registry():
             "lane_crossing": v.get("lane_crossing", False),
             # values of the integer argument with an immediate dispatch (see codegen/imm.py)
             "imm": v.get("imm"),
+            # values of the lanes outside of which the function is undefined (scalar simulator of the docs)
+            "domain": v.get("domain"),
             "variants": VariantSet.from_variants(v["variants"])
         }
         if "cpp_name" in v:

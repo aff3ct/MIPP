@@ -744,6 +744,13 @@ def validate_interfaces_config(interfaces_dict, protos_dict):
             print(f"Error: Logical integrity check failed for registry_interfaces.json:", file=sys.stderr)
             print(f"  - Interface '{func}' references prototype '{proto_ref}', which does not exist in registry_protos.json.", file=sys.stderr)
             sys.exit(1)
+        # "domain": one entry per data register of the prototype (vd0, vd1... in the order of the registers)
+        n_regs = sum(a["type"] == "reg" for a in protos_dict[proto_ref].get("args", []))
+        for arg in val.get("domain", {}):
+            if int(arg[2:]) >= n_regs:
+                print(f"Error: Logical integrity check failed for registry_interfaces.json:", file=sys.stderr)
+                print(f"  - Interface '{func}': \"domain\" constrains '{arg}', but its prototype '{proto_ref}' has {n_regs} data register(s) (vd0 to vd{n_regs - 1}).", file=sys.stderr)
+                sys.exit(1)
 
 
 def validate_scalar_implems_config(scalar_implems_dict):
