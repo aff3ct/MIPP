@@ -1238,10 +1238,19 @@
     "iota": [
         {
             "type": "element-wide",
-            "datatypes": "all_defs",
+            "datatypes": "all_int_uint",
             "variants": [],
             "implem": [
-                "res.vd[i] = (%s<tp>%)i;"
+                "// on the unsigned type: the sequence wraps around modulo 2^n",
+                "res.vd[i] = (%s<tp>%)(%s<c:uint|b:tp>%)((%s<c:uint|b:tp>%)s0 + (%s<c:uint|b:tp>%)i);"
+            ]
+        },
+        {
+            "type": "element-wide",
+            "datatypes": "all_float",
+            "variants": [],
+            "implem": [
+                "res.vd[i] = s0 + (%s<tp>%)i;"
             ]
         }
     ],

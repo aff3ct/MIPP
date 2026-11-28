@@ -524,9 +524,9 @@ def build_proto_scatter(dt_par, dt_ret, isa, func_name, lmul=1, isa_name=False, 
 def gen_set_func_error(func_name, file):
     if func_name == "set":
         print(f"template <typename T, int LMUL=1, ISA ISA_TYPE=DEFAULT_ISA> inline vd<T, LMUL, ISA_TYPE> {func_name}(const T[N<T, LMUL, ISA_TYPE>()]);", file=file)
-    if func_name == "set1":
+    if func_name in ("set1", "iota"):
         print(f"template <typename T, int LMUL=1, ISA ISA_TYPE=DEFAULT_ISA> inline vd<T, LMUL, ISA_TYPE> {func_name}(const T);", file=file)
-    if func_name in ("set0", "iota"):
+    if func_name == "set0":
         print(f"template <typename T, int LMUL=1, ISA ISA_TYPE=DEFAULT_ISA> inline vd<T, LMUL, ISA_TYPE> {func_name}();", file=file)
     if func_name == "set_k":
         print(f"template <typename T, int LMUL=1, ISA ISA_TYPE=DEFAULT_ISA> inline vm<T, LMUL, ISA_TYPE> {func_name}(const int32_t[N<T, LMUL, ISA_TYPE>()]);", file=file)
@@ -539,11 +539,11 @@ def gen_set_func_error(func_name, file):
 
 def build_proto(proto, dt_par, dt_ret, isa, func_name, lmul=0, isa_name=True, cpp=False, masked_version=False):
     #build proto for set functions
-    if func_name in ("set0", "set0_k", "iota"):
+    if func_name in ("set0", "set0_k"):
         return  build_proto_set0(dt_ret, isa, func_name, lmul=lmul, isa_name=isa_name, cpp=cpp, masked_version=masked_version) +')'
     if func_name == "set" or func_name =="set_k":
         return  build_proto_set(dt_ret, isa, func_name, lmul=lmul, isa_name=isa_name, cpp=cpp, masked_version=masked_version) +')'
-    if func_name in ("set1_k", "set1", "firstn"):
+    if func_name in ("set1_k", "set1", "firstn", "iota"):
         return  build_proto_set1(dt_ret, isa, func_name, lmul=lmul, isa_name=isa_name, cpp=cpp, masked_version=masked_version) +')'
     if func_name in LOAD_FUNCS:
         return  build_proto_load(dt_ret, isa, func_name, lmul=lmul, isa_name=isa_name, cpp=cpp, masked_version=masked_version) +')'

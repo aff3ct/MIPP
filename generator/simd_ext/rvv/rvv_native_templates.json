@@ -340,16 +340,6 @@
             "{{ isa.prefix }}_vluxei8_v_{{ isa_dt_par.data_ext }}_mu(vm0.vm, vdsrc.vd, p0, vd0.vd, %N<tp>%);"
         ]
     },
-    "iota": {
-        "format": "long",
-        "code": [
-            "%vd<tp>% res;",
-            "{% if dt_par.category == 'uint' %}res.vd = {{ isa.prefix }}_vid_v_{{ isa_dt_par.uint_data_ext }}(%N<tp>%);",
-            "{% elif dt_par.category == 'int' %}res.vd = {{ isa.prefix }}_vreinterpret_v_{{ isa_dt_par.uint_data_ext }}_{{ isa_dt_par.data_ext }}({{ isa.prefix }}_vid_v_{{ isa_dt_par.uint_data_ext }}(%N<tp>%));",
-            "{% else %}res.vd = {{ isa.prefix }}_vfcvt_f_xu_v_{{ isa_dt_par.data_ext }}({{ isa.prefix }}_vid_v_{{ isa_dt_par.uint_data_ext }}(%N<tp>%), %N<tp>%);{% endif %}",
-            "return res;"
-        ]
-    },
     "isnan_float": {
         "format": "short",
         "code": "{{ isa.prefix }}_vmfne_vv_{{ isa_dt_par.data_ext }}_{{isa_dt_par.data_ext_logi}}(vd0.vd, vd0.vd, %N<tp>%);"

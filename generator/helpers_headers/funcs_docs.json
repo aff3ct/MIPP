@@ -184,8 +184,8 @@
     "latex": "\\text{res}_i = \\lfloor vd0_i \\rfloor"
   },
   "iota": {
-    "description": "Returns the register of the lane indices: the lane $i$ holds $i$ ($0, 1, \\ldots, N - 1$). For the 8-bit integers, the indices wrap around beyond 127 (`int8`) or 255 (`uint8`), on the registers of more than 128 or 256 lanes.",
-    "latex": "\\text{res}_i = i"
+    "description": "Returns the sequence that starts at `s0`: the lane $i$ holds $s_0 + i$ (`iota(2)` gives $2, 3, 4, \\ldots$), as `std::iota`. For the integers the sequence wraps around modulo $2^n$ (beyond 127 for `int8` from 0).",
+    "latex": "\\text{res}_i = s0 + i"
   },
   "isfinite": {
     "description": "Returns the mask of the elements that are finite: neither infinite nor NaN. Zeros and subnormal values are finite.",

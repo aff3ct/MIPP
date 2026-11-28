@@ -219,6 +219,13 @@
             "variant": "s"
         }
     ],
+    "iota": [
+        {
+            "instr_name": "index",
+            "datatypes": "all_float",
+            "template": "iota_float"
+        }
+    ],
     "load": [
         {
             "instr_name": "ld1",

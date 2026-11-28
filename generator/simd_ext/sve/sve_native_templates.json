@@ -128,13 +128,8 @@
         ]
     },
     "iota": {
-        "format": "long",
-        "code": [
-            "%vd<tp>% res;",
-            "{% if dt_par.category == 'float' %}res.vd = {{ isa.prefix }}cvt_{{ isa_dt_par.data_ext }}_s{{ dt_par.n_bits }}_x(svptrue_{{ isa_dt_par.data_ext_logi }}(), {{ isa.prefix }}index_s{{ dt_par.n_bits }}(0, 1));",
-            "{% else %}res.vd = {{ isa.prefix }}index_{{ isa_dt_par.data_ext }}(0, 1);{% endif %}",
-            "return res;"
-        ]
+        "format": "short",
+        "code": "{{ isa.prefix }}index_{{ isa_dt_par.data_ext }}(s0, 1);"
     },
     "isnan_float": {
         "format": "short",

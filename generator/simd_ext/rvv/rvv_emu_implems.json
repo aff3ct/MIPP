@@ -629,6 +629,13 @@
             "template": "hmul_float"
         }
     ],
+    "iota": [
+        {
+            "instr_name": "vid",
+            "datatypes": "all_datatypes",
+            "template": "iota"
+        }
+    ],
     "loadu_expand": [
         {
             "instr_name": "viota",

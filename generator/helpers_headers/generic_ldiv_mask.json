@@ -165,8 +165,8 @@
     "iota": [
         {
             "code": [
-                "// the lower lanes of the LMUL 1 indices",
-                "{{ ret_d2(call1('iota')) }}"
+                "// the lower lanes of the LMUL 1 sequence",
+                "{{ ret_d2(call1('iota', 's0')) }}"
             ]
         }
     ],

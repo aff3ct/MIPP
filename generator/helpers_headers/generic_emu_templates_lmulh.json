@@ -247,11 +247,17 @@
         "format": "long",
         "code": [
             "{% if lmul == 1 %}",
-            "return %iota<tp>%();",
+            "return %iota<tp>%(s0);",
             "{% else %}",
+            "// the upper half starts N / 2 further",
             "%vd<tp>% res;",
-            "res.lo = %iota<c:tp|b:tp|m:tp/2>%();",
-            "res.hi = %add<c:tp|b:tp|m:tp/2>%(res.lo, %set1<c:tp|b:tp|m:tp/2>%((%s<tp>%)(%N<tp>% / 2)));",
+            "res.lo = %iota<c:tp|b:tp|m:tp/2>%(s0);",
+            "{% if dt_par.category == 'float' %}",
+            "// (N / 2 + j) is exact, then + s0: one rounding, as s0 + i",
+            "res.hi = %add<c:tp|b:tp|m:tp/2>%(%iota<c:tp|b:tp|m:tp/2>%((%s<tp>%)(%N<tp>% / 2)), %set1<c:tp|b:tp|m:tp/2>%(s0));",
+            "{% else %}",
+            "res.hi = %iota<c:tp|b:tp|m:tp/2>%((%s<tp>%)(%s<c:uint|b:tp>%)((%s<c:uint|b:tp>%)s0 + (%s<c:uint|b:tp>%)(%N<tp>% / 2)));",
+            "{% endif %}",
             "return res;",
             "{% endif %}"
         ]

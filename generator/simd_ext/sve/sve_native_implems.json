@@ -912,10 +912,8 @@
     "iota": [
         {
             "instr_name": "index",
-            "datatypes": "all_datatypes",
-            "template": "iota",
-            "skip_audit_level": true,
-            "skip_audit_level_reason": "index, then a conversion of the indices for the floating-point types."
+            "datatypes": "all_int_uint",
+            "template": "iota"
         }
     ],
     "isnan": [

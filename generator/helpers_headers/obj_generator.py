@@ -240,8 +240,8 @@ def generate_obj_func_file(fn, output_dir="../include", fine=False):
 
     elif fn == "iota":
         lines.append("template <typename T, int LMUL = 1>")
-        lines.append("inline Vd<T, LMUL> iota_obj()")
-        lines.append("{ return Vd<T, LMUL>(mipp::iota<T, LMUL>()); }")
+        lines.append("inline Vd<T, LMUL> iota_obj(const T s0)")
+        lines.append("{ return Vd<T, LMUL>(mipp::iota<T, LMUL>(s0)); }")
         lines.append("")
 
     elif fn == "firstn":

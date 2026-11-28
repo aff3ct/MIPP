@@ -555,6 +555,16 @@
             "return {{isa.prefix}}_vmv_x_s_{{isa_dt_par.data_ext}}_{{isa_dt_par.reg_dt_ext}}(tmp.vd);"
         ]
     },
+    "iota": {
+        "format": "long",
+        "code": [
+            "%vd<tp>% res;",
+            "{% if dt_par.category == 'uint' %}res.vd = {{ isa.prefix }}_vadd_vx_{{ isa_dt_par.uint_data_ext }}({{ isa.prefix }}_vid_v_{{ isa_dt_par.uint_data_ext }}(%N<tp>%), s0, %N<tp>%);",
+            "{% elif dt_par.category == 'int' %}res.vd = {{ isa.prefix }}_vreinterpret_v_{{ isa_dt_par.uint_data_ext }}_{{ isa_dt_par.data_ext }}({{ isa.prefix }}_vadd_vx_{{ isa_dt_par.uint_data_ext }}({{ isa.prefix }}_vid_v_{{ isa_dt_par.uint_data_ext }}(%N<tp>%), (%s<c:uint|b:tp>%)s0, %N<tp>%));",
+            "{% else %}res.vd = {{ isa.prefix }}_vfadd_vf_{{ isa_dt_par.data_ext }}({{ isa.prefix }}_vfcvt_f_xu_v_{{ isa_dt_par.data_ext }}({{ isa.prefix }}_vid_v_{{ isa_dt_par.uint_data_ext }}(%N<tp>%), %N<tp>%), s0, %N<tp>%);{% endif %}",
+            "return res;"
+        ]
+    },
     "msb_and": {
         "format": "long",
         "code": [

@@ -79,6 +79,15 @@
             "{{ isa.prefix }}ld1_gather_u64index_{{ isa_dt_par.data_ext }}(vm0.vm, p0, {{ isa.prefix }}unpklo_u64(vd0.vd));"
         ]
     },
+    "iota_float": {
+        "format": "long",
+        "code": [
+            "const svbool_t pg = svptrue_{{ isa_dt_par.data_ext_logi }}();",
+            "%vd<tp>% res;",
+            "res.vd = {{ isa.prefix }}add_n_{{ isa_dt_par.data_ext }}_x(pg, {{ isa.prefix }}cvt_{{ isa_dt_par.data_ext }}_s{{ dt_par.n_bits }}_x(pg, {{ isa.prefix }}index_s{{ dt_par.n_bits }}(0, 1)), s0);",
+            "return res;"
+        ]
+    },
     "load_s": {
         "format": "long",
         "code": [
