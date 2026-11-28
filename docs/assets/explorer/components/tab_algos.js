@@ -25,7 +25,7 @@ export function renderTabAlgos(entry) {
 
   const mathHtml = (entry.latex || entry.math_semantics)
     ? `
-          <div class="mipp-math-semantics" style="font-size: var(--mipp-fs-md, 0.8rem); padding: 0.5rem 0.8rem; background: var(--md-default-bg-color--lighter, #f1f5f9); border-radius: 6px; margin-bottom: 0.6rem;">
+          <div class="mipp-math-semantics" style="font-size: var(--mipp-fs-md, 0.8rem); padding: 0.5rem 0.8rem; background: var(--md-default-bg-color--lighter, #f1f5f9); border-radius: 6px; margin: 0 0 0.6rem;">
             <strong>Mathematical Semantics:</strong>
             ${renderMathFormula(entry)}
           </div>
