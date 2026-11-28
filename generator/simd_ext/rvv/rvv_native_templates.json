@@ -370,7 +370,7 @@
         "format": "long",
         "code": [
             "// a register per field of the structures",
-            "{% if lmul in (4, 8) %}// LMUL x n > 8: no segment load, a strided load per field",
+            "{% if lmul * (instr_name[-1] | int) > 8 %}// LMUL x n > 8: no segment load, a strided load per field",
             "{% for k in range(instr_name[-1] | int) %}{{ '\\n' if k else '' }}vd{{ k }}->vd = {{ isa.prefix }}_vlse{{ isa_dt_par.width }}_v_{{ isa_dt_par.data_ext }}((const {{ isa_dt_par.to_ptr }}*) p0 + {{ k }}, {{ instr_name[-1] }} * sizeof({{ isa_dt_par.to_ptr }}), %N<tp>%);{% endfor %}{% else %}const {{ isa_dt_par.reg[:-2] }}x{{ instr_name[-1] }}_t t = {{ isa.prefix }}_vlseg{{ instr_name[-1] }}e{{ isa_dt_par.width }}_v_{{ isa_dt_par.data_ext }}x{{ instr_name[-1] }}((const {{ isa_dt_par.to_ptr }}*) p0, %N<tp>%);",
             "{% for k in range(instr_name[-1] | int) %}{{ '\\n' if k else '' }}vd{{ k }}->vd = {{ isa.prefix }}_vget_v_{{ isa_dt_par.data_ext }}x{{ instr_name[-1] }}_{{ isa_dt_par.data_ext }}(t, {{ k }});{% endfor %}{% endif %}"
         ]
@@ -681,7 +681,7 @@
     "storeu_zipn": {
         "format": "long",
         "code": [
-            "{% if lmul in (4, 8) %}// LMUL x n > 8: no segment store, a strided store per field",
+            "{% if lmul * (instr_name[-1] | int) > 8 %}// LMUL x n > 8: no segment store, a strided store per field",
             "{% for k in range(instr_name[-1] | int) %}{{ '\\n' if k else '' }}{{ isa.prefix }}_vsse{{ isa_dt_par.width }}_v_{{ isa_dt_par.data_ext }}(({{ isa_dt_par.to_ptr }}*) p0 + {{ k }}, {{ instr_name[-1] }} * sizeof({{ isa_dt_par.to_ptr }}), vd{{ k }}.vd, %N<tp>%);{% endfor %}{% else %}const {{ isa_dt_par.reg[:-2] }}x{{ instr_name[-1] }}_t t = {{ isa.prefix }}_vcreate_v_{{ isa_dt_par.data_ext }}x{{ instr_name[-1] }}({% for k in range(instr_name[-1] | int) %}{{ ', ' if k else '' }}vd{{ k }}.vd{% endfor %});",
             "{{ isa.prefix }}_vsseg{{ instr_name[-1] }}e{{ isa_dt_par.width }}_v_{{ isa_dt_par.data_ext }}x{{ instr_name[-1] }}(({{ isa_dt_par.to_ptr }}*) p0, t, %N<tp>%);{% endif %}"
         ]

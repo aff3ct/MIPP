@@ -906,7 +906,7 @@ class TestsBuilderEngine:
             return self._build_perm_test_file(dialect_name, func_name, lmul_suffix, mkind, lmul, N,
                                               lmul_list, ldiv_list, mask_list)
         if func_name in interleaved_tests.INTERLEAVED_FUNCS:
-            # loadu_unzip3/4, storeu_zip3/4: see helpers_tests/interleaved_tests.py
+            # loadu_unzip2/3/4, storeu_zip2/3/4: see helpers_tests/interleaved_tests.py
             dts = [str(dt).split(",")[0].strip() for dt in self._resolve_datatypes(func_name)]
             if dialect_name == "c":
                 return interleaved_tests.build_c(func_name, dts, lmul_suffix, mkind, lmul, N)

@@ -168,8 +168,8 @@ def generate_obj_func_file(fn, output_dir="../include", fine=False):
         lines.append(f"inline Vd<T, LMUL> {fn}(const T* p0, const Vm<T, LMUL>& vm0)")
         lines.append(f"{{ return Vd<T, LMUL>(mipp::{fn}(p0, vm0.vm)); }}")
         lines.append("")
-    # Category 1d: structures of 3 or 4 fields, a register per field (the registers of loadu_unzip3/4 are written)
-    elif fn in ("loadu_unzip3", "loadu_unzip4", "storeu_zip3", "storeu_zip4"):
+    # Category 1d: structures of 2 to 4 fields, a register per field (the registers of loadu_unzip2/3/4 are written)
+    elif fn in ("loadu_unzip2", "loadu_unzip3", "loadu_unzip4", "storeu_zip2", "storeu_zip3", "storeu_zip4"):
         n = int(fn[-1])
         load = fn.startswith("loadu")
         typed = ", ".join(f"{'' if load else 'const '}Vd<T, LMUL>& vd{k}" for k in range(n))

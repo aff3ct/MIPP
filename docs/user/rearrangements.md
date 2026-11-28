@@ -23,7 +23,8 @@ Most functions also have a variant **by block of 128 bits**, suffix `_b128`: the
 | `rotate(a, n)` | lane i receives `a[(i + n) mod N]` (0 ≤ n < N) | yes |
 | `bcast(a, k)` | `a[k]` in every lane (0 ≤ k < N) | yes |
 | `loadu_unzip(p)` / `storeu_zip(p, a)` | `unzip(loadu(p))` / `storeu(p, zip(a))` | — |
-| `loadu_unzip3(p, a, b, c)` / `storeu_zip3(p, a, b, c)` | N structures of 3 fields separated into `a`, `b`, `c` / stored from them (also `_4`: 4 fields) | — |
+| `loadu_unzip2(p, a, b)` / `storeu_zip2(p, a, b)` | the same with one register per field: N structures of 2 fields separated into `a`, `b` / stored from them | — |
+| `loadu_unzip3(p, a, b, c)` / `storeu_zip3(p, a, b, c)` | N structures of 3 fields separated into `a`, `b`, `c` / stored from them (also `4`: 4 fields) | — |
 | `permute(a, idx)` | `a[idx[0]], a[idx[1]], ...` (indices < N) | yes |
 | `permute2(a, b, idx)` | the same in `a` then `b` (indices < 2N) | — |
 | `compress(a, m)` / `expand(a, m)` | active lanes packed first, zeros after / the inverse | — |
@@ -45,7 +46,7 @@ The names describe what happens to the lanes, not the instructions of one ISA ([
 | `unziplo` / `unziphi` | `shuffle` | `uzp1` / `uzp2` | — |
 | `dupeven` / `dupodd` | `moveldup` / `movehdup` | `trn1(a, a)` / `trn2(a, a)` | — |
 | `swap2` | `shuffle` | `rev64` | — |
-| `loadu_unzip` / `storeu_zip` | — | `vld2` / `vst2` | `vlseg2` / `vsseg2` |
+| `loadu_unzip` / `storeu_zip`, `loadu_unzip2` / `storeu_zip2` | — | `vld2` / `vst2` | `vlseg2` / `vsseg2` |
 | `loadu_unzip3` / `storeu_zip3` | — | `vld3` / `vst3` | `vlseg3` / `vsseg3` |
 | `loadu_unzip4` / `storeu_zip4` | — | `vld4` / `vst4` | `vlseg4` / `vsseg4` |
 | `compress` | `vcompressps` (AVX-512) | `svcompact` (SVE) | `vcompress` |
@@ -151,7 +152,9 @@ The immediate instructions are written for the unmasked functions of LMUL 1 on S
     --8<-- "examples/doc/rearrangements/obj.cpp:interleaved"
     ```
 
-The structures of 3 or 4 fields (RGB or RGBA pixels, xyz points...) have their own functions, which give one register per field: `loadu_unzip3(p, a, b, c)` loads N structures, 3N elements, and writes the field 0 of the N structures in `a`, the field 1 in `b` and the field 2 in `c` (the lane i of `a` is `p[3i]`); `storeu_zip3(p, a, b, c)` stores them back as N structures. `loadu_unzip4` and `storeu_zip4` do the same with 4 fields. The registers are written through pointers in C and through references in C++, where their type gives the datatype and the LMUL: with LMUL 2, the registers hold 2N structures. They are native on NEON (`vld3` / `vld4`), SVE (`svld3` / `svld4`) and RVV (`vlseg3` / `vlseg4`, and a strided load per field from LMUL 4, where the segment loads of 3 or 4 registers do not exist); the other ISAs use a gather per field. Below, N pixels (r, g, b) stored as (b, g, r).
+`loadu_unzip2(p, a, b)` and `storeu_zip2(p, a, b)` do the same with one register per field: `a` receives the N even elements and `b` the N odd ones, as the two halves of the LMUL 2 register of `loadu_unzip`, without the LMUL 2 register.
+
+The structures of 3 or 4 fields (RGB or RGBA pixels, xyz points...) have functions of the same form, which give one register per field: `loadu_unzip3(p, a, b, c)` loads N structures, 3N elements, and writes the field 0 of the N structures in `a`, the field 1 in `b` and the field 2 in `c` (the lane i of `a` is `p[3i]`); `storeu_zip3(p, a, b, c)` stores them back as N structures. `loadu_unzip4` and `storeu_zip4` do the same with 4 fields. The registers are written through pointers in C and through references in C++, where their type gives the datatype and the LMUL: with LMUL 2, the registers hold 2N structures. They are native on NEON (`vld3` / `vld4`), SVE (`svld3` / `svld4`) and RVV (`vlseg3` / `vlseg4`, and a strided load per field when LMUL × fields > 8, where the segment loads do not exist: from LMUL 4 with 3 or 4 fields, at LMUL 8 with 2); the other ISAs use a gather per field. Below, N pixels (r, g, b) stored as (b, g, r).
 
 === "C API"
 

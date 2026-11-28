@@ -1055,6 +1055,15 @@
             "variant": "z"
         }
     ],
+    "loadu_unzip2": [
+        {
+            "instr_name": "vlseg2",
+            "datatypes": "all_datatypes",
+            "template": "loadu_unzipn",
+            "skip_audit_level": true,
+            "skip_audit_level_reason": "vget / vcreate of the tuple are not instructions; strided accesses per field at LMUL 8"
+        }
+    ],
     "loadu_unzip3": [
         {
             "instr_name": "vlseg3",
@@ -2131,6 +2140,15 @@
             "datatypes": "all_datatypes",
             "template": "store_msk",
             "variant": "m"
+        }
+    ],
+    "storeu_zip2": [
+        {
+            "instr_name": "vsseg2",
+            "datatypes": "all_datatypes",
+            "template": "storeu_zipn",
+            "skip_audit_level": true,
+            "skip_audit_level_reason": "vget / vcreate of the tuple are not instructions; strided accesses per field at LMUL 8"
         }
     ],
     "storeu_zip3": [

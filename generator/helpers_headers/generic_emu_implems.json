@@ -1038,6 +1038,12 @@
             "template_ref": "tpl_generic_emu.loadu_unzip"
         }
     ],
+    "loadu_unzip2": [
+        {
+            "datatypes": "all_datatypes",
+            "template_ref": "tpl_generic_emu.loadu_unzip2_unzip"
+        }
+    ],
     "loadu_unzip3": [
         {
             "datatypes": "all_datatypes",
@@ -1768,6 +1774,12 @@
         {
             "datatypes": "all_datatypes",
             "template_ref": "tpl_generic_emu.storeu_zip"
+        }
+    ],
+    "storeu_zip2": [
+        {
+            "datatypes": "all_datatypes",
+            "template_ref": "tpl_generic_emu.storeu_zip2_zip"
         }
     ],
     "storeu_zip3": [

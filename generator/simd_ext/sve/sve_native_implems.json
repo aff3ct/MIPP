@@ -949,6 +949,15 @@
             "template": "load"
         }
     ],
+    "loadu_unzip2": [
+        {
+            "instr_name": "ld2",
+            "datatypes": "all_datatypes",
+            "template": "loadu_unzipn",
+            "skip_audit_level": true,
+            "skip_audit_level_reason": "svget / svcreate of the tuple are not instructions"
+        }
+    ],
     "loadu_unzip3": [
         {
             "instr_name": "ld3",
@@ -1618,6 +1627,15 @@
             "instr_name": "st1",
             "datatypes": "all_datatypes",
             "template": "store"
+        }
+    ],
+    "storeu_zip2": [
+        {
+            "instr_name": "st2",
+            "datatypes": "all_datatypes",
+            "template": "storeu_zipn",
+            "skip_audit_level": true,
+            "skip_audit_level_reason": "svget / svcreate of the tuple are not instructions"
         }
     ],
     "storeu_zip3": [

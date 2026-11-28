@@ -1,20 +1,20 @@
 """
-Tests of the functions on arrays of structures of 3 or 4 fields (loadu_unzip3, loadu_unzip4, storeu_zip3,
-storeu_zip4): one register per field.
+Tests of the functions on arrays of structures of 2 to 4 fields (loadu_unzip2, loadu_unzip3, loadu_unzip4,
+storeu_zip2, storeu_zip3, storeu_zip4): one register per field.
 
-The generic test builder cannot generate them: loadu_unzip3/4 write several registers (pointers in C, references
-in C++), and the memory of storeu_zip3/4 holds 3 or 4 registers. Their tests are written here. As for the other
+The generic test builder cannot generate them: loadu_unzip2/3/4 write several registers (pointers in C, references
+in C++), and the memory of storeu_zip2/3/4 holds 2 to 4 registers. Their tests are written here. As for the other
 functions, the result is compared with the scalar reference (mipp_scalar_* in C, mipp::ISA::SCALAR in C++), for
 every datatype, LMUL and half-vector (d2), in the three APIs; the scalar reference itself is compared with the
 definition (field k of the structure i: element `n i + k` of the memory, lane i of the register k):
 
-  loadu_unzip3/4: the n registers, read from an unaligned pointer, are stored one after the other and compared;
-  storeu_zip3/4: the n N written elements (unaligned pointer) and one element before and after them, which must
+  loadu_unzip2/3/4: the n registers, read from an unaligned pointer, are stored one after the other and compared;
+  storeu_zip2/3/4: the n N written elements (unaligned pointer) and one element before and after them, which must
       be unchanged.
 """
 from typing import List, Optional
 
-INTERLEAVED_FUNCS = ("loadu_unzip3", "loadu_unzip4", "storeu_zip3", "storeu_zip4")
+INTERLEAVED_FUNCS = ("loadu_unzip2", "loadu_unzip3", "loadu_unzip4", "storeu_zip2", "storeu_zip3", "storeu_zip4")
 
 _C_STD = ("#include <exception>", "#include <algorithm>", "#include <random>", "#include <cstdio>", "#include <cmath>",
           "#include <cstdlib>", "#include <cstring>", "#ifndef N_ITER", "#define N_ITER {N_ITER}", "#endif",

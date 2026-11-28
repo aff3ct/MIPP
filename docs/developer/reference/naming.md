@@ -87,8 +87,8 @@ A function that reads or writes a block of memory **starts with its memory verb*
 | `load`, `loadu`, `store`, `storeu` | plain accesses (aligned / unaligned) |
 | `loadu_unzip(p)` | `unzip(loadu(p))`: separates the even and the odd elements of the memory |
 | `storeu_zip(p, v)` | `storeu(p, zip(v))`: interleaves the two halves of the register in memory |
-| `loadu_unzip3(p, a, b, c)`, `loadu_unzip4` | separates N structures of 3 (4) fields, one register per field: the generalization of `loadu_unzip` to more fields, whose result does not fit in one register (the registers are written through pointers / references) |
-| `storeu_zip3(p, a, b, c)`, `storeu_zip4` | stores the registers as N structures of 3 (4) fields |
+| `loadu_unzip2(p, a, b)`, `loadu_unzip3`, `loadu_unzip4` | separates N structures of 2 (3, 4) fields, one register per field: `loadu_unzip2` is `loadu_unzip` with a register per field, `loadu_unzip3` and `loadu_unzip4` its generalization to more fields, whose result does not fit in one register (the registers are written through pointers / references) |
+| `storeu_zip2(p, a, b)`, `storeu_zip3`, `storeu_zip4` | stores the registers as N structures of 2 (3, 4) fields |
 | `storeu_compress(p, v, m)` | stores exactly the active lanes, packed, and returns their number |
 | `storeuf_compress(p, v, m)` | the same, but may write a **f**ull register (faster without a native masked store) |
 | `loadu_expand(p, m)` | reads `count(m)` elements into the active lanes |
@@ -109,7 +109,7 @@ The operations are named after what they do on the lanes, not after one instruct
 | `dupeven` / `dupodd` | `moveldup` / `movehdup` | `trn1(a, a)` / `trn2(a, a)` | — |
 | `swap2` | `shuffle` | `rev64` | — |
 | `select(m, a, b)` | `blendv(b, a, m)` | `bsl` | `vmerge` |
-| `loadu_unzip` / `storeu_zip` | — | `vld2` / `vst2` | `vlseg2` / `vsseg2` |
+| `loadu_unzip` / `storeu_zip` (`2`) | — | `vld2` / `vst2` | `vlseg2` / `vsseg2` |
 | `loadu_unzip3` / `storeu_zip3` (`4`) | — | `vld3` / `vst3` (`vld4` / `vst4`) | `vlseg3` / `vsseg3` (`vlseg4` / `vsseg4`) |
 | `xorsign` | — | — | `vfsgnjx` |
 

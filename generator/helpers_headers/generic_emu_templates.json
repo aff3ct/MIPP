@@ -1479,6 +1479,16 @@
             "return %unzip<tp>%(%loadu<tp>%(p0));"
         ]
     },
+    "loadu_unzip2_unzip": {
+        "format": "long",
+        "code": [
+            "// two registers of memory, then their even and odd lanes",
+            "const %vd<tp>% a = %loadu<tp>%(p0);",
+            "const %vd<tp>% b = %loadu<tp>%(p0 + %N<tp>%);",
+            "*vd0 = %unziplo<tp>%(a, b);",
+            "*vd1 = %unziphi<tp>%(a, b);"
+        ]
+    },
     "loadu_unzip3_gather": {
         "format": "long",
         "code": [
@@ -2302,6 +2312,14 @@
         "format": "long",
         "code": [
             "%storeu<tp>%(p0, %zip<tp>%(vd0));"
+        ]
+    },
+    "storeu_zip2_zip": {
+        "format": "long",
+        "code": [
+            "// the lanes of the two registers interleaved, in two registers of memory",
+            "%storeu<tp>%(p0, %ziplo<tp>%(vd0, vd1));",
+            "%storeu<tp>%(p0 + %N<tp>%, %ziphi<tp>%(vd0, vd1));"
         ]
     },
     "storeu_zip3_scatter": {

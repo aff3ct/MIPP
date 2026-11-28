@@ -1468,6 +1468,18 @@
             ]
         }
     ],
+    "loadu_unzip2": [
+        {
+            "type": "element-wide",
+            "datatypes": "all_defs",
+            "variants": [],
+            "implem": [
+                "// field k of the structure i (p0[2 * i + k]) in the lane i of the register k",
+                "vd0->vd[i] = p0[2 * i];",
+                "vd1->vd[i] = p0[2 * i + 1];"
+            ]
+        }
+    ],
     "loadu_unzip3": [
         {
             "type": "element-wide",
@@ -2609,6 +2621,18 @@
             "implem": [
                 "const size_t h = (%N<tp>% + 1) / 2;",
                 "p0[i] = (i & 1) ? vd0.vd[h + (i >> 1)] : vd0.vd[i >> 1];"
+            ]
+        }
+    ],
+    "storeu_zip2": [
+        {
+            "type": "element-wide",
+            "datatypes": "all_defs",
+            "variants": [],
+            "implem": [
+                "// the lane i of the register k in the field k of the structure i (p0[2 * i + k])",
+                "p0[2 * i] = vd0.vd[i];",
+                "p0[2 * i + 1] = vd1.vd[i];"
             ]
         }
     ],
