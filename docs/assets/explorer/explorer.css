@@ -4320,3 +4320,268 @@ html:has(.mipp-modal-backdrop.active) {
 .mipp-dag-viewport--resizing {
   cursor: ns-resize;
 }
+
+/* =============================================================================
+   Scalar simulator of the Scalar C Reference tab (components/scalar_sim.js)
+   ============================================================================= */
+.mipp-sim {
+  border: 1px solid var(--mipp-card-border, #e2e8f0);
+  border-radius: var(--mipp-border-radius, 8px);
+  background: var(--md-default-bg-color, #ffffff);
+  margin-bottom: 0.75rem;
+  overflow: hidden;
+}
+
+.mipp-sim-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.9rem;
+  padding: 0.4rem 0.7rem;
+  background: var(--md-code-bg-color, #f8fafc);
+  border-bottom: 1px solid var(--mipp-card-border, #e2e8f0);
+}
+
+.mipp-sim-size {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: var(--mipp-fs-base, 0.72rem);
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--md-default-fg-color--lighter, #94a3b8);
+}
+
+.mipp-sim-size select {
+  font-family: var(--md-code-font, monospace);
+  font-size: var(--mipp-fs-base, 0.72rem);
+  text-transform: none;
+  padding: 0.2rem 0.4rem;
+  border-radius: 6px;
+  border: 1px solid var(--mipp-card-border, #e2e8f0);
+  background: var(--md-default-bg-color, #ffffff);
+  color: var(--md-default-fg-color, #0f172a);
+}
+
+.mipp-sim-fmt {
+  margin-left: auto;
+}
+
+.mipp-sim-fmt .mipp-segment-btn {
+  padding: 0.2rem 0.55rem;
+}
+
+.mipp-sim-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.6rem 0.7rem 0.7rem;
+}
+
+.mipp-sim-arg-head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.5rem;
+  margin-bottom: 0.3rem;
+  font-size: var(--mipp-fs-base, 0.72rem);
+}
+
+.mipp-sim-arg-head code {
+  font-weight: 700;
+}
+
+.mipp-sim-arg-type {
+  color: var(--md-default-fg-color--light, #475569);
+}
+
+.mipp-sim-presets {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-left: auto;
+}
+
+.mipp-sim-preset {
+  font-size: var(--mipp-fs-sm, 0.66rem);
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  border: 1px solid var(--mipp-card-border, #e2e8f0);
+  background: transparent;
+  color: var(--md-default-fg-color--light, #475569);
+  cursor: pointer;
+}
+
+.mipp-sim-preset:hover,
+.mipp-sim-preset:focus-visible {
+  border-color: var(--mipp-accent, #0ea5e9);
+  color: var(--mipp-accent, #0ea5e9);
+}
+
+.mipp-sim-lanes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(5.6rem, 1fr));
+  gap: 0.3rem;
+  max-height: 16rem;
+  overflow-y: auto;
+}
+
+.mipp-sim-lane,
+.mipp-sim-out {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  border: 1px solid var(--mipp-card-border, #e2e8f0);
+  border-radius: 6px;
+  background: var(--md-code-bg-color, #f8fafc);
+  font-family: var(--md-code-font, monospace);
+  font-size: var(--mipp-fs-base, 0.72rem);
+}
+
+.mipp-sim-lane-idx {
+  flex: none;
+  min-width: 1.5rem;
+  padding: 0 0.25rem;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--mipp-fs-sm, 0.66rem);
+  color: var(--md-default-fg-color--lighter, #94a3b8);
+  border-right: 1px solid var(--mipp-card-border, #e2e8f0);
+}
+
+.mipp-sim-input {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  padding: 0.25rem 0.35rem;
+  border: none;
+  background: transparent;
+  color: var(--md-default-fg-color, #0f172a);
+  font: inherit;
+}
+
+.mipp-sim-input:focus {
+  outline: none;
+}
+
+.mipp-sim-lane:focus-within {
+  border-color: var(--mipp-accent, #0ea5e9);
+}
+
+.mipp-sim-lane.invalid {
+  border-color: #ef4444;
+  background: rgba(239, 68, 68, 0.08);
+}
+
+.mipp-sim-mask {
+  justify-content: flex-start;
+}
+
+.mipp-sim-check {
+  margin: 0.3rem auto;
+  accent-color: var(--mipp-accent, #0ea5e9);
+  cursor: pointer;
+}
+
+.mipp-sim-out-val {
+  padding: 0.25rem 0.35rem;
+  overflow-wrap: anywhere;
+}
+
+.mipp-sim-out.mipp-sim-mask.on .mipp-sim-out-val {
+  color: var(--mipp-accent, #0ea5e9);
+  font-weight: 700;
+}
+
+.mipp-sim-out.mipp-sim-mask.off .mipp-sim-out-val {
+  color: var(--md-default-fg-color--lighter, #94a3b8);
+}
+
+.mipp-sim-result .mipp-sim-out {
+  background: rgba(16, 185, 129, 0.07);
+  border-color: rgba(16, 185, 129, 0.35);
+}
+
+.mipp-sim-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.8rem;
+}
+
+.mipp-sim-run {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.8rem;
+  border-radius: 6px;
+  border: 1px solid rgba(22, 163, 74, 0.5);
+  background: rgba(22, 163, 74, 0.1);
+  color: var(--md-default-fg-color, #0f172a);
+  font-size: var(--mipp-fs-base, 0.72rem);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mipp-sim-run:hover,
+.mipp-sim-run:focus-visible {
+  background: rgba(22, 163, 74, 0.18);
+}
+
+.mipp-sim-hint {
+  font-size: var(--mipp-fs-sm, 0.66rem);
+  color: var(--md-default-fg-color--light, #475569);
+}
+
+.mipp-sim-error {
+  padding: 0.4rem 0.6rem;
+  border-radius: 6px;
+  border: 1px solid rgba(239, 68, 68, 0.45);
+  background: rgba(239, 68, 68, 0.08);
+  font-size: var(--mipp-fs-base, 0.72rem);
+}
+
+.mipp-sim-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  font-size: var(--mipp-fs-sm, 0.66rem);
+  color: var(--md-default-fg-color--light, #475569);
+}
+
+.mipp-sim-note svg {
+  flex: none;
+  width: 0.9rem;
+  height: 0.9rem;
+  color: var(--mipp-accent, #0ea5e9);
+}
+
+.mipp-sim-unsupported {
+  margin-bottom: 0.75rem;
+}
+
+[data-md-color-scheme="slate"] .mipp-sim {
+  background: #0f172a;
+}
+
+[data-md-color-scheme="slate"] .mipp-sim-size select {
+  background: #0b0f19;
+}
+
+@media (max-width: 600px) {
+  .mipp-sim-fmt {
+    margin-left: 0;
+  }
+
+  .mipp-sim-presets {
+    margin-left: 0;
+    width: 100%;
+  }
+
+  .mipp-sim-lanes {
+    grid-template-columns: repeat(auto-fill, minmax(4.8rem, 1fr));
+  }
+}
