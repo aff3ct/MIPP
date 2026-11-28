@@ -1086,6 +1086,23 @@ body:has(.mipp-hero) #mipp-toc-restore-btn {
   }
 }
 
+/* Phones: a long row label (list of datatypes, code, sentence) would make the
+   sticky column as wide as the frame and hide the scrolled columns under it.
+   The label wraps instead, at most 40% of the screen; long identifiers break
+   anywhere, so that they do not widen the column again */
+@media screen and (max-width: 44.9375em) {
+  .md-typeset table:not([class]) th:first-child,
+  .md-typeset table:not([class]) td:first-child {
+    white-space: normal;
+    min-width: 6.5rem;
+    max-width: 40vw;
+  }
+
+  .md-typeset table:not([class]) td:first-child code {
+    overflow-wrap: anywhere;
+  }
+}
+
 /* Level badges in the support matrices */
 .md-typeset table td:has(.mipp-badge),
 .md-typeset table td:has(.twemoji) {
