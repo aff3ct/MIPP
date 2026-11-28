@@ -424,7 +424,7 @@ def generate_obj_func_file(fn, output_dir="../include", fine=False):
         lines.append("inline Vd<T, LMUL> tovd(const Vm<T, LMUL>& vm0)")
         lines.append("{ return Vd<T, LMUL>(mipp::tovd(vm0.vm)); }")
         lines.append("")
-    elif fn in ("tovm", "signbit"):
+    elif fn == "tovm" or (p["ret"]["type"] == "msk" and args == ["reg"] and not is_maskable):  # signbit, isnan...
         lines.append("template <typename T, int LMUL = 1>")
         lines.append(f"inline Vm<T, LMUL> {fn}(const Vd<T, LMUL>& vd0)")
         lines.append(f"{{ return Vm<T, LMUL>(mipp::{fn}(vd0.vd)); }}")

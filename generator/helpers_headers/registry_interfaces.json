@@ -442,6 +442,24 @@
         "horizontal": true,
         "variants": ["u", "z"]
     },
+    "isfinite": {
+        "proto_ref": "ret_msk_1arg_reg",
+        "datatypes": "all_float",
+        "horizontal": false,
+        "variants": ["u"]
+    },
+    "isinf": {
+        "proto_ref": "ret_msk_1arg_reg",
+        "datatypes": "all_float",
+        "horizontal": false,
+        "variants": ["u"]
+    },
+    "isnan": {
+        "proto_ref": "ret_msk_1arg_reg",
+        "datatypes": "all_float",
+        "horizontal": false,
+        "variants": ["u"]
+    },
     "lo": {
         "proto_ref": "ret_reg_1arg_reg_lmul_down",
         "datatypes": "all_datatypes",
@@ -619,6 +637,12 @@
             "all_uint",
             "all_float"
         ],
+        "horizontal": false,
+        "variants": ["u", "m", "z", "s"]
+    },
+    "rcp": {
+        "proto_ref": "ret_reg_1arg_reg",
+        "datatypes": "all_float",
         "horizontal": false,
         "variants": ["u", "m", "z", "s"]
     },

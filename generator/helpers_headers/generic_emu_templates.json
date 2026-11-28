@@ -813,6 +813,34 @@
             "return %select<tp>%(%cmpgt<tp>%(t, vd0), %sub<tp>%(t, %set1<tp>%(1.0)), t);"
         ]
     },
+    "isfinite_abs": {
+        "format": "long",
+        "code": [
+            "%vd<tp>% inf = %cast<c:uint|b:tp,tp>%(%set1<c:uint|b:tp>%({{ '0x7FF0000000000000ull' if dt_par.n_bits == 64 else '0x7F800000u' }}));",
+            "// false for NaN, as every ordered comparison",
+            "return %cmplt<tp>%(%abs<tp>%(vd0), inf);"
+        ]
+    },
+    "isinf_abs": {
+        "format": "long",
+        "code": [
+            "%vd<tp>% inf = %cast<c:uint|b:tp,tp>%(%set1<c:uint|b:tp>%({{ '0x7FF0000000000000ull' if dt_par.n_bits == 64 else '0x7F800000u' }}));",
+            "return %cmpeq<tp>%(%abs<tp>%(vd0), inf);"
+        ]
+    },
+    "isnan_cmpneq": {
+        "format": "long",
+        "code": [
+            "// NaN is the only value that is not equal to itself",
+            "return %cmpneq<tp>%(vd0, vd0);"
+        ]
+    },
+    "rcp_div": {
+        "format": "long",
+        "code": [
+            "return %div<tp>%(%set1<tp>%(1.0), vd0);"
+        ]
+    },
     "storeu_compress_buf": {
         "format": "long",
         "code": [

@@ -501,6 +501,13 @@
             "template": "getfirst_float32"
         }
     ],
+    "isnan": [
+        {
+            "instr_name": "cmp",
+            "datatypes": "all_float",
+            "template": "isnan_float"
+        }
+    ],
     "load": [
         {
             "instr_name": "load",
@@ -734,6 +741,15 @@
             ],
             "template": "pow2_sllv",
             "if": "defined(__AVX2__)"
+        }
+    ],
+    "rcp": [
+        {
+            "instr_name": "rcp",
+            "datatypes": [
+                "float32"
+            ],
+            "template": "arith_1arg"
         }
     ],
     "reverse": [

@@ -65,6 +65,14 @@
             "return ({{ cstdint_ret }}){{ isa.prefix }}_{{ instr_name }}(vd0.vd);"
         ]
     },
+    "isnan_float": {
+        "format": "long",
+        "code": [
+            "%vm<tr>% res;",
+            "res.vm = {{ isa.prefix }}_cmpunord_{{ isa_dt_par.data_ext }}(vd0.vd, vd0.vd);",
+            "return res;"
+        ]
+    },
     "load": {
         "format": "short",
         "code": "{{ isa.prefix }}_{{ instr_name }}_{{ isa_dt_par.data_ext_logi }}(({{ isa_dt_par.to_ptr }}{{ '_u' if instr_name in ('loadu', 'storeu') and isa_dt_par.to_ptr.startswith('__m') else '' }}*) p0);"

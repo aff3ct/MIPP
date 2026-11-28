@@ -151,6 +151,22 @@
     "description": "Rounds each floating-point element down, toward $-\\infty$, as the C function `floor`: `2.7` gives `2` and `-2.3` gives `-3`. The sign of a zero is kept (`-0.0` gives `-0.0`). The integers are returned unchanged.",
     "latex": "\\text{res}_i = \\lfloor vd0_i \\rfloor"
   },
+  "isfinite": {
+    "description": "Returns the mask of the elements that are finite: neither infinite nor NaN. Zeros and subnormal values are finite.",
+    "latex": "m_{\\text{res}, i} = \\operatorname{isfinite}(vd0_i)"
+  },
+  "isinf": {
+    "description": "Returns the mask of the elements that are infinite, $+\\infty$ or $-\\infty$.",
+    "latex": "m_{\\text{res}, i} = (|vd0_i| = \\infty)"
+  },
+  "isnan": {
+    "description": "Returns the mask of the elements that are NaN (quiet or signaling, of either sign).",
+    "latex": "m_{\\text{res}, i} = \\operatorname{isnan}(vd0_i)"
+  },
+  "rcp": {
+    "description": "Computes an estimate of the reciprocal of each floating-point element ($1 / a$). Its precision is the one of the instruction of the target: from two or three significant digits (the estimates of SSE, AVX, NEON, SVE and RVV) to the exact value (a division). Divide by `div` when the last digits matter.",
+    "latex": "\\text{res}_i = \\frac{1}{vd0_i}"
+  },
   "storeu_compress": {
     "description": "Stores the active lanes of `vd0` (mask `vm0`), in order, at `p0` (no alignment required) and returns their number. Exactly this number of elements is written.",
     "latex": "p0_k = vd0_{i_k},\\ \\text{res} = \\#\\{i \\mid vm0_i \\neq 0\\}"

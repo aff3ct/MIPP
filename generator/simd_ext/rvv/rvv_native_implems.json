@@ -943,6 +943,13 @@
             "template": "float_getfirst"
         }
     ],
+    "isnan": [
+        {
+            "instr_name": "mfne",
+            "datatypes": "all_float",
+            "template": "isnan_float"
+        }
+    ],
     "load": [
         {
             "instr_name": "load",
@@ -1543,6 +1550,31 @@
             "instr_name": "vrgather",
             "datatypes": "all_datatypes",
             "template": "rea_gather_vv_mskz",
+            "variant": "z"
+        }
+    ],
+    "rcp": [
+        {
+            "instr_name": "frec7",
+            "datatypes": "all_float",
+            "template": "arith_1arg"
+        },
+        {
+            "instr_name": "frec7",
+            "datatypes": "all_float",
+            "template": "arith_1arg_msk",
+            "variant": "m"
+        },
+        {
+            "instr_name": "frec7",
+            "datatypes": "all_float",
+            "template": "arith_1arg_msks",
+            "variant": "s"
+        },
+        {
+            "instr_name": "frec7",
+            "datatypes": "all_float",
+            "template": "arith_1arg_mskz",
             "variant": "z"
         }
     ],

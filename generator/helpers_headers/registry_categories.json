@@ -28,6 +28,9 @@
         "cmplt",
         "cmpge",
         "cmpgt",
+        "isfinite",
+        "isinf",
+        "isnan",
         "signbit"
     ],
     "complex": [
@@ -92,6 +95,7 @@
         "floor",
         "log",
         "neg",
+        "rcp",
         "xorsign",
         "copysign",
         "pow",

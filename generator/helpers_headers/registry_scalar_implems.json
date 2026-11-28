@@ -1129,6 +1129,78 @@
             ]
         }
     ],
+    "isfinite": [
+        {
+            "type": "element-wide",
+            "datatypes": "float64",
+            "variants": [],
+            "implem": [
+                "// on the bits, so that it does not depend on -ffast-math",
+                "%s<c:uint|b:tp>% r0i;",
+                "MIPP_BIT_CAST_1(&r0i, &vd0.vd[i]);",
+                "res.vm[i] = ((r0i & 0x7FFFFFFFFFFFFFFFull) < 0x7FF0000000000000ull) ? (%s<c:uint|b:tr>%)-1 : 0;"
+            ]
+        },
+        {
+            "type": "element-wide",
+            "datatypes": "float32",
+            "variants": [],
+            "implem": [
+                "// on the bits, so that it does not depend on -ffast-math",
+                "%s<c:uint|b:tp>% r0i;",
+                "MIPP_BIT_CAST_1(&r0i, &vd0.vd[i]);",
+                "res.vm[i] = ((r0i & 0x7FFFFFFFu) < 0x7F800000u) ? (%s<c:uint|b:tr>%)-1 : 0;"
+            ]
+        }
+    ],
+    "isinf": [
+        {
+            "type": "element-wide",
+            "datatypes": "float64",
+            "variants": [],
+            "implem": [
+                "// on the bits, so that it does not depend on -ffast-math",
+                "%s<c:uint|b:tp>% r0i;",
+                "MIPP_BIT_CAST_1(&r0i, &vd0.vd[i]);",
+                "res.vm[i] = ((r0i & 0x7FFFFFFFFFFFFFFFull) == 0x7FF0000000000000ull) ? (%s<c:uint|b:tr>%)-1 : 0;"
+            ]
+        },
+        {
+            "type": "element-wide",
+            "datatypes": "float32",
+            "variants": [],
+            "implem": [
+                "// on the bits, so that it does not depend on -ffast-math",
+                "%s<c:uint|b:tp>% r0i;",
+                "MIPP_BIT_CAST_1(&r0i, &vd0.vd[i]);",
+                "res.vm[i] = ((r0i & 0x7FFFFFFFu) == 0x7F800000u) ? (%s<c:uint|b:tr>%)-1 : 0;"
+            ]
+        }
+    ],
+    "isnan": [
+        {
+            "type": "element-wide",
+            "datatypes": "float64",
+            "variants": [],
+            "implem": [
+                "// on the bits, so that it does not depend on -ffast-math",
+                "%s<c:uint|b:tp>% r0i;",
+                "MIPP_BIT_CAST_1(&r0i, &vd0.vd[i]);",
+                "res.vm[i] = ((r0i & 0x7FFFFFFFFFFFFFFFull) > 0x7FF0000000000000ull) ? (%s<c:uint|b:tr>%)-1 : 0;"
+            ]
+        },
+        {
+            "type": "element-wide",
+            "datatypes": "float32",
+            "variants": [],
+            "implem": [
+                "// on the bits, so that it does not depend on -ffast-math",
+                "%s<c:uint|b:tp>% r0i;",
+                "MIPP_BIT_CAST_1(&r0i, &vd0.vd[i]);",
+                "res.vm[i] = ((r0i & 0x7FFFFFFFu) > 0x7F800000u) ? (%s<c:uint|b:tr>%)-1 : 0;"
+            ]
+        }
+    ],
     "lo": [
         {
             "type": "vector-wide",
@@ -1651,6 +1723,24 @@
             "variants": [],
             "implem": [
                 "res.vd[i] = %!pred_cond!% 1ULL << vd0.vd[i] %!pred_alt!%;"
+            ]
+        }
+    ],
+    "rcp": [
+        {
+            "type": "element-wide",
+            "datatypes": "float64",
+            "variants": [],
+            "implem": [
+                "res.vd[i] = %!pred_cond!% 1.0 / vd0.vd[i] %!pred_alt!%;"
+            ]
+        },
+        {
+            "type": "element-wide",
+            "datatypes": "float32",
+            "variants": [],
+            "implem": [
+                "res.vd[i] = %!pred_cond!% 1.0f / vd0.vd[i] %!pred_alt!%;"
             ]
         }
     ],

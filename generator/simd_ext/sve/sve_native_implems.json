@@ -840,6 +840,13 @@
             "template": "reduce"
         }
     ],
+    "isnan": [
+        {
+            "instr_name": "cmpuo",
+            "datatypes": "all_float",
+            "template": "isnan_float"
+        }
+    ],
     "load": [
         {
             "instr_name": "ld1",
@@ -1157,6 +1164,13 @@
             "skip_audit_level": true,
             "skip_audit_level_reason": "svcreate2 only gathers the two registers in a tuple (no instruction): a single tbl.",
             "if": "defined(__ARM_FEATURE_SVE2)"
+        }
+    ],
+    "rcp": [
+        {
+            "instr_name": "recpe",
+            "datatypes": "all_float",
+            "template": "rcp"
         }
     ],
     "reverse": [

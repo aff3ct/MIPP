@@ -321,6 +321,10 @@
             "{{ isa.prefix }}_vluxei8_v_{{ isa_dt_par.data_ext }}_mu(vm0.vm, vdsrc.vd, p0, vd0.vd, %N<tp>%);"
         ]
     },
+    "isnan_float": {
+        "format": "short",
+        "code": "{{ isa.prefix }}_vmfne_vv_{{ isa_dt_par.data_ext }}_{{isa_dt_par.data_ext_logi}}(vd0.vd, vd0.vd, %N<tp>%);"
+    },
     "load": {
         "format": "short",
         "code": [

@@ -1961,6 +1961,21 @@
             "if": "defined(__AVX512F__) && !defined(__MIC__) && !defined(__KNCNI__)"
         }
     ],
+    "isinf": [
+        {
+            "instr_name": "0x18",
+            "datatypes": "all_float",
+            "template": "fpclass",
+            "if": "defined(__AVX512DQ__)"
+        }
+    ],
+    "isnan": [
+        {
+            "instr_name": "cmp",
+            "datatypes": "all_float",
+            "template": "isnan_float"
+        }
+    ],
     "load": [
         {
             "instr_name": "load",
@@ -3405,6 +3420,31 @@
             ],
             "template": "pow2_sllv",
             "if": "defined(__AVX512BW__)"
+        }
+    ],
+    "rcp": [
+        {
+            "instr_name": "rcp14",
+            "datatypes": "all_float",
+            "template": "arith_1arg"
+        },
+        {
+            "instr_name": "rcp14",
+            "datatypes": "all_float",
+            "template": "arith_1arg_mask",
+            "variant": "m"
+        },
+        {
+            "instr_name": "rcp14",
+            "datatypes": "all_float",
+            "template": "arith_1arg_maskz",
+            "variant": "z"
+        },
+        {
+            "instr_name": "rcp14",
+            "datatypes": "all_float",
+            "template": "arith_1arg_masks",
+            "variant": "s"
         }
     ],
     "reverse_b128": [

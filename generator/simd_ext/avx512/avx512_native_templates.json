@@ -259,6 +259,10 @@
         "format": "short",
         "code": "{{ isa.prefix }}_maskz_{{ instr_name }}_{{ isa_dt_par.data_ext }}(vm0.vm, vd0.vd, _MM_FROUND_TO_NEG_INF | _MM_FROUND_NO_EXC);"
     },
+    "fpclass": {
+        "format": "short",
+        "code": "{{ isa.prefix }}_fpclass_{{ isa_dt_par.data_ext }}_mask(vd0.vd, {{ instr_name }});"
+    },
     "gather": {
         "format": "short",
         "code": [
@@ -356,6 +360,10 @@
         "code": [
             "return ({{ cstdint_ret }})_mm_cvtsi128_si32(_mm512_castsi512_si128(vd0.vd));"
         ]
+    },
+    "isnan_float": {
+        "format": "short",
+        "code": "{{ isa.prefix }}_cmp_{{ isa_dt_par.data_ext }}_mask(vd0.vd, vd0.vd, _CMP_UNORD_Q);"
     },
     "load": {
         "format": "short",

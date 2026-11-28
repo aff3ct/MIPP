@@ -943,6 +943,120 @@
                 }
             }
         },
+        "isfinite": {
+            "special_values": {
+                "by_datatype": {
+                    "float32": [
+                        "nan",
+                        "-inf",
+                        "inf",
+                        0.0,
+                        -0.0,
+                        1.0,
+                        -1.0,
+                        1e-30,
+                        3.4e+38
+                    ],
+                    "float64": [
+                        "nan",
+                        "-inf",
+                        "inf",
+                        0.0,
+                        -0.0,
+                        1.0,
+                        -1.0,
+                        1e-300,
+                        1.7e+308
+                    ]
+                }
+            },
+            "comparison": "logical",
+            "support_obj": true,
+            "extra_includes": [
+                "tovd",
+                "get_k"
+            ]
+        },
+        "isinf": {
+            "special_values": {
+                "by_datatype": {
+                    "float32": [
+                        "nan",
+                        "-inf",
+                        "inf",
+                        0.0,
+                        -0.0,
+                        1.0,
+                        -1.0,
+                        1e-30,
+                        3.4e+38
+                    ],
+                    "float64": [
+                        "nan",
+                        "-inf",
+                        "inf",
+                        0.0,
+                        -0.0,
+                        1.0,
+                        -1.0,
+                        1e-300,
+                        1.7e+308
+                    ]
+                }
+            },
+            "comparison": "logical",
+            "support_obj": true,
+            "extra_includes": [
+                "tovd",
+                "get_k"
+            ]
+        },
+        "isnan": {
+            "special_values": {
+                "by_datatype": {
+                    "float32": [
+                        "nan",
+                        "-inf",
+                        "inf",
+                        0.0,
+                        -0.0,
+                        1.0,
+                        -1.0,
+                        1e-30,
+                        3.4e+38
+                    ],
+                    "float64": [
+                        "nan",
+                        "-inf",
+                        "inf",
+                        0.0,
+                        -0.0,
+                        1.0,
+                        -1.0,
+                        1e-300,
+                        1.7e+308
+                    ]
+                }
+            },
+            "comparison": "logical",
+            "support_obj": true,
+            "extra_includes": [
+                "tovd",
+                "get_k"
+            ]
+        },
+        "rcp": {
+            "domain": {
+                "min": -1000.0,
+                "max": 1000.0
+            },
+            "tolerance": {
+                "type": "relative_percent",
+                "value": 0.05
+            },
+            "comparison": "tolerance",
+            "nan_inf_skip": true
+        },
         "storeu_compress": {
             "support_obj": true
         },

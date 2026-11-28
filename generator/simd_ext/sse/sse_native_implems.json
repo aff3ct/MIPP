@@ -555,6 +555,23 @@
             "if": "defined(__SSE2__) && (defined(__x86_64__) || defined(_M_X64))"
         }
     ],
+    "isnan": [
+        {
+            "instr_name": "cmpunord",
+            "datatypes": [
+                "float32"
+            ],
+            "template": "isnan_float"
+        },
+        {
+            "instr_name": "cmpunord",
+            "datatypes": [
+                "float64"
+            ],
+            "template": "isnan_float",
+            "if": "defined(__SSE2__)"
+        }
+    ],
     "load": [
         {
             "instr_name": "load",
@@ -782,6 +799,15 @@
             "datatypes": "all_int_uint",
             "template": "logi_m_2args_si128",
             "if": "defined(__SSE2__)"
+        }
+    ],
+    "rcp": [
+        {
+            "instr_name": "rcp",
+            "datatypes": [
+                "float32"
+            ],
+            "template": "arith_1arg"
         }
     ],
     "reverse": [

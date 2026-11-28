@@ -950,6 +950,24 @@
             "template_ref": "tpl_generic_emu.getfirst"
         }
     ],
+    "isfinite": [
+        {
+            "datatypes": "all_float",
+            "template_ref": "tpl_generic_emu.isfinite_abs"
+        }
+    ],
+    "isinf": [
+        {
+            "datatypes": "all_float",
+            "template_ref": "tpl_generic_emu.isinf_abs"
+        }
+    ],
+    "isnan": [
+        {
+            "datatypes": "all_float",
+            "template_ref": "tpl_generic_emu.isnan_cmpneq"
+        }
+    ],
     "loadu_expand": [
         {
             "datatypes": "all_datatypes",
@@ -1158,6 +1176,12 @@
                 "float64"
             ],
             "template_ref": "tpl_generic_emu.pow2_f64"
+        }
+    ],
+    "rcp": [
+        {
+            "datatypes": "all_float",
+            "template_ref": "tpl_generic_emu.rcp_div"
         }
     ],
     "rotate": [

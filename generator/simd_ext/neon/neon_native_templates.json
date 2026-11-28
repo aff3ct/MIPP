@@ -148,6 +148,10 @@
             "return res;"
         ]
     },
+    "rcp": {
+        "format": "short",
+        "code": "{{ isa.prefix }}recpeq_{{ isa_dt_par.data_ext }}(vd0.vd);"
+    },
     "rea_2": {
         "format": "short",
         "code": "{{ isa.prefix }}{{ instr_name }}_{{ isa_dt_par.data_ext }}(vd0.vd, vd1.vd);"

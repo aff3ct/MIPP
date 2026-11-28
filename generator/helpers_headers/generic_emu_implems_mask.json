@@ -1395,6 +1395,26 @@
             "template_ref": "tpl_mask_generic_emu.unary_masks_all_datatypes"
         }
     ],
+    "rcp": [
+        {
+            "instr_name": "rcp",
+            "datatypes": "all_float",
+            "variant": "m",
+            "template_ref": "tpl_mask_generic_emu.unary_mask_all_datatypes"
+        },
+        {
+            "instr_name": "rcp",
+            "datatypes": "all_float",
+            "variant": "z",
+            "template_ref": "tpl_mask_generic_emu.unary_maskz_all_datatypes"
+        },
+        {
+            "instr_name": "rcp",
+            "datatypes": "all_float",
+            "variant": "s",
+            "template_ref": "tpl_mask_generic_emu.unary_masks_all_datatypes"
+        }
+    ],
     "reverse": [
         {
             "instr_name": "reverse",

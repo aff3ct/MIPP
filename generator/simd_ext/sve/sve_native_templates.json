@@ -115,6 +115,10 @@
             "return {{ isa.prefix }}lasta_{{ isa_dt_par.data_ext }}(svpfalse_b(), vd0.vd);"
         ]
     },
+    "isnan_float": {
+        "format": "short",
+        "code": "{{ isa.prefix }}cmpuo_{{ isa_dt_par.data_ext }}(svptrue_{{ isa_dt_par.data_ext_logi }}(), vd0.vd, vd0.vd);"
+    },
     "load": {
         "format": "short",
         "code": [
@@ -130,6 +134,10 @@
         "code": [
             "{{ isa.prefix }}{{ instr_name }}_z(svptrue_{{ isa_dt_par.data_ext_logi }}(), vm0.vm);"
         ]
+    },
+    "rcp": {
+        "format": "short",
+        "code": "{{ isa.prefix }}recpe_{{ isa_dt_par.data_ext }}(vd0.vd);"
     },
     "rea_1": {
         "format": "short",

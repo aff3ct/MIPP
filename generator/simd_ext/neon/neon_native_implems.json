@@ -863,6 +863,23 @@
             "template": "pow2_shl"
         }
     ],
+    "rcp": [
+        {
+            "instr_name": "",
+            "datatypes": [
+                "float64"
+            ],
+            "template": "rcp",
+            "if": "defined(__aarch64__)"
+        },
+        {
+            "instr_name": "",
+            "datatypes": [
+                "float32"
+            ],
+            "template": "rcp"
+        }
+    ],
     "reverse": [
         {
             "instr_name": "ext",
