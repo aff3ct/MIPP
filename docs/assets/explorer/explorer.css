@@ -4440,6 +4440,14 @@ html:has(.mipp-modal-backdrop.active) {
   overflow-y: auto;
 }
 
+/* Hex and Bin (scalar_sim.js, lanesOpen): a column holds the whole text of a lane when there is
+   room (characters of the code font, plus the index and the paddings), at most the whole grid */
+.mipp-sim-lanes.mipp-sim-lanes-fit {
+  font-family: var(--md-code-font, monospace);
+  font-size: var(--mipp-fs-base, 0.72rem);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(var(--mipp-sim-lane-ch) * 1ch + 3rem)), 1fr));
+}
+
 .mipp-sim-lane,
 .mipp-sim-out {
   position: relative;

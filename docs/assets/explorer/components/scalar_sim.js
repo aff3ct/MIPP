@@ -270,6 +270,17 @@ function presetButtons(card, a) {
   return presets.map(([p, label]) => `<button type="button" class="mipp-sim-preset" data-sim-card="${escapeHtml(card)}" data-sim-key="${escapeHtml(argKey(a))}" data-sim-preset="${p}">${label}</button>`).join("");
 }
 
+/**
+ * Opening tag of a grid of lanes of type `dt` (`mask`: checkboxes). In Hex and Bin, a column is as
+ * wide as the whole text of a lane, 0x / 0b and the digits (--mipp-sim-lane-ch characters), when
+ * the card has the room: capped to the width of the grid, the input then scrolls.
+ */
+function lanesOpen(dt, mask = false) {
+  if (mask || simFmt === "dec" || !BITS[dt]) return `<div class="mipp-sim-lanes">`;
+  const chars = 2 + (simFmt === "hex" ? BITS[dt] / 4 : BITS[dt]);
+  return `<div class="mipp-sim-lanes mipp-sim-lanes-fit" style="--mipp-sim-lane-ch: ${chars}">`;
+}
+
 function describe(info, n) {
   if (info.kind === "s") return info.dt;
   return `${info.kind === "vm" ? "mask of " : ""}${info.dt} × ${n}`;
@@ -283,7 +294,7 @@ function renderArg(card, ctx, st, a) {
     const r = imm ? immRange(ctx.entry.imm.range, ctx.dt, lanesOf({ kind: "vd", dt: ctx.dt, lmul: ctx.lmul }, simSize)) : null;
     return `<div class="mipp-sim-arg">
         <div class="mipp-sim-arg-head"><code>${escapeHtml(a.name)}</code><span class="mipp-sim-arg-type">${escapeHtml(a.info.dt)}${r ? `, immediate in [${r[0]}, ${r[1]}]` : ""}</span></div>
-        <div class="mipp-sim-lanes">${laneInput(card, key, 0, scalarValue(ctx, st, a)[0], a.info.dt).replace(/<span class="mipp-sim-lane-idx">0<\/span>/, "")}</div>
+        ${lanesOpen(a.info.dt)}${laneInput(card, key, 0, scalarValue(ctx, st, a)[0], a.info.dt).replace(/<span class="mipp-sim-lane-idx">0<\/span>/, "")}</div>
       </div>`;
   }
   const values = laneValues(ctx, st, a, n);
@@ -292,7 +303,7 @@ function renderArg(card, ctx, st, a) {
   return `<div class="mipp-sim-arg">
       <div class="mipp-sim-arg-head"><code>${escapeHtml(a.name)}</code><span class="mipp-sim-arg-type">${escapeHtml(describe(a.info, n))}${rule ? `, domain <code>${escapeHtml(rule)}</code>` : ""}</span>
         <span class="mipp-sim-presets">${presetButtons(card, a)}</span></div>
-      <div class="mipp-sim-lanes">${lanes}</div>
+      ${lanesOpen(a.info.dt, a.info.kind === "vm")}${lanes}</div>
     </div>`;
 }
 
@@ -311,7 +322,7 @@ function renderResult(ctx, st) {
   }).join("");
   return `<div class="mipp-sim-arg mipp-sim-result">
       <div class="mipp-sim-arg-head"><strong>Result</strong><span class="mipp-sim-arg-type">${escapeHtml(describe(info, r.lanes.length))}</span></div>
-      <div class="mipp-sim-lanes">${cells}</div>
+      ${lanesOpen(info.dt, info.kind === "vm" && simFmt === "dec")}${cells}</div>
     </div>`;
 }
 
