@@ -494,7 +494,8 @@ def _emit_one(isa, file, funcs, templates, f, dt, mask_kind, record_call, lmul_i
     print("}", file=file)
     if guard:
         print("#else", file=file)
-        lane_crossing_else = funcs[f].get("lane_crossing", False) and not changing
+        # the body through the scalar d2 function (chain None) does not depend on the guard; a d2 template does
+        lane_crossing_else = funcs[f].get("lane_crossing", False) and not changing and chain is None
         memcpy_else = not lane_crossing_else and not chain and not changing
         attrs = fallback_attributes(isa) if (copies_to_scalar if lane_crossing_else else memcpy_else) else ""
         print(f"static {attrs}{proto} {{", file=file)
