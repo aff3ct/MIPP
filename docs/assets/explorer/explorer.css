@@ -251,7 +251,8 @@ body.mipp-has-explorer .md-typeset>h1:first-child {
   margin-bottom: 0.22rem;
   gap: 0.3rem;
 }
-#mipp-explorer-app.mipp-font-sm .mipp-scalar-dt-select {
+#mipp-explorer-app.mipp-font-sm .mipp-scalar-dt-select,
+#mipp-explorer-app.mipp-font-sm .mipp-sim-size-select {
   padding: 0.12rem 1.45rem 0.12rem 0.35rem;
 }
 #mipp-explorer-app.mipp-font-sm .mipp-specs-table th {
@@ -2797,7 +2798,8 @@ html:not(.js) .mipp-explorer-loading {
   gap: 0.5rem;
 }
 
-.mipp-scalar-dt-select {
+.mipp-scalar-dt-select,
+.mipp-sim-size-select {
   font-size: var(--mipp-fs-base, 0.72rem);
   font-family: var(--md-code-font, monospace);
   padding: 0.25rem 0.6rem;
@@ -2809,7 +2811,8 @@ html:not(.js) .mipp-explorer-loading {
   cursor: pointer;
 }
 
-[data-md-color-scheme="slate"] .mipp-scalar-dt-select {
+[data-md-color-scheme="slate"] .mipp-scalar-dt-select,
+[data-md-color-scheme="slate"] .mipp-sim-size-select {
   background-color: #1e293b;
   border-color: rgba(255, 255, 255, 0.15);
   color: #f1f5f9;
@@ -2818,6 +2821,7 @@ html:not(.js) .mipp-explorer-loading {
 /* Dropdowns (datatype, value of the immediate argument): their own chevron instead of the
    one of the browser, which sticks to the right edge of a rounded box */
 .mipp-scalar-dt-select,
+.mipp-sim-size-select,
 .mipp-modal-imm-select {
   appearance: none;
   -webkit-appearance: none;
@@ -4352,15 +4356,10 @@ html:has(.mipp-modal-backdrop.active) {
   color: var(--md-default-fg-color--lighter, #94a3b8);
 }
 
+/* same box and chevron as the datatype select (.mipp-scalar-dt-select rules) */
 .mipp-sim-size select {
-  font-family: var(--md-code-font, monospace);
-  font-size: var(--mipp-fs-base, 0.72rem);
   text-transform: none;
-  padding: 0.2rem 0.4rem;
-  border-radius: 6px;
-  border: 1px solid var(--mipp-card-border, #e2e8f0);
-  background: var(--md-default-bg-color, #ffffff);
-  color: var(--md-default-fg-color, #0f172a);
+  font-weight: 400;
 }
 
 .mipp-sim-fmt {
@@ -4565,10 +4564,6 @@ html:has(.mipp-modal-backdrop.active) {
 
 [data-md-color-scheme="slate"] .mipp-sim {
   background: #0f172a;
-}
-
-[data-md-color-scheme="slate"] .mipp-sim-size select {
-  background: #0b0f19;
 }
 
 @media (max-width: 600px) {
