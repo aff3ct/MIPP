@@ -31,6 +31,14 @@
         "format": "short",
         "code": "{{ isa.prefix }}{{ instr_name }}_{{ isa_dt_par.data_ext }}(vd2.vd, vd0.vd, vd1.vd);"
     },
+    "bits_1arg": {
+        "format": "short",
+        "code": "{{ isa.prefix }}{{ instr_name }}_{{ isa_dt_par.data_ext }}(vd0.vd);"
+    },
+    "byteswap_rev": {
+        "format": "short",
+        "code": "{{ isa.prefix }}reinterpretq_{{ isa_dt_par.data_ext }}_u8({{ isa.prefix }}rev{{ dt_par.n_bits }}q_u8({{ isa.prefix }}reinterpretq_u8_{{ isa_dt_par.data_ext }}(vd0.vd)));"
+    },
     "cast": {
         "format": "short",
         "code": "{% if isa_dt_par.data_ext != isa_dt_ret.data_ext -%}{{ isa.prefix }}{{ instr_name }}_{{isa_dt_ret.data_ext}}_{{isa_dt_par.data_ext}}(vd0.vd);{% else -%} vd0.vd;{% endif %}"

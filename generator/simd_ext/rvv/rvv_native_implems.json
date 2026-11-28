@@ -269,6 +269,14 @@
             "variant": "z"
         }
     ],
+    "byteswap": [
+        {
+            "instr_name": "rev8",
+            "datatypes": "all_int_uint",
+            "template": "zvbb_1arg",
+            "if": "defined(__riscv_zvbb)"
+        }
+    ],
     "cast": [
         {
             "instr_name": "vreinterpret",
@@ -335,6 +343,14 @@
             "datatypes": "all_int_uint",
             "template": "round_int_msks",
             "variant": "s"
+        }
+    ],
+    "clz": [
+        {
+            "instr_name": "clz",
+            "datatypes": "all_int_uint",
+            "template": "zvbb_1arg",
+            "if": "defined(__riscv_zvbb)"
         }
     ],
     "cmpeq": [
@@ -606,6 +622,14 @@
             "instr_name": "cpop",
             "datatypes": "all_datatypes",
             "template": "rea_count"
+        }
+    ],
+    "ctz": [
+        {
+            "instr_name": "ctz",
+            "datatypes": "all_int_uint",
+            "template": "zvbb_1arg",
+            "if": "defined(__riscv_zvbb)"
         }
     ],
     "cvt": [
@@ -1653,6 +1677,14 @@
             "variant": "z"
         }
     ],
+    "popcount": [
+        {
+            "instr_name": "cpop",
+            "datatypes": "all_int_uint",
+            "template": "zvbb_1arg",
+            "if": "defined(__riscv_zvbb) && defined(__clang__)"
+        }
+    ],
     "rcp": [
         {
             "instr_name": "frec7",
@@ -1676,6 +1708,38 @@
             "datatypes": "all_float",
             "template": "arith_1arg_mskz",
             "variant": "z"
+        }
+    ],
+    "rotl": [
+        {
+            "instr_name": "rol",
+            "datatypes": "all_int_uint",
+            "template": "zvbb_2args",
+            "if": "defined(__riscv_zvbb)"
+        }
+    ],
+    "rotl_vs": [
+        {
+            "instr_name": "rol",
+            "datatypes": "all_int_uint",
+            "template": "zvbb_2args_vx",
+            "if": "defined(__riscv_zvbb)"
+        }
+    ],
+    "rotr": [
+        {
+            "instr_name": "ror",
+            "datatypes": "all_int_uint",
+            "template": "zvbb_2args",
+            "if": "defined(__riscv_zvbb)"
+        }
+    ],
+    "rotr_vs": [
+        {
+            "instr_name": "ror",
+            "datatypes": "all_int_uint",
+            "template": "zvbb_2args_vx",
+            "if": "defined(__riscv_zvbb)"
         }
     ],
     "round": [

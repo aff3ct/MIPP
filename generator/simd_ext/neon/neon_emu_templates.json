@@ -115,6 +115,18 @@
             "return vget_lane_u32(t, 0) == 0;"
         ]
     },
+    "popcount_cnt_paddl": {
+        "format": "long",
+        "code": [
+            "{% set de = isa_dt_par.data_ext %}// the counts of the bytes, then pairwise sums up to the width of the elements",
+            "uint8x16_t c8 = {{ isa.prefix }}cntq_u8({{ isa.prefix }}reinterpretq_u8_{{ de }}(vd0.vd));",
+            "{% set prev = namespace(t='u8', v='c8') %}{% for w in [16, 32, 64] %}{% if w <= dt_par.n_bits %}uint{{ w }}x{{ 128 // w }}_t c{{ w }} = {{ isa.prefix }}paddlq_{{ prev.t }}({{ prev.v }});",
+            "{% set prev.t = 'u' ~ w %}{% set prev.v = 'c' ~ w %}{% endif %}{% endfor %}",
+            "%vd<tp>% res;",
+            "res.vd = {% if de == prev.t %}{{ prev.v }}{% else %}{{ isa.prefix }}reinterpretq_{{ de }}_{{ prev.t }}({{ prev.v }}){% endif %};",
+            "return res;"
+        ]
+    },
     "rea_b128_bcast": {
         "format": "long",
         "code": [

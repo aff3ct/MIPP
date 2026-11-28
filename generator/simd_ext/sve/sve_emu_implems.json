@@ -106,6 +106,13 @@
             "template": "mask_copysign_z"
         }
     ],
+    "ctz": [
+        {
+            "instr_name": "clz",
+            "datatypes": "all_int_uint",
+            "template": "ctz_rbit_clz"
+        }
+    ],
     "div": [
         {
             "instr_name": "div",

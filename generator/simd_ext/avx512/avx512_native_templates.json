@@ -83,6 +83,14 @@
         "format": "short",
         "code": "{{ isa.prefix }}_avg_epu{{ dt_par.n_bits }}(vd0.vd, vd1.vd);"
     },
+    "bits_1arg": {
+        "format": "short",
+        "code": "{{ isa.prefix }}_{{ instr_name }}_epi{{ dt_par.n_bits }}(vd0.vd);"
+    },
+    "bits_2args": {
+        "format": "short",
+        "code": "{{ isa.prefix }}_{{ instr_name }}_epi{{ dt_par.n_bits }}(vd0.vd, vd1.vd);"
+    },
     "bitwise_1arg": {
         "format": "short",
         "code": [

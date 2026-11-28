@@ -24,6 +24,16 @@
             "return res;"
         ]
     },
+    "ctz_rbit_clz": {
+        "format": "long",
+        "code": [
+            "// the leading zeros of the reversed bits",
+            "const svbool_t pg = svptrue_{{ isa_dt_par.data_ext_logi }}();",
+            "%vd<tp>% res;",
+            "res.vd = {% if dt_par.category == 'int' %}{{ isa.prefix }}reinterpret_{{ isa_dt_par.data_ext }}_u{{ dt_par.n_bits }}({% endif %}{{ isa.prefix }}clz_{{ isa_dt_par.data_ext }}_x(pg, {{ isa.prefix }}rbit_{{ isa_dt_par.data_ext }}_x(pg, vd0.vd)){% if dt_par.category == 'int' %}){% endif %};",
+            "return res;"
+        ]
+    },
     "findfirst": {
         "format": "long",
         "code": [

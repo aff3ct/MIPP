@@ -678,5 +678,17 @@
         "code": [
             "{{ isa.prefix }}_vse{{ isa_dt_par.width}}_v_{{ isa_dt_par.data_ext }}_m(vm0.vm, ({{ isa_dt_par.to_ptr }}*) p0, vd0.vd , %N<tp>%);"
         ]
+    },
+    "zvbb_1arg": {
+        "format": "short",
+        "code": "{% if dt_par.category == 'int' %}{{ isa.prefix }}_vreinterpret_v_{{ isa_dt_par.uint_data_ext }}_{{ isa_dt_par.data_ext }}({% endif %}{{ isa.prefix }}_v{{ instr_name }}_v_{{ isa_dt_par.uint_data_ext }}({% if dt_par.category == 'int' %}{{ isa.prefix }}_vreinterpret_v_{{ isa_dt_par.data_ext }}_{{ isa_dt_par.uint_data_ext }}(vd0.vd){% else %}vd0.vd{% endif %}, %N<tp>%){% if dt_par.category == 'int' %}){% endif %};"
+    },
+    "zvbb_2args": {
+        "format": "short",
+        "code": "{% if dt_par.category == 'int' %}{{ isa.prefix }}_vreinterpret_v_{{ isa_dt_par.uint_data_ext }}_{{ isa_dt_par.data_ext }}({% endif %}{{ isa.prefix }}_v{{ instr_name }}_vv_{{ isa_dt_par.uint_data_ext }}({% if dt_par.category == 'int' %}{{ isa.prefix }}_vreinterpret_v_{{ isa_dt_par.data_ext }}_{{ isa_dt_par.uint_data_ext }}(vd0.vd){% else %}vd0.vd{% endif %}, {% if dt_par.category == 'int' %}{{ isa.prefix }}_vreinterpret_v_{{ isa_dt_par.data_ext }}_{{ isa_dt_par.uint_data_ext }}(vd1.vd){% else %}vd1.vd{% endif %}, %N<tp>%){% if dt_par.category == 'int' %}){% endif %};"
+    },
+    "zvbb_2args_vx": {
+        "format": "short",
+        "code": "{% if dt_par.category == 'int' %}{{ isa.prefix }}_vreinterpret_v_{{ isa_dt_par.uint_data_ext }}_{{ isa_dt_par.data_ext }}({% endif %}{{ isa.prefix }}_v{{ instr_name }}_vx_{{ isa_dt_par.uint_data_ext }}({% if dt_par.category == 'int' %}{{ isa.prefix }}_vreinterpret_v_{{ isa_dt_par.data_ext }}_{{ isa_dt_par.uint_data_ext }}(vd0.vd){% else %}vd0.vd{% endif %}, (size_t)(uint32_t)s0, %N<tp>%){% if dt_par.category == 'int' %}){% endif %};"
     }
 }

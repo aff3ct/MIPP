@@ -79,6 +79,10 @@
     "description": "Copies the lane `s0` of each block of 128 bits to the lanes of the block ($0 \\le s0 < B$, with $B$ the number of lanes of a block).",
     "latex": "\\text{res}_{b+l} = vd0_{b + s0}"
   },
+  "byteswap": {
+    "description": "Reverses the order of the bytes of each integer element (endianness conversion, as `std::byteswap` of C++23). The 8-bit elements are unchanged.",
+    "latex": "\\text{res}_i = \\operatorname{byteswap}(vd0_i)"
+  },
   "cabs": {
     "description": "Modulus of the complex numbers (interleaved layout), in both lanes of each pair, without intermediate overflow: computed as $m \\sqrt{(a_r/m)^2 + (a_i/m)^2}$ with $m$ the largest absolute value of the two parts.",
     "latex": "|a| = \\sqrt{a_r^2 + a_i^2}"
@@ -106,6 +110,10 @@
   "clamp": {
     "description": "Clamps each element between the elements of the same lane of the second (lower bound) and third (upper bound) registers: `min(max(vd0, vd1), vd2)`. With a lower bound greater than the upper bound, the result is the upper bound. The form `vss` takes scalar bounds: `clamp(vd0, s0, s1)`.",
     "latex": "\\text{res}_i = \\min(\\max(vd0_i, vd1_i), vd2_i)"
+  },
+  "clz": {
+    "description": "Counts the leading zero bits of each integer element, from the most significant bit: $n$ for `0`, `0` for the negative values. The count is returned in an element of the same type.",
+    "latex": "\\text{res}_i = \\operatorname{clz}(vd0_i)"
   },
   "cmpeq": {
     "description": "Compares two vector registers element-wise for equality ($a = b$). False when one of the two elements is NaN.",
@@ -155,6 +163,10 @@
     "description": "The active lanes of `vd0` (mask `vm0`), in order, packed at the beginning of the register; the other lanes are zero.",
     "latex": "\\text{res} = (vd0_i)_{vm0_i \\neq 0},\\ 0, \\ldots"
   },
+  "ctz": {
+    "description": "Counts the trailing zero bits of each integer element, from the least significant bit: $n$ for `0`. The count is returned in an element of the same type.",
+    "latex": "\\text{res}_i = \\operatorname{ctz}(vd0_i)"
+  },
   "findfirst": {
     "description": "Returns the index of the first active lane of a mask register, or $-1$ when no lane is active.",
     "latex": "\\text{res} = \\min \\{ i \\mid m_i \\} \\text{ or } -1"
@@ -191,9 +203,29 @@
     "description": "Multiplies two integer registers element-wise and returns the upper half of each product, of $2n$ bits: $(a \\cdot b) \\gg n$, with $n$ the number of bits of the type (the lower half is `mul`). The product is signed for the signed types, unsigned for the unsigned ones. It is the multiplication of the fixed-point formats and of the division by a constant.",
     "latex": "\\text{res}_i = \\left\\lfloor \\frac{vd0_i \\cdot vd1_i}{2^n} \\right\\rfloor"
   },
+  "popcount": {
+    "description": "Counts the bits set to 1 in each integer element (population count). The count is returned in an element of the same type.",
+    "latex": "\\text{res}_i = \\operatorname{popcount}(vd0_i)"
+  },
   "rcp": {
     "description": "Computes an estimate of the reciprocal of each floating-point element ($1 / a$). Its precision is the one of the instruction of the target: from two or three significant digits (the estimates of SSE, AVX, NEON, SVE and RVV) to the exact value (a division). Divide by `div` when the last digits matter.",
     "latex": "\\text{res}_i = \\frac{1}{vd0_i}"
+  },
+  "rotl": {
+    "description": "Rotates the bits of each integer element left by the number of bits of the same lane of the second register: the bits that leave on the left enter on the right. The count is taken modulo the number of bits $n$ of the type. Not to be confused with `rotate`, which rotates the lanes of a register.",
+    "latex": "\\text{res}_i = \\operatorname{rotl}(vd0_i, vd1_i \\bmod n)"
+  },
+  "rotl_vs": {
+    "description": "Rotates the bits of every element left by the same number of bits `s0`, taken modulo the number of bits $n$ of the type (scalar form `vs` of `rotl`; `mipp::rotl(vd0, s0)` in C++).",
+    "latex": "\\text{res}_i = \\operatorname{rotl}(vd0_i, s0 \\bmod n)"
+  },
+  "rotr": {
+    "description": "Rotates the bits of each integer element right by the number of bits of the same lane of the second register: the bits that leave on the right enter on the left. The count is taken modulo the number of bits $n$ of the type. Not to be confused with `rotate`, which rotates the lanes of a register.",
+    "latex": "\\text{res}_i = \\operatorname{rotr}(vd0_i, vd1_i \\bmod n)"
+  },
+  "rotr_vs": {
+    "description": "Rotates the bits of every element right by the same number of bits `s0`, taken modulo the number of bits $n$ of the type (scalar form `vs` of `rotr`; `mipp::rotr(vd0, s0)` in C++).",
+    "latex": "\\text{res}_i = \\operatorname{rotr}(vd0_i, s0 \\bmod n)"
   },
   "storeu_compress": {
     "description": "Stores the active lanes of `vd0` (mask `vm0`), in order, at `p0` (no alignment required) and returns their number. Exactly this number of elements is written.",

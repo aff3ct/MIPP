@@ -8,6 +8,10 @@
             "return res;"
         ]
     },
+    "byteswap_pshufb": {
+        "format": "short",
+        "code": "_mm512_shuffle_epi8(vd0.vd, _mm512_broadcast_i32x4(_mm_setr_epi8({{ {16: '1, 0, 3, 2, 5, 4, 7, 6, 9, 8, 11, 10, 13, 12, 15, 14', 32: '3, 2, 1, 0, 7, 6, 5, 4, 11, 10, 9, 8, 15, 14, 13, 12', 64: '7, 6, 5, 4, 3, 2, 1, 0, 15, 14, 13, 12, 11, 10, 9, 8'}[dt_par.n_bits] }})));"
+    },
     "clamp_mask": {
         "format": "long",
         "code": [

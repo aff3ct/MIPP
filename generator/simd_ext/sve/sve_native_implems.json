@@ -213,6 +213,20 @@
             "template": "rea_dup_lane"
         }
     ],
+    "byteswap": [
+        {
+            "instr_name": "revb",
+            "datatypes": [
+                "int16",
+                "int32",
+                "int64",
+                "uint16",
+                "uint32",
+                "uint64"
+            ],
+            "template": "bits_1arg_x"
+        }
+    ],
     "cast": [
         {
             "instr_name": "reinterpret",
@@ -252,6 +266,13 @@
             "instr_name": "rintp",
             "datatypes": "all_float",
             "template": "std_1_reg_z"
+        }
+    ],
+    "clz": [
+        {
+            "instr_name": "clz",
+            "datatypes": "all_int_uint",
+            "template": "bits_count_x"
         }
     ],
     "cmpeq": [
@@ -1240,6 +1261,13 @@
             "skip_audit_level": true,
             "skip_audit_level_reason": "svcreate2 only gathers the two registers in a tuple (no instruction): a single tbl.",
             "if": "defined(__ARM_FEATURE_SVE2)"
+        }
+    ],
+    "popcount": [
+        {
+            "instr_name": "cnt",
+            "datatypes": "all_int_uint",
+            "template": "bits_count_x"
         }
     ],
     "rcp": [

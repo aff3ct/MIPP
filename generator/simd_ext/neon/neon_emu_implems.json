@@ -337,6 +337,20 @@
             "skip_audit_level_reason": "the register is one block of 128 bits: call of the function on the whole register, at its level"
         }
     ],
+    "popcount": [
+        {
+            "instr_name": "cntq",
+            "datatypes": [
+                "int16",
+                "int32",
+                "int64",
+                "uint16",
+                "uint32",
+                "uint64"
+            ],
+            "template": "popcount_cnt_paddl"
+        }
+    ],
     "reverse": [
         {
             "instr_name": "rev",

@@ -165,6 +165,20 @@
             "template": "arith_2args"
         }
     ],
+    "byteswap": [
+        {
+            "instr_name": "rev",
+            "datatypes": [
+                "int16",
+                "int32",
+                "int64",
+                "uint16",
+                "uint32",
+                "uint64"
+            ],
+            "template": "byteswap_rev"
+        }
+    ],
     "cast": [
         {
             "instr_name": "reinterpretq",
@@ -207,6 +221,20 @@
             ],
             "template": "round_ceil",
             "if": "defined(__aarch64__) || (defined(__ARM_ARCH) && __ARM_ARCH >= 8)"
+        }
+    ],
+    "clz": [
+        {
+            "instr_name": "clzq",
+            "datatypes": [
+                "int8",
+                "int16",
+                "int32",
+                "uint8",
+                "uint16",
+                "uint32"
+            ],
+            "template": "bits_1arg"
         }
     ],
     "cmpeq": [
@@ -891,6 +919,16 @@
             "instr_name": "orrq",
             "datatypes": "all_datatypes",
             "template": "logi_m_2args"
+        }
+    ],
+    "popcount": [
+        {
+            "instr_name": "cntq",
+            "datatypes": [
+                "int8",
+                "uint8"
+            ],
+            "template": "bits_1arg"
         }
     ],
     "pow2": [

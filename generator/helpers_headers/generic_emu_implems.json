@@ -242,6 +242,12 @@
             "template_ref": "tpl_generic_emu.bcast_b128_perm"
         }
     ],
+    "byteswap": [
+        {
+            "datatypes": "all_int_uint",
+            "template_ref": "tpl_generic_emu.byteswap_shifts"
+        }
+    ],
     "cabs": [
         {
             "datatypes": "all_float",
@@ -381,6 +387,12 @@
         {
             "datatypes": "all_datatypes",
             "template_ref": "tpl_generic_emu.clamp"
+        }
+    ],
+    "clz": [
+        {
+            "datatypes": "all_int_uint",
+            "template_ref": "tpl_generic_emu.clz_smear"
         }
     ],
     "cmpeq": [
@@ -711,6 +723,12 @@
                 "float32"
             ],
             "template_ref": "tpl_generic_emu.cosh_f32"
+        }
+    ],
+    "ctz": [
+        {
+            "datatypes": "all_int_uint",
+            "template_ref": "tpl_generic_emu.ctz_popcount"
         }
     ],
     "cvt": [
@@ -1196,6 +1214,12 @@
             "template_ref": "tpl_generic_emu.permute2_gather"
         }
     ],
+    "popcount": [
+        {
+            "datatypes": "all_int_uint",
+            "template_ref": "tpl_generic_emu.popcount_swar"
+        }
+    ],
     "pow": [
         {
             "datatypes": [
@@ -1240,6 +1264,30 @@
         {
             "datatypes": "all_datatypes",
             "template_ref": "tpl_generic_emu.rotate_b128"
+        }
+    ],
+    "rotl": [
+        {
+            "datatypes": "all_int_uint",
+            "template_ref": "tpl_generic_emu.rotl_shifts"
+        }
+    ],
+    "rotl_vs": [
+        {
+            "datatypes": "all_int_uint",
+            "template_ref": "tpl_generic_emu.rotl_vs_shifts"
+        }
+    ],
+    "rotr": [
+        {
+            "datatypes": "all_int_uint",
+            "template_ref": "tpl_generic_emu.rotr_shifts"
+        }
+    ],
+    "rotr_vs": [
+        {
+            "datatypes": "all_int_uint",
+            "template_ref": "tpl_generic_emu.rotr_vs_shifts"
         }
     ],
     "round": [

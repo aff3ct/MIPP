@@ -25,6 +25,14 @@
         "format": "short",
         "code": "{{ isa.prefix }}{{ instr_name }}_{{ isa_dt_par.data_ext }}_z(vm0.vm, vd0.vd, vd1.vd);"
     },
+    "bits_1arg_x": {
+        "format": "short",
+        "code": "{{ isa.prefix }}{{ instr_name }}_{{ isa_dt_par.data_ext }}_x(svptrue_{{ isa_dt_par.data_ext_logi }}(), vd0.vd);"
+    },
+    "bits_count_x": {
+        "format": "short",
+        "code": "{% if dt_par.category == 'int' %}{{ isa.prefix }}reinterpret_{{ isa_dt_par.data_ext }}_u{{ dt_par.n_bits }}({% endif %}{{ isa.prefix }}{{ instr_name }}_{{ isa_dt_par.data_ext }}_x(svptrue_{{ isa_dt_par.data_ext_logi }}(), vd0.vd){% if dt_par.category == 'int' %}){% endif %};"
+    },
     "cast": {
         "format": "short",
         "code": [

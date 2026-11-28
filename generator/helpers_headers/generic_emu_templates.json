@@ -629,6 +629,31 @@
             "return %set1<tp>%(%get<tp>%(vd0, (uint32_t)s0));"
         ]
     },
+    "byteswap_shifts": {
+        "format": "long",
+        "code": [
+            "{% set n = dt_par.n_bits %}",
+            "{% if n == 8 %}",
+            "return vd0;",
+            "{% else %}",
+            "// swaps the halves, then the halves of the halves... down to the bytes",
+            "%vd<c:uint|b:tp>% x = %cast<tp,c:uint|b:tp>%(vd0);",
+            "{% if n > 32 %}",
+            "{% set blk = '0x' + ('0' * 8 + 'F' * 8) * (n // 64) + 'ull' %}",
+            "x = %orb<c:uint|b:tp>%(%lshift_vs<c:uint|b:tp>%(%andb<c:uint|b:tp>%(x, %set1<c:uint|b:tp>%((%s<c:uint|b:tp>%){{ blk }})), 32), %andb<c:uint|b:tp>%(%rshift_vs<c:uint|b:tp>%(x, 32), %set1<c:uint|b:tp>%((%s<c:uint|b:tp>%){{ blk }})));",
+            "{% endif %}",
+            "{% if n > 16 %}",
+            "{% set blk = '0x' + ('0' * 4 + 'F' * 4) * (n // 32) + 'ull' %}",
+            "x = %orb<c:uint|b:tp>%(%lshift_vs<c:uint|b:tp>%(%andb<c:uint|b:tp>%(x, %set1<c:uint|b:tp>%((%s<c:uint|b:tp>%){{ blk }})), 16), %andb<c:uint|b:tp>%(%rshift_vs<c:uint|b:tp>%(x, 16), %set1<c:uint|b:tp>%((%s<c:uint|b:tp>%){{ blk }})));",
+            "{% endif %}",
+            "{% if n > 8 %}",
+            "{% set blk = '0x' + ('0' * 2 + 'F' * 2) * (n // 16) + 'ull' %}",
+            "x = %orb<c:uint|b:tp>%(%lshift_vs<c:uint|b:tp>%(%andb<c:uint|b:tp>%(x, %set1<c:uint|b:tp>%((%s<c:uint|b:tp>%){{ blk }})), 8), %andb<c:uint|b:tp>%(%rshift_vs<c:uint|b:tp>%(x, 8), %set1<c:uint|b:tp>%((%s<c:uint|b:tp>%){{ blk }})));",
+            "{% endif %}",
+            "return %cast<c:uint|b:tp,tp>%(x);",
+            "{% endif %}"
+        ]
+    },
     "cast_float_other": {
         "format": "long",
         "code": [
@@ -664,6 +689,33 @@
         "format": "long",
         "code": [
             "return %min<tp>%(%max<tp>%(vd0, vd1), vd2);"
+        ]
+    },
+    "clz_smear": {
+        "format": "long",
+        "code": [
+            "{% set n = dt_par.n_bits %}",
+            "// the bits below the leading one set, then n minus their count",
+            "%vd<c:uint|b:tp>% x = %cast<tp,c:uint|b:tp>%(vd0);",
+            "{% if n > 1 %}",
+            "x = %orb<c:uint|b:tp>%(x, %rshift_vs<c:uint|b:tp>%(x, 1));",
+            "{% endif %}",
+            "{% if n > 2 %}",
+            "x = %orb<c:uint|b:tp>%(x, %rshift_vs<c:uint|b:tp>%(x, 2));",
+            "{% endif %}",
+            "{% if n > 4 %}",
+            "x = %orb<c:uint|b:tp>%(x, %rshift_vs<c:uint|b:tp>%(x, 4));",
+            "{% endif %}",
+            "{% if n > 8 %}",
+            "x = %orb<c:uint|b:tp>%(x, %rshift_vs<c:uint|b:tp>%(x, 8));",
+            "{% endif %}",
+            "{% if n > 16 %}",
+            "x = %orb<c:uint|b:tp>%(x, %rshift_vs<c:uint|b:tp>%(x, 16));",
+            "{% endif %}",
+            "{% if n > 32 %}",
+            "x = %orb<c:uint|b:tp>%(x, %rshift_vs<c:uint|b:tp>%(x, 32));",
+            "{% endif %}",
+            "return %cast<c:uint|b:tp,tp>%(%sub<c:uint|b:tp>%(%set1<c:uint|b:tp>%({{ n }}), %popcount<c:uint|b:tp>%(x)));"
         ]
     },
     "cmpeq_u": {
@@ -825,6 +877,14 @@
             "return %xorb<tp>%(vd0, sgn);"
         ]
     },
+    "ctz_popcount": {
+        "format": "long",
+        "code": [
+            "// the zeros below the trailing one: ~x & (x - 1), all ones for x = 0",
+            "%vd<c:uint|b:tp>% x = %cast<tp,c:uint|b:tp>%(vd0);",
+            "return %cast<c:uint|b:tp,tp>%(%popcount<c:uint|b:tp>%(%andnb<c:uint|b:tp>%(x, %sub<c:uint|b:tp>%(x, %set1<c:uint|b:tp>%(1)))));"
+        ]
+    },
     "findfirst_hmin": {
         "format": "long",
         "code": [
@@ -917,10 +977,74 @@
             "{% endif %}return %cast<c:uint|b:tp,tp>%(hi);"
         ]
     },
+    "popcount_swar": {
+        "format": "long",
+        "code": [
+            "{% set n = dt_par.n_bits %}{% set k1 = '0x' + '55' * (n // 8) + 'ull' %}{% set k2 = '0x' + '33' * (n // 8) + 'ull' %}{% set k4 = '0x' + '0F' * (n // 8) + 'ull' %}",
+            "// counts of 2, 4 then 8 bits (SWAR), then the sum of the bytes",
+            "%vd<c:uint|b:tp>% x = %cast<tp,c:uint|b:tp>%(vd0);",
+            "x = %sub<c:uint|b:tp>%(x, %andb<c:uint|b:tp>%(%rshift_vs<c:uint|b:tp>%(x, 1), %set1<c:uint|b:tp>%((%s<c:uint|b:tp>%){{ k1 }})));",
+            "x = %add<c:uint|b:tp>%(%andb<c:uint|b:tp>%(x, %set1<c:uint|b:tp>%((%s<c:uint|b:tp>%){{ k2 }})), %andb<c:uint|b:tp>%(%rshift_vs<c:uint|b:tp>%(x, 2), %set1<c:uint|b:tp>%((%s<c:uint|b:tp>%){{ k2 }})));",
+            "x = %andb<c:uint|b:tp>%(%add<c:uint|b:tp>%(x, %rshift_vs<c:uint|b:tp>%(x, 4)), %set1<c:uint|b:tp>%((%s<c:uint|b:tp>%){{ k4 }}));",
+            "{% if n > 8 %}",
+            "x = %add<c:uint|b:tp>%(x, %rshift_vs<c:uint|b:tp>%(x, 8));",
+            "{% endif %}",
+            "{% if n > 16 %}",
+            "x = %add<c:uint|b:tp>%(x, %rshift_vs<c:uint|b:tp>%(x, 16));",
+            "{% endif %}",
+            "{% if n > 32 %}",
+            "x = %add<c:uint|b:tp>%(x, %rshift_vs<c:uint|b:tp>%(x, 32));",
+            "{% endif %}",
+            "{% if n > 8 %}",
+            "x = %andb<c:uint|b:tp>%(x, %set1<c:uint|b:tp>%((%s<c:uint|b:tp>%)0x7F));",
+            "{% endif %}",
+            "return %cast<c:uint|b:tp,tp>%(x);"
+        ]
+    },
     "rcp_div": {
         "format": "long",
         "code": [
             "return %div<tp>%(%set1<tp>%(1.0), vd0);"
+        ]
+    },
+    "rotl_shifts": {
+        "format": "long",
+        "code": [
+            "// counts modulo n: c and (n - c) mod n, no shift by n",
+            "%vd<c:uint|b:tp>% x = %cast<tp,c:uint|b:tp>%(vd0);",
+            "%vd<c:uint|b:tp>% m = %set1<c:uint|b:tp>%({{ dt_par.n_bits - 1 }});",
+            "%vd<c:uint|b:tp>% c = %andb<c:uint|b:tp>%(%cast<tp,c:uint|b:tp>%(vd1), m);",
+            "%vd<c:uint|b:tp>% d = %andb<c:uint|b:tp>%(%sub<c:uint|b:tp>%(%set0<c:uint|b:tp>%(), c), m);",
+            "return %cast<c:uint|b:tp,tp>%(%orb<c:uint|b:tp>%(%lshift<c:uint|b:tp>%(x, c), %rshift<c:uint|b:tp>%(x, d)));"
+        ]
+    },
+    "rotl_vs_shifts": {
+        "format": "long",
+        "code": [
+            "// count modulo n: c and (n - c) mod n, no shift by n",
+            "const %s<c:int|b:32>% c = s0 & {{ dt_par.n_bits - 1 }};",
+            "%vd<c:uint|b:tp>% x = %cast<tp,c:uint|b:tp>%(vd0);",
+            "return %cast<c:uint|b:tp,tp>%(%orb<c:uint|b:tp>%(%lshift_vs<c:uint|b:tp>%(x, c), %rshift_vs<c:uint|b:tp>%(x, ({{ dt_par.n_bits }} - c) & {{ dt_par.n_bits - 1 }})));"
+        ]
+    },
+    "rotr_shifts": {
+        "format": "long",
+        "code": [
+            "// counts modulo n: c and (n - c) mod n, no shift by n",
+            "%vd<c:uint|b:tp>% x = %cast<tp,c:uint|b:tp>%(vd0);",
+            "%vd<c:uint|b:tp>% m = %set1<c:uint|b:tp>%({{ dt_par.n_bits - 1 }});",
+            "%vd<c:uint|b:tp>% c = %andb<c:uint|b:tp>%(%cast<tp,c:uint|b:tp>%(vd1), m);",
+            "%vd<c:uint|b:tp>% d = %andb<c:uint|b:tp>%(%sub<c:uint|b:tp>%(%set0<c:uint|b:tp>%(), c), m);",
+            "return %cast<c:uint|b:tp,tp>%(%orb<c:uint|b:tp>%(%rshift<c:uint|b:tp>%(x, c), %lshift<c:uint|b:tp>%(x, d)));"
+        ]
+    },
+    "rotr_vs_shifts": {
+        "format": "long",
+        "code": [
+            "// count modulo n: c and (n - c) mod n, no shift by n",
+            "const %s<c:int|b:32>% c = s0 & {{ dt_par.n_bits - 1 }};",
+            "%vd<c:uint|b:tp>% x = %cast<tp,c:uint|b:tp>%(vd0);",
+            "return %cast<c:uint|b:tp,tp>%(%orb<c:uint|b:tp>%(%rshift_vs<c:uint|b:tp>%(x, c), %lshift_vs<c:uint|b:tp>%(x, ({{ dt_par.n_bits }} - c) & {{ dt_par.n_bits - 1 }})));"
         ]
     },
     "storeu_compress_buf": {

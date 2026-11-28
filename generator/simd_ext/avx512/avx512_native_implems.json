@@ -638,6 +638,19 @@
             "variant": "s"
         }
     ],
+    "clz": [
+        {
+            "instr_name": "lzcnt",
+            "datatypes": [
+                "int32",
+                "int64",
+                "uint32",
+                "uint64"
+            ],
+            "template": "bits_1arg",
+            "if": "defined(__AVX512CD__)"
+        }
+    ],
     "cmpeq": [
         {
             "instr_name": "cmpeq",
@@ -3443,6 +3456,30 @@
             "variant": "s"
         }
     ],
+    "popcount": [
+        {
+            "instr_name": "popcnt",
+            "datatypes": [
+                "int32",
+                "int64",
+                "uint32",
+                "uint64"
+            ],
+            "template": "bits_1arg",
+            "if": "defined(__AVX512VPOPCNTDQ__)"
+        },
+        {
+            "instr_name": "popcnt",
+            "datatypes": [
+                "int8",
+                "int16",
+                "uint8",
+                "uint16"
+            ],
+            "template": "bits_1arg",
+            "if": "defined(__AVX512BITALG__)"
+        }
+    ],
     "pow2": [
         {
             "instr_name": "pow2",
@@ -3592,6 +3629,30 @@
             ],
             "template": "rea_shuffle_epi32_b128_masks",
             "variant": "s"
+        }
+    ],
+    "rotl": [
+        {
+            "instr_name": "rolv",
+            "datatypes": [
+                "int32",
+                "int64",
+                "uint32",
+                "uint64"
+            ],
+            "template": "bits_2args"
+        }
+    ],
+    "rotr": [
+        {
+            "instr_name": "rorv",
+            "datatypes": [
+                "int32",
+                "int64",
+                "uint32",
+                "uint64"
+            ],
+            "template": "bits_2args"
         }
     ],
     "roundeven": [

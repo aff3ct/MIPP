@@ -131,6 +131,12 @@
         "lane_crossing": true,
         "variants": ["u", "m", "z", "s"]
     },
+    "byteswap": {
+        "proto_ref": "ret_reg_1arg_reg",
+        "datatypes": "all_int_uint",
+        "horizontal": false,
+        "variants": ["u", "m", "z", "s"]
+    },
     "cabs": {
         "proto_ref": "ret_reg_1arg_reg_noldiv",
         "datatypes": "all_float",
@@ -174,6 +180,12 @@
         "horizontal": false,
         "variants": ["u", "m", "z", "s"],
         "forms": ["vss"]
+    },
+    "clz": {
+        "proto_ref": "ret_reg_1arg_reg",
+        "datatypes": "all_int_uint",
+        "horizontal": false,
+        "variants": ["u", "m", "z", "s"]
     },
     "cmpeq": {
         "proto_ref": "ret_msk_2args_reg",
@@ -285,6 +297,12 @@
         "datatypes": "all_datatypes",
         "horizontal": true,
         "variants": ["u"]
+    },
+    "ctz": {
+        "proto_ref": "ret_reg_1arg_reg",
+        "datatypes": "all_int_uint",
+        "horizontal": false,
+        "variants": ["u", "m", "z", "s"]
     },
     "cvt": {
         "proto_ref": "ret_reg_1arg_reg",
@@ -665,6 +683,12 @@
         "lane_crossing": true,
         "variants": ["u", "m", "z", "s"]
     },
+    "popcount": {
+        "proto_ref": "ret_reg_1arg_reg",
+        "datatypes": "all_int_uint",
+        "horizontal": false,
+        "variants": ["u", "m", "z", "s"]
+    },
     "pow": {
         "proto_ref": "ret_reg_2args_reg",
         "datatypes": [
@@ -719,6 +743,34 @@
         "horizontal": false,
         "lane_crossing": true,
         "variants": ["u", "m", "z", "s"]
+    },
+    "rotl": {
+        "proto_ref": "ret_reg_2args_reg",
+        "datatypes": "all_int_uint",
+        "horizontal": false,
+        "variants": ["u", "m", "z", "s"]
+    },
+    "rotl_vs": {
+        "imm": "lt_bits",
+        "proto_ref": "ret_reg_2args_reg_val",
+        "datatypes": "all_int_uint",
+        "horizontal": false,
+        "variants": ["u", "m", "z", "s"],
+        "cpp_name": "rotl"
+    },
+    "rotr": {
+        "proto_ref": "ret_reg_2args_reg",
+        "datatypes": "all_int_uint",
+        "horizontal": false,
+        "variants": ["u", "m", "z", "s"]
+    },
+    "rotr_vs": {
+        "imm": "lt_bits",
+        "proto_ref": "ret_reg_2args_reg_val",
+        "datatypes": "all_int_uint",
+        "horizontal": false,
+        "variants": ["u", "m", "z", "s"],
+        "cpp_name": "rotr"
     },
     "round": {
         "proto_ref": "ret_reg_1arg_reg",

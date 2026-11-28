@@ -39,6 +39,21 @@
             "template": "all_testc"
         }
     ],
+    "byteswap": [
+        {
+            "instr_name": "shuffle",
+            "datatypes": [
+                "int16",
+                "int32",
+                "int64",
+                "uint16",
+                "uint32",
+                "uint64"
+            ],
+            "template": "byteswap_pshufb",
+            "if": "defined(__AVX2__)"
+        }
+    ],
     "cmpeq": [
         {
             "instr_name": "cmpeq",

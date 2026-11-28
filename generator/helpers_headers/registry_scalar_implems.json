@@ -356,6 +356,18 @@
             ]
         }
     ],
+    "byteswap": [
+        {
+            "type": "element-wide",
+            "datatypes": "all_defs",
+            "variants": [],
+            "implem": [
+                "%s<c:uint|b:tp>% x = (%s<c:uint|b:tp>%)vd0.vd[i], y = 0;",
+                "for (unsigned k = 0; k < sizeof(%s<tp>%); k++, x >>= 4, x >>= 4) y = (%s<c:uint|b:tp>%)((y << 4 << 4) | (x & 0xFF)); // two shifts of 4: no warning of a shift of 8 for the 8-bit types",
+                "res.vd[i] = %!pred_cond!% (%s<tp>%)y %!pred_alt!%;"
+            ]
+        }
+    ],
     "cabs": [
         {
             "type": "element-wide",
@@ -473,6 +485,19 @@
             "implem": [
                 "%s<tr>% lo = vd0.vd[i] > vd1.vd[i] ? vd0.vd[i] : vd1.vd[i];",
                 "res.vd[i] = %!pred_cond!% (lo < vd2.vd[i] ? lo : vd2.vd[i]) %!pred_alt!%;"
+            ]
+        }
+    ],
+    "clz": [
+        {
+            "type": "element-wide",
+            "datatypes": "all_defs",
+            "variants": [],
+            "implem": [
+                "%s<c:uint|b:tp>% x = (%s<c:uint|b:tp>%)vd0.vd[i];",
+                "unsigned c = 0;",
+                "for (unsigned b = (8 * sizeof(%s<tp>%)); b > 0 && !((x >> (b - 1)) & 1); b--) c++;",
+                "res.vd[i] = %!pred_cond!% (%s<tp>%)c %!pred_alt!%;"
             ]
         }
     ],
@@ -703,6 +728,19 @@
                 "for (size_t i = 0; i < %N<tp>%; i++)",
                 "\tres += vm0.vm[i] != 0;",
                 "return res;"
+            ]
+        }
+    ],
+    "ctz": [
+        {
+            "type": "element-wide",
+            "datatypes": "all_defs",
+            "variants": [],
+            "implem": [
+                "%s<c:uint|b:tp>% x = (%s<c:uint|b:tp>%)vd0.vd[i];",
+                "unsigned c = 0;",
+                "while (c < (8 * sizeof(%s<tp>%)) && !((x >> c) & 1)) c++;",
+                "res.vd[i] = %!pred_cond!% (%s<tp>%)c %!pred_alt!%;"
             ]
         }
     ],
@@ -1803,6 +1841,19 @@
             ]
         }
     ],
+    "popcount": [
+        {
+            "type": "element-wide",
+            "datatypes": "all_defs",
+            "variants": [],
+            "implem": [
+                "%s<c:uint|b:tp>% x = (%s<c:uint|b:tp>%)vd0.vd[i];",
+                "unsigned c = 0;",
+                "for (; x; x >>= 1) c += (unsigned)(x & 1);",
+                "res.vd[i] = %!pred_cond!% (%s<tp>%)c %!pred_alt!%;"
+            ]
+        }
+    ],
     "pow": [
         {
             "type": "element-wide",
@@ -1927,6 +1978,62 @@
                 "const size_t l = i - b0;",
                 "const size_t j = l + (size_t)s0;",
                 "res.vd[i] = %!pred_cond!% vd0.vd[b0 + (j < nb ? j : j - nb)] %!pred_alt!%;"
+            ]
+        }
+    ],
+    "rotl": [
+        {
+            "type": "element-wide",
+            "datatypes": "all_defs",
+            "variants": [],
+            "implem": [
+                "%s<c:uint|b:tp>% x = (%s<c:uint|b:tp>%)vd0.vd[i];",
+                "const unsigned c = (unsigned)vd1.vd[i] & ((8 * sizeof(%s<tp>%)) - 1);",
+                "// (n - c) mod n: no shift by n (undefined in C) when c = 0",
+                "%s<c:uint|b:tp>% y = (%s<c:uint|b:tp>%)((%s<c:uint|b:tp>%)(x << c) | (%s<c:uint|b:tp>%)(x >> (((8 * sizeof(%s<tp>%)) - c) & ((8 * sizeof(%s<tp>%)) - 1))));",
+                "res.vd[i] = %!pred_cond!% (%s<tp>%)y %!pred_alt!%;"
+            ]
+        }
+    ],
+    "rotl_vs": [
+        {
+            "type": "element-wide",
+            "datatypes": "all_defs",
+            "variants": [],
+            "implem": [
+                "%s<c:uint|b:tp>% x = (%s<c:uint|b:tp>%)vd0.vd[i];",
+                "const unsigned c = (unsigned)s0 & ((8 * sizeof(%s<tp>%)) - 1);",
+                "// (n - c) mod n: no shift by n (undefined in C) when c = 0",
+                "%s<c:uint|b:tp>% y = (%s<c:uint|b:tp>%)((%s<c:uint|b:tp>%)(x << c) | (%s<c:uint|b:tp>%)(x >> (((8 * sizeof(%s<tp>%)) - c) & ((8 * sizeof(%s<tp>%)) - 1))));",
+                "res.vd[i] = %!pred_cond!% (%s<tp>%)y %!pred_alt!%;"
+            ]
+        }
+    ],
+    "rotr": [
+        {
+            "type": "element-wide",
+            "datatypes": "all_defs",
+            "variants": [],
+            "implem": [
+                "%s<c:uint|b:tp>% x = (%s<c:uint|b:tp>%)vd0.vd[i];",
+                "const unsigned c = (unsigned)vd1.vd[i] & ((8 * sizeof(%s<tp>%)) - 1);",
+                "// (n - c) mod n: no shift by n (undefined in C) when c = 0",
+                "%s<c:uint|b:tp>% y = (%s<c:uint|b:tp>%)((%s<c:uint|b:tp>%)(x >> c) | (%s<c:uint|b:tp>%)(x << (((8 * sizeof(%s<tp>%)) - c) & ((8 * sizeof(%s<tp>%)) - 1))));",
+                "res.vd[i] = %!pred_cond!% (%s<tp>%)y %!pred_alt!%;"
+            ]
+        }
+    ],
+    "rotr_vs": [
+        {
+            "type": "element-wide",
+            "datatypes": "all_defs",
+            "variants": [],
+            "implem": [
+                "%s<c:uint|b:tp>% x = (%s<c:uint|b:tp>%)vd0.vd[i];",
+                "const unsigned c = (unsigned)s0 & ((8 * sizeof(%s<tp>%)) - 1);",
+                "// (n - c) mod n: no shift by n (undefined in C) when c = 0",
+                "%s<c:uint|b:tp>% y = (%s<c:uint|b:tp>%)((%s<c:uint|b:tp>%)(x >> c) | (%s<c:uint|b:tp>%)(x << (((8 * sizeof(%s<tp>%)) - c) & ((8 * sizeof(%s<tp>%)) - 1))));",
+                "res.vd[i] = %!pred_cond!% (%s<tp>%)y %!pred_alt!%;"
             ]
         }
     ],

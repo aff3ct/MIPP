@@ -9,6 +9,21 @@
             "skip_audit_level_reason": "the register is one block of 128 bits: call of the function on the whole register, at its level"
         }
     ],
+    "byteswap": [
+        {
+            "instr_name": "shuffle",
+            "datatypes": [
+                "int16",
+                "int32",
+                "int64",
+                "uint16",
+                "uint32",
+                "uint64"
+            ],
+            "template": "byteswap_pshufb",
+            "if": "defined(__SSSE3__)"
+        }
+    ],
     "cmpeq": [
         {
             "instr_name": "cmpeq",
