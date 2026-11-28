@@ -87,13 +87,13 @@ static void conversions()
         q[i] = (int16_t)(i % 3 == 0 ? 300 : i % 3 == 1 ? -300 : 100);
     const int16_t* ptr16 = q;
     // --8<-- [start:conversions]
-    mipp::vd<float>   v  = mipp::loadu<float>(ptr);   // {-2.7, -1.4, -0.1, 1.2, ...}
-    mipp::vd<int32_t> vb = mipp::cast_int32(v);       // {0xC02CCCCD, ...}: IEEE-754 bit patterns
-    mipp::vd<int32_t> vi = mipp::cvt_int32(v);        // {-2, -1, 0, 1, ...}: truncation
-    mipp::vd<double, 2> vw = mipp::wcvt_float64(v);   // {-2.7, -1.4, ...}: every element, in a register of LMUL 2
+    mipp::vd<float>   v  = mipp::loadu<float>(ptr);            // {-2.7, -1.4, -0.1, 1.2, ...}
+    mipp::vd<int32_t> vb = mipp::cast_int32(v);                // {0xC02CCCCD, ...}: IEEE-754 bit patterns
+    mipp::vd<int32_t> vi = mipp::cvt_int32(v);                 // {-2, -1, 0, 1, ...}: truncation
+    mipp::vd<double, 2> vw = mipp::wcvt_float64(v);            // {-2.7, -1.4, ...}: every element, in a register of LMUL 2
     mipp::vd<int16_t, 2> v16 = mipp::loadu<int16_t, 2>(ptr16); // {300, -300, 100, ...} in a register of LMUL 2
-    mipp::vd<int8_t>  vn = mipp::ncvt_int8(v16);      // {44, -44, 100, ...}: truncation, in a register of LMUL 1
-    mipp::vd<int8_t>  vs = mipp::ncvts_int8(v16);     // {127, -128, 100, ...}: saturation to the range of int8
+    mipp::vd<int8_t>  vn = mipp::ncvt_int8(v16);               // {44, -44, 100, ...}: truncation, in a register of LMUL 1
+    mipp::vd<int8_t>  vs = mipp::ncvts_int8(v16);              // {127, -128, 100, ...}: saturation to the range of int8
     // --8<-- [end:conversions]
     int32_t b[DOC_BUF], t[DOC_BUF];
     double w[DOC_BUF];

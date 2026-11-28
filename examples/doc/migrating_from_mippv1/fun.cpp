@@ -18,7 +18,7 @@ void leaky_relu(std::size_t n, float alpha, const float* x, float* y)
     const mipp::vd<float> valpha = mipp::set1<float>(alpha);
     for (std::size_t i = 0; i < n; i += N) {
         mipp::vd<float> vx = mipp::loadu<float>(&x[i]);
-        mipp::vm<float> m  = mipp::cmplt(vx, vzero);                    // T is deduced from the registers
+        mipp::vm<float> m  = mipp::cmplt(vx, vzero);                     // T is deduced from the registers
         mipp::vd<float> vy = mipp::select(m, mipp::mul(vx, valpha), vx); // m ? vx * alpha : vx
         mipp::storeu(&y[i], vy);
     }

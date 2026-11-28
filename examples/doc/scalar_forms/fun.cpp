@@ -55,8 +55,8 @@ static void shifts()
     // --8<-- [start:shifts]
     mipp::vd<int32_t> vi = mipp::load<int32_t>(I);
     mipp::vd<int32_t> vn = mipp::load<int32_t>(CNT); // a count per lane, in [0, 31]
-    mipp::vd<int32_t> s1 = mipp::lshift(vi, vn);      // i << n, lane by lane
-    mipp::vd<int32_t> s2 = mipp::rshift(vi, 1);       // i >> 1, every lane
+    mipp::vd<int32_t> s1 = mipp::lshift(vi, vn);     // i << n, lane by lane
+    mipp::vd<int32_t> s2 = mipp::rshift(vi, 1);      // i >> 1, every lane
     // --8<-- [end:shifts]
     const int n = (int)mipp::N<int32_t>();
     mipp::store(IOUT, s1);

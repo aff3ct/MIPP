@@ -103,7 +103,7 @@ void leaky_relu(std::size_t n, float alpha, const float* x, float* y)
         int32_t active[N];
         for (std::size_t j = 0; j < N; j++)
             active[j] = (i + j < n);
-        mipp::vm<float> m   = mipp::set_k<float>(active);      // lane j active iff i + j < n
+        mipp::vm<float> m   = mipp::set_k<float>(active);     // lane j active iff i + j < n
         mipp::vd<float> vx  = mipp::loadu<mipp::Z>(m, x + i); // inactive lanes are not read (set to 0)
         mipp::vm<float> pos = mipp::cmpgt(vx, vzero);
         mipp::storeu<mipp::M>(m, y + i, mipp::select(pos, vx, mipp::mul(vx, valpha))); // inactive lanes are not written

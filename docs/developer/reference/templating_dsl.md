@@ -70,7 +70,7 @@ The content inside `<...>` describes the target data type to resolve.
 
 ```mipp-dsl
 %vd<tp>% // A vector register matching the parameter type
-%s<tr>% // A scalar matching the return type
+%s<tr>%  // A scalar matching the return type
 ```
 
 ### 3.2. Structured Type Attributes (`c:` and `b:`)
@@ -94,10 +94,10 @@ A missing attribute is taken from `tp`. In an expression of several parts, a bar
 #### Examples
 
 ```mipp-dsl
-%vd<c:int|b:32>%  // 32-bit signed integer register (vd_avx_int32_m1_t)
-%vd<c:uint|b:tp>% // Unsigned integer with the same bitwidth as tp (vd_avx_uint32_m1_t if tp is float32)
+%vd<c:int|b:32>%   // 32-bit signed integer register (vd_avx_int32_m1_t)
+%vd<c:uint|b:tp>%  // Unsigned integer with the same bitwidth as tp (vd_avx_uint32_m1_t if tp is float32)
 %vd<c:float|b:64>% // 64-bit floating-point register (vd_avx_float64_m1_t)
-%vm<c:uint|b:tp>% // Mask register matching tp's bitwidth
+%vm<c:uint|b:tp>%  // Mask register matching tp's bitwidth
 ```
 
 !!! note "`tr` and the LMUL of the result"
@@ -144,7 +144,7 @@ When calling another MIPP function, `v:` selects its masking variant, with the l
 Only these four letters are accepted; any other value stops the generation with a "Panic" message.
 
 ```mipp-dsl
-%vd<tp>% a = %sub<tp|v:Z>%(vm0, vd0, vd1);   // mipp_avx_sub_float32_maskz_m1(vm0, vd0, vd1)
+%vd<tp>% a = %sub<tp|v:Z>%(vm0, vd0, vd1);        // mipp_avx_sub_float32_maskz_m1(vm0, vd0, vd1)
 %vd<tp>% b = %sub<tp|v:S>%(vm0, vdsrc, vd0, vd1); // mipp_avx_sub_float32_masks_m1(vm0, vdsrc, vd0, vd1)
 ```
 

@@ -80,9 +80,9 @@ static void conversions(void)
         q[i] = (int16_t)(i % 3 == 0 ? 300 : i % 3 == 1 ? -300 : 100);
     const int16_t* ptr16 = q;
     /* --8<-- [start:conversions] */
-    vd_float32_t v  = mipp_loadu_float32(ptr);        // {-2.7, -1.4, -0.1, 1.2, ...}
-    vd_int32_t   vb = mipp_cast_float32_int32(v);     // {0xC02CCCCD, ...}: IEEE-754 bit patterns
-    vd_int32_t   vi = mipp_cvt_float32_int32(v);      // {-2, -1, 0, 1, ...}: truncation
+    vd_float32_t v  = mipp_loadu_float32(ptr);         // {-2.7, -1.4, -0.1, 1.2, ...}
+    vd_int32_t   vb = mipp_cast_float32_int32(v);      // {0xC02CCCCD, ...}: IEEE-754 bit patterns
+    vd_int32_t   vi = mipp_cvt_float32_int32(v);       // {-2, -1, 0, 1, ...}: truncation
     vd_float64_m2_t vw = mipp_wcvt_float32_float64(v); // {-2.7, -1.4, ...}: every element, in a register of LMUL 2
     vd_int16_m2_t v16 = mipp_loadu_int16_m2(ptr16);    // {300, -300, 100, ...} in a register of LMUL 2
     vd_int8_t    vn = mipp_ncvt_int16_int8_m2(v16);    // {44, -44, 100, ...}: truncation, in a register of LMUL 1

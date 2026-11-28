@@ -39,10 +39,10 @@ static void interleaved(void)
     // --8<-- [start:interleaved]
     vd_float32_t a = mipp_load_float32(Z);          // re0 im0 re1 im1 ...
     vd_float32_t b = mipp_load_float32(W);
-    vd_float32_t p = mipp_cmul_float32(a, b);       // a * b
-    vd_float32_t q = mipp_cdiv_float32(a, b);       // a / b
+    vd_float32_t p = mipp_cmul_float32(a, b);      // a * b
+    vd_float32_t q = mipp_cdiv_float32(a, b);      // a / b
     vd_float32_t s = mipp_cfmadd_float32(a, b, p); // a * b + p
-    vd_float32_t m = mipp_cabs_float32(a);          // |a|, in both lanes of each pair
+    vd_float32_t m = mipp_cabs_float32(a);         // |a|, in both lanes of each pair
     // --8<-- [end:interleaved]
     mipp_store_float32(P, p);
     mipp_store_float32(Q, q);

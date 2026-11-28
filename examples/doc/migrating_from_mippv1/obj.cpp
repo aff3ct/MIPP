@@ -69,8 +69,8 @@ static void shift()
 {
     // --8<-- [start:shift]
     mipp::Vd<int32_t> a(-16);
-    mipp::Vd<int32_t> ar = a >> 2;                                             // -4: arithmetic shift
-    mipp::Vd<int32_t> lg = mipp::rshiftl(a, 2);                               // 0x3FFFFFFC: logical, as MIPPv1
+    mipp::Vd<int32_t> ar = a >> 2;              // -4: arithmetic shift
+    mipp::Vd<int32_t> lg = mipp::rshiftl(a, 2); // 0x3FFFFFFC: logical, as MIPPv1
     // --8<-- [end:shift]
     DOC_CHECK(ar[0] == -4 && lg[0] == 0x3FFFFFFC);
 }

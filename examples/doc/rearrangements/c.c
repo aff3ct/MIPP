@@ -27,10 +27,10 @@ static void named(void)
     // --8<-- [start:named]
     vd_float32_t a = mipp_load_float32(A);
     vd_float32_t b = mipp_load_float32(B);
-    vd_float32_t r = mipp_reverse_float32(a);                                                        // a[N-1] ... a[0]
+    vd_float32_t r = mipp_reverse_float32(a);                                                     // a[N-1] ... a[0]
     vd_float32_m2_t z = mipp_combine_float32(mipp_ziplo_float32(a, b), mipp_ziphi_float32(a, b)); // a0 b0 a1 b1 ...
-    vd_float32_t e = mipp_unziplo_float32(mipp_lo_float32_m2(z), mipp_hi_float32_m2(z));             // a again
-    vd_float32_t o = mipp_unziphi_float32(mipp_lo_float32_m2(z), mipp_hi_float32_m2(z));             // b again
+    vd_float32_t e = mipp_unziplo_float32(mipp_lo_float32_m2(z), mipp_hi_float32_m2(z));          // a again
+    vd_float32_t o = mipp_unziphi_float32(mipp_lo_float32_m2(z), mipp_hi_float32_m2(z));          // b again
     // --8<-- [end:named]
     const int n = (int)MIPP_N_FLOAT32;
     mipp_store_float32(O1, r);
@@ -48,9 +48,9 @@ static void slide(void)
     vd_float32_t a = mipp_load_float32(A);
     vd_float32_t b = mipp_load_float32(B);
     // --8<-- [start:slide]
-    vd_float32_t s = mipp_slide_float32(a, b, 1);        // a1 ... a[N-1] b0
-    vd_float32_t t = mipp_rotate_float32(a, 1);          // a1 ... a[N-1] a0
-    vd_float32_t u = mipp_bcast_float32(a, 2); // a2 a2 ... a2
+    vd_float32_t s = mipp_slide_float32(a, b, 1); // a1 ... a[N-1] b0
+    vd_float32_t t = mipp_rotate_float32(a, 1);   // a1 ... a[N-1] a0
+    vd_float32_t u = mipp_bcast_float32(a, 2);    // a2 a2 ... a2
     // --8<-- [end:slide]
     const int n = (int)MIPP_N_FLOAT32;
     mipp_store_float32(O1, s);
