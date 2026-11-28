@@ -154,7 +154,7 @@ def resolve_ret_lmul(ret, lmul):
 
 def proto_arg_names(proto):
     """Names of the parameters as given by build_proto (vd0, vd1, vm0, s0, p0, ...)."""
-    prefix = {"reg": "vd", "msk": "vm", "val": "s", "ptr": "p"}
+    prefix = {"reg": "vd", "regout": "vd", "msk": "vm", "val": "s", "ptr": "p"}
     count = {}
     names = []
     for arg in proto["args"]:
@@ -263,7 +263,8 @@ def is_defined_for_dt_lmul(proto, dt, lmul):
 
 def build_type(type_str, datatype, isa, lmul=0, isa_name=True, cpp=False):
     if type_str:
-        if type_str == "reg":
+        if type_str in ("reg", "regout"):
+            # regout: a register written by the function (pointer in C, reference in C++, see build_proto)
             return build_reg(datatype, isa, lmul, isa_name, cpp)
         elif type_str == "msk":
             return build_msk(datatype, isa, lmul, isa_name, cpp)
@@ -285,7 +286,7 @@ def build_type(type_str, datatype, isa, lmul=0, isa_name=True, cpp=False):
 # for object layer
 def build_class_type(type_str, datatype, isa, lmul=0, isa_name=True, cpp=False):
     if type_str:
-        if type_str == "reg":
+        if type_str in ("reg", "regout"):
             return build_Reg(datatype, isa, lmul, isa_name, cpp)
         elif type_str == "msk":
             return build_Msk(datatype, isa, lmul, isa_name, cpp)
@@ -299,7 +300,7 @@ def build_class_type(type_str, datatype, isa, lmul=0, isa_name=True, cpp=False):
 def lmul_specialized(proto):
     n_lmul_spe = 0
     for arg in proto["args"]:
-        if (arg["type"] == "reg" or arg["type"] == "msk") and not arg["fixeddatatype"]:
+        if arg["type"] in ("reg", "regout", "msk") and not arg["fixeddatatype"]:
             n_lmul_spe = n_lmul_spe + 1
     return n_lmul_spe
 
@@ -594,6 +595,10 @@ def build_proto(proto, dt_par, dt_ret, isa, func_name, lmul=0, isa_name=True, cp
         if arg["type"] == "reg":
             p += " vd" + str(cnt_reg)
             cnt_reg = cnt_reg + 1
+        elif arg["type"] == "regout":
+            # a register written by the function: a pointer in C, a reference in C++
+            p += ("& vd" if cpp else "* vd") + str(cnt_reg)
+            cnt_reg = cnt_reg + 1
         elif arg["type"] == "msk":
             p += " vm" + str(cnt_msk)
             cnt_msk = cnt_msk + 1
@@ -637,6 +642,9 @@ def build_proto_object(proto, dt_par, dt_ret, isa, func_name, lmul=0, isa_name=F
         if arg["type"] == "reg":
             p += " vd" + str(cnt_reg)
             cnt_reg = cnt_reg + 1
+        elif arg["type"] == "regout":
+            p += "& vd" + str(cnt_reg)
+            cnt_reg = cnt_reg + 1
         elif arg["type"] == "msk":
             p += " vm" + str(cnt_msk)
             cnt_msk = cnt_msk + 1
@@ -652,7 +660,11 @@ def build_proto_object(proto, dt_par, dt_ret, isa, func_name, lmul=0, isa_name=F
 
     return p + ")"
 
-def build_call(proto, dt_par, dt_ret, isa, func_name, lmul=0, isa_name=True, masked_version=False):
+def build_call(proto, dt_par, dt_ret, isa, func_name, lmul=0, isa_name=True, masked_version=False, cpp=False):
+    """
+    Call of `func_name` with the parameters of the prototype (the body of a wrapper). `cpp`: the call of the C function
+    from a C++ function, whose output registers (`regout`) are references (`&vd0` passed to the C pointer).
+    """
     p = ""
     if (proto["ret"]["type"]):
         p += "return "
@@ -675,6 +687,9 @@ def build_call(proto, dt_par, dt_ret, isa, func_name, lmul=0, isa_name=True, mas
             p += ", "
         if arg["type"] == "reg":
             p += "vd" + str(cnt_reg)
+            cnt_reg = cnt_reg + 1
+        elif arg["type"] == "regout":
+            p += ("&vd" if cpp else "vd") + str(cnt_reg)
             cnt_reg = cnt_reg + 1
         elif arg["type"] == "msk":
             p += "vm" + str(cnt_msk)
@@ -735,6 +750,9 @@ def _build_call_lmul(proto, dt_par, dt_ret, isa, func_name, lmul, part, masked_v
             cnt_reg = cnt_reg + 1
         elif arg["type"] == "reg":
             p += "vd" + str(cnt_reg) + "." + _half(part)
+            cnt_reg = cnt_reg + 1
+        elif arg["type"] == "regout":
+            p += "&vd" + str(cnt_reg) + "->" + _half(part)
             cnt_reg = cnt_reg + 1
         elif arg["type"] == "msk":
             p += "vm" + str(cnt_msk) + "." + _half(part)

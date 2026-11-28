@@ -559,6 +559,20 @@
         "lane_crossing": true,
         "variants": ["u"]
     },
+    "loadu_unzip3": {
+        "proto_ref": "ret_void_4args_ptr_regout_regout_regout",
+        "datatypes": "all_datatypes",
+        "horizontal": false,
+        "lane_crossing": true,
+        "variants": ["u"]
+    },
+    "loadu_unzip4": {
+        "proto_ref": "ret_void_5args_ptr_regout_regout_regout_regout",
+        "datatypes": "all_datatypes",
+        "horizontal": false,
+        "lane_crossing": true,
+        "variants": ["u"]
+    },
     "log": {
         "proto_ref": "ret_reg_1arg_reg",
         "datatypes": "all_float",
@@ -978,6 +992,20 @@
     },
     "storeu_zip": {
         "proto_ref": "ret_void_2args_ptr_reg",
+        "datatypes": "all_datatypes",
+        "horizontal": false,
+        "lane_crossing": true,
+        "variants": ["u"]
+    },
+    "storeu_zip3": {
+        "proto_ref": "ret_void_4args_ptr_reg_reg_reg",
+        "datatypes": "all_datatypes",
+        "horizontal": false,
+        "lane_crossing": true,
+        "variants": ["u"]
+    },
+    "storeu_zip4": {
+        "proto_ref": "ret_void_5args_ptr_reg_reg_reg_reg",
         "datatypes": "all_datatypes",
         "horizontal": false,
         "lane_crossing": true,

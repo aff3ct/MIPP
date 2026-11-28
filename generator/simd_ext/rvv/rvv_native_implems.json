@@ -1055,6 +1055,24 @@
             "variant": "z"
         }
     ],
+    "loadu_unzip3": [
+        {
+            "instr_name": "vlseg3",
+            "datatypes": "all_datatypes",
+            "template": "loadu_unzipn",
+            "skip_audit_level": true,
+            "skip_audit_level_reason": "vget / vcreate of the tuple are not instructions; strided accesses per field from LMUL 4"
+        }
+    ],
+    "loadu_unzip4": [
+        {
+            "instr_name": "vlseg4",
+            "datatypes": "all_datatypes",
+            "template": "loadu_unzipn",
+            "skip_audit_level": true,
+            "skip_audit_level_reason": "vget / vcreate of the tuple are not instructions; strided accesses per field from LMUL 4"
+        }
+    ],
     "lshift": [
         {
             "instr_name": "sll",
@@ -2113,6 +2131,24 @@
             "datatypes": "all_datatypes",
             "template": "store_msk",
             "variant": "m"
+        }
+    ],
+    "storeu_zip3": [
+        {
+            "instr_name": "vsseg3",
+            "datatypes": "all_datatypes",
+            "template": "storeu_zipn",
+            "skip_audit_level": true,
+            "skip_audit_level_reason": "vget / vcreate of the tuple are not instructions; strided accesses per field from LMUL 4"
+        }
+    ],
+    "storeu_zip4": [
+        {
+            "instr_name": "vsseg4",
+            "datatypes": "all_datatypes",
+            "template": "storeu_zipn",
+            "skip_audit_level": true,
+            "skip_audit_level_reason": "vget / vcreate of the tuple are not instructions; strided accesses per field from LMUL 4"
         }
     ],
     "sub": [

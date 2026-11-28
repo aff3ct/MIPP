@@ -1038,6 +1038,18 @@
             "template_ref": "tpl_generic_emu.loadu_unzip"
         }
     ],
+    "loadu_unzip3": [
+        {
+            "datatypes": "all_datatypes",
+            "template_ref": "tpl_generic_emu.loadu_unzip3_gather"
+        }
+    ],
+    "loadu_unzip4": [
+        {
+            "datatypes": "all_datatypes",
+            "template_ref": "tpl_generic_emu.loadu_unzip4_gather"
+        }
+    ],
     "log": [
         {
             "datatypes": [
@@ -1756,6 +1768,18 @@
         {
             "datatypes": "all_datatypes",
             "template_ref": "tpl_generic_emu.storeu_zip"
+        }
+    ],
+    "storeu_zip3": [
+        {
+            "datatypes": "all_datatypes",
+            "template_ref": "tpl_generic_emu.storeu_zip3_scatter"
+        }
+    ],
+    "storeu_zip4": [
+        {
+            "datatypes": "all_datatypes",
+            "template_ref": "tpl_generic_emu.storeu_zip4_scatter"
         }
     ],
     "storeuf_compress": [

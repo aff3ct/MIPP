@@ -183,6 +183,22 @@
             "template_ref": "tpl_horiz_lmul_generic_emu.loadu_unzip"
         }
     ],
+    "loadu_unzip3": [
+        {
+            "instr_name": "loadu_unzip3",
+            "datatypes": "all_datatypes",
+            "mode": "horiz_lmul",
+            "template_ref": "tpl_horiz_lmul_generic_emu.loadu_unzip3"
+        }
+    ],
+    "loadu_unzip4": [
+        {
+            "instr_name": "loadu_unzip4",
+            "datatypes": "all_datatypes",
+            "mode": "horiz_lmul",
+            "template_ref": "tpl_horiz_lmul_generic_emu.loadu_unzip4"
+        }
+    ],
     "none": [
         {
             "instr_name": "none",
@@ -325,6 +341,22 @@
             "datatypes": "all_datatypes",
             "mode": "horiz_lmul",
             "template_ref": "tpl_horiz_lmul_generic_emu.storeu_zip"
+        }
+    ],
+    "storeu_zip3": [
+        {
+            "instr_name": "storeu_zip3",
+            "datatypes": "all_datatypes",
+            "mode": "horiz_lmul",
+            "template_ref": "tpl_horiz_lmul_generic_emu.storeu_zip3"
+        }
+    ],
+    "storeu_zip4": [
+        {
+            "instr_name": "storeu_zip4",
+            "datatypes": "all_datatypes",
+            "mode": "horiz_lmul",
+            "template_ref": "tpl_horiz_lmul_generic_emu.storeu_zip4"
         }
     ],
     "storeuf_compress": [

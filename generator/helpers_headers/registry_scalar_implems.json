@@ -1468,6 +1468,32 @@
             ]
         }
     ],
+    "loadu_unzip3": [
+        {
+            "type": "element-wide",
+            "datatypes": "all_defs",
+            "variants": [],
+            "implem": [
+                "// field k of the structure i (p0[3 * i + k]) in the lane i of the register k",
+                "vd0->vd[i] = p0[3 * i];",
+                "vd1->vd[i] = p0[3 * i + 1];",
+                "vd2->vd[i] = p0[3 * i + 2];"
+            ]
+        }
+    ],
+    "loadu_unzip4": [
+        {
+            "type": "element-wide",
+            "datatypes": "all_defs",
+            "variants": [],
+            "implem": [
+                "vd0->vd[i] = p0[4 * i];",
+                "vd1->vd[i] = p0[4 * i + 1];",
+                "vd2->vd[i] = p0[4 * i + 2];",
+                "vd3->vd[i] = p0[4 * i + 3];"
+            ]
+        }
+    ],
     "log": [
         {
             "type": "element-wide",
@@ -2583,6 +2609,32 @@
             "implem": [
                 "const size_t h = (%N<tp>% + 1) / 2;",
                 "p0[i] = (i & 1) ? vd0.vd[h + (i >> 1)] : vd0.vd[i >> 1];"
+            ]
+        }
+    ],
+    "storeu_zip3": [
+        {
+            "type": "element-wide",
+            "datatypes": "all_defs",
+            "variants": [],
+            "implem": [
+                "// the lane i of the register k in the field k of the structure i (p0[3 * i + k])",
+                "p0[3 * i] = vd0.vd[i];",
+                "p0[3 * i + 1] = vd1.vd[i];",
+                "p0[3 * i + 2] = vd2.vd[i];"
+            ]
+        }
+    ],
+    "storeu_zip4": [
+        {
+            "type": "element-wide",
+            "datatypes": "all_defs",
+            "variants": [],
+            "implem": [
+                "p0[4 * i] = vd0.vd[i];",
+                "p0[4 * i + 1] = vd1.vd[i];",
+                "p0[4 * i + 2] = vd2.vd[i];",
+                "p0[4 * i + 3] = vd3.vd[i];"
             ]
         }
     ],

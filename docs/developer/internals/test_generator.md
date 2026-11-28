@@ -78,6 +78,8 @@ The input and output arrays are aligned on 64 bytes, which suits `load` and `sto
 
 **Permutations, compress and expand.** `permute`, `permute2`, `permute_b128`, `compress`, `expand`, `storeu_compress`, `storeuf_compress` and `loadu_expand` take a register of indices or a mask that moves the lanes, which the generic builder cannot generate either. `helpers_tests/perm_tests.py` writes their tests, with the same principle: the result is compared with the scalar reference, for every datatype, LMUL, `d2` (when the function has one) and mask variant, in the three APIs. The indices are drawn in `[0, N)` for `permute`, in the lanes of a block of 128 bits for `permute_b128`, and in `[0, 2N)` for `permute2` (bounded by the largest index of the type). `storeu_compress` compares the returned count and the whole output buffer; `storeuf_compress` compares the count and the first `count` elements, since the next ones are unspecified.
 
+**Structures of 3 or 4 fields.** `loadu_unzip3` and `loadu_unzip4` write several registers (pointers in C, references in C++), and the memory of `storeu_zip3` and `storeu_zip4` holds 3 or 4 registers. `helpers_tests/interleaved_tests.py` writes their tests: the registers loaded from an unaligned pointer are stored one after the other, the memory written through an unaligned pointer is compared with one element of margin on each side (which must be unchanged), both against the scalar reference, for every datatype, LMUL and `d2`, in the three APIs. The scalar reference itself is checked against the definition (lane i of the register k: element `n i + k`).
+
 !!! warning "Known gaps"
     - `overflow_check` with `add`, `sub` or `mul` is only applied in the C tests; the C++ tests only handle the `accumulate_*` values (reductions).
     - The `define` field of a domain rule is accepted by the schema but ignored.
@@ -101,6 +103,7 @@ These markers are resolved by the **dialect adapters** (`dialect_adapters.py`): 
 | `helpers_tests/domain_resolver.py` | `DomainResolver`: input domains and mask patterns per datatype, LMUL, mask variant and ISA. |
 | `helpers_tests/dialect_adapters.py` | Expression syntax of the C, C++ Functional and C++ Object APIs. |
 | `helpers_tests/indexed_tests.py` | Tests of `gather` and `scatter`, written in Python. |
+| `helpers_tests/interleaved_tests.py` | Tests of `loadu_unzip3`, `loadu_unzip4`, `storeu_zip3` and `storeu_zip4`, written in Python. |
 | `helpers_tests/perm_tests.py` | Tests of `permute`, `permute2`, `permute_b128`, `compress`, `expand`, `storeu_compress`, `storeuf_compress` and `loadu_expand`, written in Python. |
 | `helpers_tests/tests_specs.json`, `tests_templates.json` | Test properties and code templates. |
 | `helpers_tests/schemas/` | JSON Schemas of the two files above. |

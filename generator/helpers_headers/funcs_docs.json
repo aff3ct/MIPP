@@ -386,6 +386,14 @@
     "description": "Loads $N$ elements (no alignment required) and separates the even and the odd ones: the even elements in the lower half of the register, the odd ones in the upper half (`unzip(loadu(p0))`; with LMUL 2, the two LMUL 1 halves are the even and the odd elements of $2N$ elements, as ARM `vld2`).",
     "latex": "\\text{res}_k = p0_{2k},\\ \\text{res}_{N/2+k} = p0_{2k+1}"
   },
+  "loadu_unzip3": {
+    "description": "Loads $N$ structures of 3 fields ($3N$ elements, no alignment required; RGB pixels, xyz points) and separates the fields: `vd0`, `vd1` and `vd2` receive the fields 0 to 2, the lane $i$ of `vd{k}` being the element $3i + k$ (array of structures to structure of arrays, the inverse of `storeu_zip3`). The registers are written through pointers in C and references in C++. Native on NEON (`vld3q`), SVE (`svld3`) and RVV (`vlseg3e`; from LMUL 4, a strided load `vlse` per field); gathers elsewhere.",
+    "latex": "vd0_i = \\text{p0}[3i],\\ vd1_i = \\text{p0}[3i + 1],\\ vd2_i = \\text{p0}[3i + 2]"
+  },
+  "loadu_unzip4": {
+    "description": "Loads $N$ structures of 4 fields ($4N$ elements, no alignment required; RGBA pixels) and separates the fields: `vd0`, `vd1`, `vd2` and `vd3` receive the fields 0 to 3, the lane $i$ of `vd{k}` being the element $4i + k$ (array of structures to structure of arrays, the inverse of `storeu_zip4`). The registers are written through pointers in C and references in C++. Native on NEON (`vld4q`), SVE (`svld4`) and RVV (`vlseg4e`; from LMUL 4, a strided load `vlse` per field); gathers elsewhere.",
+    "latex": "vd0_i = \\text{p0}[4i],\\ vd1_i = \\text{p0}[4i + 1],\\ vd2_i = \\text{p0}[4i + 2],\\ vd3_i = \\text{p0}[4i + 3]"
+  },
   "loadu": {
     "description": "Loads elements from an unaligned memory address into a vector register. The masked variants read only the memory of the active lanes: the memory of the inactive lanes can be out of bounds (the tail of an array).",
     "latex": "\\text{res}_i = \\text{p0}[i]"
@@ -605,6 +613,14 @@
   "storeu_zip": {
     "description": "Interleaves the two halves of the register and stores the $N$ elements (no alignment required): `storeu(p0, zip(vd0))`, the inverse of `loadu_unzip` (ARM `vst2`).",
     "latex": "p0_{2k} = vd0_k,\\ p0_{2k+1} = vd0_{N/2+k}"
+  },
+  "storeu_zip3": {
+    "description": "Stores `vd0`, `vd1` and `vd2` as $N$ structures of 3 fields ($3N$ elements, no alignment required): the lane $i$ of `vd{k}` goes to the element $3i + k$ (structure of arrays to array of structures, the inverse of `loadu_unzip3`). Native on NEON (`vst3q`), SVE (`svst3`) and RVV (`vsseg3e`; from LMUL 4, a strided store `vsse` per field); scatters elsewhere.",
+    "latex": "\\text{p0}[3i] = vd0_i,\\ \\text{p0}[3i + 1] = vd1_i,\\ \\text{p0}[3i + 2] = vd2_i"
+  },
+  "storeu_zip4": {
+    "description": "Stores `vd0`, `vd1`, `vd2` and `vd3` as $N$ structures of 4 fields ($4N$ elements, no alignment required): the lane $i$ of `vd{k}` goes to the element $4i + k$ (structure of arrays to array of structures, the inverse of `loadu_unzip4`). Native on NEON (`vst4q`), SVE (`svst4`) and RVV (`vsseg4e`; from LMUL 4, a strided store `vsse` per field); scatters elsewhere.",
+    "latex": "\\text{p0}[4i] = vd0_i,\\ \\text{p0}[4i + 1] = vd1_i,\\ \\text{p0}[4i + 2] = vd2_i,\\ \\text{p0}[4i + 3] = vd3_i"
   },
   "storeu": {
     "description": "Stores vector elements into an unaligned memory address.",

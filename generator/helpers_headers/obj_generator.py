@@ -168,6 +168,16 @@ def generate_obj_func_file(fn, output_dir="../include", fine=False):
         lines.append(f"inline Vd<T, LMUL> {fn}(const T* p0, const Vm<T, LMUL>& vm0)")
         lines.append(f"{{ return Vd<T, LMUL>(mipp::{fn}(p0, vm0.vm)); }}")
         lines.append("")
+    # Category 1d: structures of 3 or 4 fields, a register per field (the registers of loadu_unzip3/4 are written)
+    elif fn in ("loadu_unzip3", "loadu_unzip4", "storeu_zip3", "storeu_zip4"):
+        n = int(fn[-1])
+        load = fn.startswith("loadu")
+        typed = ", ".join(f"{'' if load else 'const '}Vd<T, LMUL>& vd{k}" for k in range(n))
+        raw = ", ".join(f"vd{k}.vd" for k in range(n))
+        lines.append("template <typename T, int LMUL = 1>")
+        lines.append(f"inline void {fn}({'const ' if load else ''}T* p0, {typed})")
+        lines.append(f"{{ mipp::{fn}(p0, {raw}); }}")
+        lines.append("")
 
     # Category 1a: scalar forms (`sub_vs`, `sub_sv`, `fmadd_vsv`, `cmplt_vs`, `select_vs`... see forms.py): overloads
     # of the base function (`mipp::sub(r, s)`), the scalars of type T exactly (no promotion: `Vd<int8_t> - 300`

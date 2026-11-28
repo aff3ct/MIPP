@@ -16,6 +16,7 @@ from .dialect_adapters import DialectAdapter, CppDialectAdapter, CDialectAdapter
 from .domain_resolver import DomainResolver
 from . import indexed_tests
 from . import perm_tests
+from . import interleaved_tests
 from tools import DATATYPES_MAP, resolve_ret_lmul, is_defined_for_lmul, changes_lmul, isa_provides_lmul
 from include_gen import _match_category
 import copy
@@ -904,6 +905,13 @@ class TestsBuilderEngine:
         if func_name in perm_tests.PERM_FUNCS:
             return self._build_perm_test_file(dialect_name, func_name, lmul_suffix, mkind, lmul, N,
                                               lmul_list, ldiv_list, mask_list)
+        if func_name in interleaved_tests.INTERLEAVED_FUNCS:
+            # loadu_unzip3/4, storeu_zip3/4: see helpers_tests/interleaved_tests.py
+            dts = [str(dt).split(",")[0].strip() for dt in self._resolve_datatypes(func_name)]
+            if dialect_name == "c":
+                return interleaved_tests.build_c(func_name, dts, lmul_suffix, mkind, lmul, N)
+            return interleaved_tests.build_cpp(dialect_name, func_name, dts, lmul_list, ldiv_list, N,
+                                               cpp_type=self._format_cpp_type)
         builder = self.get_builder(dialect_name)
         return builder.build_test_file_content(
             func_name,

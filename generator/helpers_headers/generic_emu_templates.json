@@ -1479,6 +1479,32 @@
             "return %unzip<tp>%(%loadu<tp>%(p0));"
         ]
     },
+    "loadu_unzip3_gather": {
+        "format": "long",
+        "code": [
+            "// the field k: a gather of the elements 3 i + k (indices of the width of the data: 3 N - 1 < 256 for the 64",
+            "// lanes of 8 bits of AVX-512; the ISAs with more lanes have their own implementation)",
+            "const %vd<c:uint|b:tp>% i1 = %iota<c:uint|b:tp>%(0);",
+            "const %vd<c:uint|b:tp>% ix = %add<c:uint|b:tp>%(%add<c:uint|b:tp>%(i1, i1), i1);",
+            "*vd0 = %gather<tp,c:uint|b:tp>%(p0, ix);",
+            "*vd1 = %gather<tp,c:uint|b:tp>%(p0 + 1, ix);",
+            "*vd2 = %gather<tp,c:uint|b:tp>%(p0 + 2, ix);"
+        ]
+    },
+    "loadu_unzip4_gather": {
+        "format": "long",
+        "code": [
+            "// the field k: a gather of the elements 4 i + k (indices of the width of the data: 4 N - 1 < 256 for the 64",
+            "// lanes of 8 bits of AVX-512; the ISAs with more lanes have their own implementation)",
+            "const %vd<c:uint|b:tp>% i1 = %iota<c:uint|b:tp>%(0);",
+            "const %vd<c:uint|b:tp>% i2 = %add<c:uint|b:tp>%(i1, i1);",
+            "const %vd<c:uint|b:tp>% ix = %add<c:uint|b:tp>%(i2, i2);",
+            "*vd0 = %gather<tp,c:uint|b:tp>%(p0, ix);",
+            "*vd1 = %gather<tp,c:uint|b:tp>%(p0 + 1, ix);",
+            "*vd2 = %gather<tp,c:uint|b:tp>%(p0 + 2, ix);",
+            "*vd3 = %gather<tp,c:uint|b:tp>%(p0 + 3, ix);"
+        ]
+    },
     "log_f32": {
         "format": "long",
         "code": [
@@ -2276,6 +2302,30 @@
         "format": "long",
         "code": [
             "%storeu<tp>%(p0, %zip<tp>%(vd0));"
+        ]
+    },
+    "storeu_zip3_scatter": {
+        "format": "long",
+        "code": [
+            "// the field k: a scatter of the lanes to the elements 3 i + k (indices of the width of the data, see loadu_unzip3)",
+            "const %vd<c:uint|b:tp>% i1 = %iota<c:uint|b:tp>%(0);",
+            "const %vd<c:uint|b:tp>% ix = %add<c:uint|b:tp>%(%add<c:uint|b:tp>%(i1, i1), i1);",
+            "%scatter<tp,c:uint|b:tp>%(p0, ix, vd0);",
+            "%scatter<tp,c:uint|b:tp>%(p0 + 1, ix, vd1);",
+            "%scatter<tp,c:uint|b:tp>%(p0 + 2, ix, vd2);"
+        ]
+    },
+    "storeu_zip4_scatter": {
+        "format": "long",
+        "code": [
+            "// the field k: a scatter of the lanes to the elements 4 i + k (indices of the width of the data, see loadu_unzip4)",
+            "const %vd<c:uint|b:tp>% i1 = %iota<c:uint|b:tp>%(0);",
+            "const %vd<c:uint|b:tp>% i2 = %add<c:uint|b:tp>%(i1, i1);",
+            "const %vd<c:uint|b:tp>% ix = %add<c:uint|b:tp>%(i2, i2);",
+            "%scatter<tp,c:uint|b:tp>%(p0, ix, vd0);",
+            "%scatter<tp,c:uint|b:tp>%(p0 + 1, ix, vd1);",
+            "%scatter<tp,c:uint|b:tp>%(p0 + 2, ix, vd2);",
+            "%scatter<tp,c:uint|b:tp>%(p0 + 3, ix, vd3);"
         ]
     },
     "subs_int": {

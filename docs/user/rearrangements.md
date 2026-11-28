@@ -23,6 +23,7 @@ Most functions also have a variant **by block of 128 bits**, suffix `_b128`: the
 | `rotate(a, n)` | lane i receives `a[(i + n) mod N]` (0 ≤ n < N) | yes |
 | `bcast(a, k)` | `a[k]` in every lane (0 ≤ k < N) | yes |
 | `loadu_unzip(p)` / `storeu_zip(p, a)` | `unzip(loadu(p))` / `storeu(p, zip(a))` | — |
+| `loadu_unzip3(p, a, b, c)` / `storeu_zip3(p, a, b, c)` | N structures of 3 fields separated into `a`, `b`, `c` / stored from them (also `_4`: 4 fields) | — |
 | `permute(a, idx)` | `a[idx[0]], a[idx[1]], ...` (indices < N) | yes |
 | `permute2(a, b, idx)` | the same in `a` then `b` (indices < 2N) | — |
 | `compress(a, m)` / `expand(a, m)` | active lanes packed first, zeros after / the inverse | — |
@@ -45,6 +46,8 @@ The names describe what happens to the lanes, not the instructions of one ISA ([
 | `dupeven` / `dupodd` | `moveldup` / `movehdup` | `trn1(a, a)` / `trn2(a, a)` | — |
 | `swap2` | `shuffle` | `rev64` | — |
 | `loadu_unzip` / `storeu_zip` | — | `vld2` / `vst2` | `vlseg2` / `vsseg2` |
+| `loadu_unzip3` / `storeu_zip3` | — | `vld3` / `vst3` | `vlseg3` / `vsseg3` |
+| `loadu_unzip4` / `storeu_zip4` | — | `vld4` / `vst4` | `vlseg4` / `vsseg4` |
 | `compress` | `vcompressps` (AVX-512) | `svcompact` (SVE) | `vcompress` |
 
 ---
@@ -146,6 +149,26 @@ The immediate instructions are written for the unmasked functions of LMUL 1 on S
 
     ```cpp
     --8<-- "examples/doc/rearrangements/obj.cpp:interleaved"
+    ```
+
+The structures of 3 or 4 fields (RGB or RGBA pixels, xyz points...) have their own functions, which give one register per field: `loadu_unzip3(p, a, b, c)` loads N structures, 3N elements, and writes the field 0 of the N structures in `a`, the field 1 in `b` and the field 2 in `c` (the lane i of `a` is `p[3i]`); `storeu_zip3(p, a, b, c)` stores them back as N structures. `loadu_unzip4` and `storeu_zip4` do the same with 4 fields. The registers are written through pointers in C and through references in C++, where their type gives the datatype and the LMUL: with LMUL 2, the registers hold 2N structures. They are native on NEON (`vld3` / `vld4`), SVE (`svld3` / `svld4`) and RVV (`vlseg3` / `vlseg4`, and a strided load per field from LMUL 4, where the segment loads of 3 or 4 registers do not exist); the other ISAs use a gather per field. Below, N pixels (r, g, b) stored as (b, g, r).
+
+=== "C API"
+
+    ```c
+    --8<-- "examples/doc/rearrangements/c.c:structures"
+    ```
+
+=== "C++ Functional API"
+
+    ```cpp
+    --8<-- "examples/doc/rearrangements/fun.cpp:structures"
+    ```
+
+=== "C++ Object API"
+
+    ```cpp
+    --8<-- "examples/doc/rearrangements/obj.cpp:structures"
     ```
 
 ---

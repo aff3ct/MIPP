@@ -87,6 +87,8 @@ A function that reads or writes a block of memory **starts with its memory verb*
 | `load`, `loadu`, `store`, `storeu` | plain accesses (aligned / unaligned) |
 | `loadu_unzip(p)` | `unzip(loadu(p))`: separates the even and the odd elements of the memory |
 | `storeu_zip(p, v)` | `storeu(p, zip(v))`: interleaves the two halves of the register in memory |
+| `loadu_unzip3(p, a, b, c)`, `loadu_unzip4` | separates N structures of 3 (4) fields, one register per field: the generalization of `loadu_unzip` to more fields, whose result does not fit in one register (the registers are written through pointers / references) |
+| `storeu_zip3(p, a, b, c)`, `storeu_zip4` | stores the registers as N structures of 3 (4) fields |
 | `storeu_compress(p, v, m)` | stores exactly the active lanes, packed, and returns their number |
 | `storeuf_compress(p, v, m)` | the same, but may write a **f**ull register (faster without a native masked store) |
 | `loadu_expand(p, m)` | reads `count(m)` elements into the active lanes |
@@ -108,6 +110,7 @@ The operations are named after what they do on the lanes, not after one instruct
 | `swap2` | `shuffle` | `rev64` | — |
 | `select(m, a, b)` | `blendv(b, a, m)` | `bsl` | `vmerge` |
 | `loadu_unzip` / `storeu_zip` | — | `vld2` / `vst2` | `vlseg2` / `vsseg2` |
+| `loadu_unzip3` / `storeu_zip3` (`4`) | — | `vld3` / `vst3` (`vld4` / `vst4`) | `vlseg3` / `vsseg3` (`vlseg4` / `vsseg4`) |
 | `xorsign` | — | — | `vfsgnjx` |
 
 ---

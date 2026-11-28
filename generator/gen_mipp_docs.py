@@ -649,7 +649,7 @@ def match_args_type_cpp(arg_type, cast=False, ret=False, fixed_dtype=False, lmul
     if arg_type == "msk":
         t_param = "T2" if (cast and ret) else ("T1" if cast else "T")
         return f"vm<{t_param}{lmul_str}>"
-    elif arg_type == "reg":
+    elif arg_type in ("reg", "regout"):
         t_param = "T2" if (cast and ret) else ("T1" if cast else "T")
         return f"vd<{t_param}{lmul_str}>"
     elif arg_type == "val":
@@ -668,7 +668,7 @@ def match_args_type_obj(arg_type, cast=False, ret=False, fixed_dtype=False, lmul
     if arg_type == "msk":
         t_param = "T2" if (cast and ret) else ("T1" if cast else "T")
         return f"Vm<{t_param}{lmul_str}>"
-    elif arg_type == "reg":
+    elif arg_type in ("reg", "regout"):
         t_param = "T2" if (cast and ret) else ("T1" if cast else "T")
         return f"Vd<{t_param}{lmul_str}>"
     elif arg_type == "val":
@@ -685,6 +685,8 @@ def match_args_type_c(arg_type, cast=False, ret=False, fixed_dtype=False):
         return "vm_{type 2}_t" if (cast and ret) else ("vm_{type 1}_t" if cast else "vm_{type}_t")
     elif arg_type == "reg":
         return "vd_{type 2}_t" if (cast and ret) else ("vd_{type 1}_t" if cast else "vd_{type}_t")
+    elif arg_type == "regout":
+        return "vd_{type}_t*"
     elif arg_type == "val":
         return f"{fixed_dtype}_t" if fixed_dtype else "{type}_t"
     elif arg_type == "ptr":
@@ -760,7 +762,7 @@ class SpecFuncInfo:
         # `mipp::sub(s, r)`), `lshift_vs` is `mipp::lshift(r, n)`
         if forms.FORM_OF_KEY in interfaces.get(self.func_name, {}) or self.func_name in ("lshift_vs", "rshift_vs", "rshiftl_vs"):
             return interfaces[self.func_name].get("cpp_name", self.func_name)
-        has_reg_or_msk_arg = any(arg["type"] in ("reg", "msk") for arg in self.args)
+        has_reg_or_msk_arg = any(arg["type"] in ("reg", "regout", "msk") for arg in self.args)
         if has_reg_or_msk_arg and self.func_name.endswith("_k"):
             return self.func_name[:-2]
         return self.func_name
@@ -827,9 +829,11 @@ class SpecFuncInfo:
                 type_str = index_reg_type_cpp("vd", fixed, lmul) or type_str
             elif arg_type == "ptr" and not is_const:
                 type_str = type_str.replace("const ", "", 1)  # written pointer (stores, scatter)
+            elif arg_type == "regout":
+                type_str += "&"  # register written by the function (loadu_unzip3...)
             const_prefix = "const " if (is_const and not type_str.startswith("const ")) else ""
 
-            if arg_type == "reg":
+            if arg_type in ("reg", "regout"):
                 name = f"vd{cnt_reg}"
                 cnt_reg += 1
             elif arg_type == "msk":
@@ -888,7 +892,7 @@ class SpecFuncInfo:
             ret_lmul_arg = f", {rl}" if rl != 1 else ""
             return f"{tmpl_str}{type_name}<T_DST{ret_lmul_arg}> {cpp_name}(const {type_name}<T_SRC{lmul_arg}>& {arg_name});"
 
-        has_simd_arg = any(arg["type"] in ("reg", "msk") for arg in self.args)
+        has_simd_arg = any(arg["type"] in ("reg", "regout", "msk") for arg in self.args)
         returns_simd = self.ret["type"] in ("reg", "msk")
         if not has_simd_arg and returns_simd:
             func_call_name = f"{self.func_name}_obj"
@@ -932,10 +936,12 @@ class SpecFuncInfo:
 
             if arg_type in ("reg", "msk"):
                 type_str = f"const {type_str}&"
+            elif arg_type == "regout":
+                type_str = f"{type_str}&"  # register written by the function (loadu_unzip3...)
             elif is_const and not type_str.startswith("const "):
                 type_str = f"const {type_str}"
 
-            if arg_type == "reg":
+            if arg_type in ("reg", "regout"):
                 name = f"vd{cnt_reg}"
                 cnt_reg += 1
             elif arg_type == "msk":

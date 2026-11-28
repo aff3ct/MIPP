@@ -87,6 +87,20 @@ static void interleaved()
     for (int i = 0; i < n; i++) DOC_CHECK(O1[i] == X[2 * i] * X[2 * i] + X[2 * i + 1] * X[2 * i + 1]);
 }
 
+// §4: structures of 3 fields
+static void structures()
+{
+    // --8<-- [start:structures]
+    // N pixels (r, g, b) one after the other in X, stored as (b, g, r) in O1
+    mipp::vd<float> r, g, b;
+    mipp::loadu_unzip3(X, r, g, b); // r: the red of the N pixels, g: the green, b: the blue
+    mipp::storeu_zip3(O1, b, g, r);
+    // --8<-- [end:structures]
+    const int n = (int)mipp::N<float>();
+    for (int i = 0; i < n; i++)
+        for (int c = 0; c < 3; c++) DOC_CHECK(O1[3 * i + c] == X[3 * i + 2 - c]);
+}
+
 // §5: permutations
 static void permutations()
 {
@@ -157,6 +171,7 @@ int main()
     named();
     slide();
     interleaved();
+    structures();
     permutations();
     filter();
     transpositions();

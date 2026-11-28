@@ -808,5 +808,131 @@
                 "charac": "RO"
             }
         ]
+    },
+    "ret_void_4args_ptr_reg_reg_reg": {
+        "ret": {
+            "type": false,
+            "fixeddatatype": false,
+            "charac": "WO"
+        },
+        "args": [
+            {
+                "type": "ptr",
+                "fixeddatatype": false,
+                "charac": "WO"
+            },
+            {
+                "type": "reg",
+                "fixeddatatype": false,
+                "charac": "RO"
+            },
+            {
+                "type": "reg",
+                "fixeddatatype": false,
+                "charac": "RO"
+            },
+            {
+                "type": "reg",
+                "fixeddatatype": false,
+                "charac": "RO"
+            }
+        ]
+    },
+    "ret_void_4args_ptr_regout_regout_regout": {
+        "ret": {
+            "type": false,
+            "fixeddatatype": false,
+            "charac": "WO"
+        },
+        "args": [
+            {
+                "type": "ptr",
+                "fixeddatatype": false,
+                "charac": "RO"
+            },
+            {
+                "type": "regout",
+                "fixeddatatype": false,
+                "charac": "WO"
+            },
+            {
+                "type": "regout",
+                "fixeddatatype": false,
+                "charac": "WO"
+            },
+            {
+                "type": "regout",
+                "fixeddatatype": false,
+                "charac": "WO"
+            }
+        ]
+    },
+    "ret_void_5args_ptr_reg_reg_reg_reg": {
+        "ret": {
+            "type": false,
+            "fixeddatatype": false,
+            "charac": "WO"
+        },
+        "args": [
+            {
+                "type": "ptr",
+                "fixeddatatype": false,
+                "charac": "WO"
+            },
+            {
+                "type": "reg",
+                "fixeddatatype": false,
+                "charac": "RO"
+            },
+            {
+                "type": "reg",
+                "fixeddatatype": false,
+                "charac": "RO"
+            },
+            {
+                "type": "reg",
+                "fixeddatatype": false,
+                "charac": "RO"
+            },
+            {
+                "type": "reg",
+                "fixeddatatype": false,
+                "charac": "RO"
+            }
+        ]
+    },
+    "ret_void_5args_ptr_regout_regout_regout_regout": {
+        "ret": {
+            "type": false,
+            "fixeddatatype": false,
+            "charac": "WO"
+        },
+        "args": [
+            {
+                "type": "ptr",
+                "fixeddatatype": false,
+                "charac": "RO"
+            },
+            {
+                "type": "regout",
+                "fixeddatatype": false,
+                "charac": "WO"
+            },
+            {
+                "type": "regout",
+                "fixeddatatype": false,
+                "charac": "WO"
+            },
+            {
+                "type": "regout",
+                "fixeddatatype": false,
+                "charac": "WO"
+            },
+            {
+                "type": "regout",
+                "fixeddatatype": false,
+                "charac": "WO"
+            }
+        ]
     }
 }

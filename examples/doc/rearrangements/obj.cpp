@@ -8,6 +8,7 @@
 DOC_ALIGNED static float A[DOC_BUF];
 DOC_ALIGNED static float B[DOC_BUF];
 DOC_ALIGNED static float X[DOC_BUF];
+DOC_ALIGNED static float O1[DOC_BUF];
 DOC_ALIGNED static uint32_t IDX[DOC_BUF];
 DOC_ALIGNED static float OUT[DOC_BUF + 64]; // the filter of §6 writes up to one register past the count
 
@@ -73,6 +74,20 @@ static void interleaved()
     // --8<-- [end:interleaved]
     const int n = (int)mipp::N<float>();
     for (int i = 0; i < n; i++) DOC_CHECK(mag2[i] == X[2 * i] * X[2 * i] + X[2 * i + 1] * X[2 * i + 1]);
+}
+
+// §4: structures of 3 fields
+static void structures()
+{
+    // --8<-- [start:structures]
+    // N pixels (r, g, b) one after the other in X, stored as (b, g, r) in O1
+    mipp::Vd<float> r, g, b;
+    mipp::loadu_unzip3(X, r, g, b); // r: the red of the N pixels, g: the green, b: the blue
+    mipp::storeu_zip3(O1, b, g, r);
+    // --8<-- [end:structures]
+    const int n = (int)mipp::N<float>();
+    for (int i = 0; i < n; i++)
+        for (int c = 0; c < 3; c++) DOC_CHECK(O1[3 * i + c] == X[3 * i + 2 - c]);
 }
 
 // §5: permutations
@@ -144,6 +159,7 @@ int main()
     named();
     slide();
     interleaved();
+    structures();
     permutations();
     filter();
     transpositions();

@@ -106,7 +106,11 @@ def _params(proto, dt_par, isa, mask_kind, dt_ret=None):
     for arg in proto["args"]:
         realdatatype = resolve_param_datatype(arg, dt_par, dt_ret or dt_par)
         kind = arg["type"]
-        if kind in cnt:
+        if kind == "regout":
+            # a register written by the function (pointer): numbered with the registers
+            name = "vd" + str(cnt["reg"])
+            cnt["reg"] += 1
+        elif kind in cnt:
             name = {"reg": "vd", "msk": "vm", "val": "s", "ptr": "p"}[kind] + str(cnt[kind])
             cnt[kind] += 1
         elif kind == "vindex":
@@ -307,9 +311,17 @@ def _lane_crossing_body(ctx, params):
         lines.append(f"return {d2('select')}(vm0, t, {other});")
         return "\n".join(lines)
     args = []
+    outs = []
     for p in params:
         n = p["name"]
-        if p["kind"] == "reg":
+        if p["kind"] == "regout":
+            # written by the scalar function, then copied to the d2 register (lanes after the d2 ones: zeros)
+            s_type = build_reg(p["dt"], scalar_isa, -2, True, False)
+            v_type = build_reg(p["dt"], ctx.isa, -2, True, False)
+            lines.append(f"union {{ {v_type} v; {s_type} s; }} s_{n}; memset(&s_{n}, 0, sizeof(s_{n}));")
+            args.append(f"&s_{n}.s")
+            outs.append(f"*{n} = s_{n}.v;")
+        elif p["kind"] == "reg":
             # through a union, not a memcpy from the parameter: see candidate_resolver._register_to_scalar
             s_type = build_reg(p["dt"], scalar_isa, -2, True, False)
             v_type = build_reg(p["dt"], ctx.isa, -2, True, False)
@@ -327,9 +339,9 @@ def _lane_crossing_body(ctx, params):
         lines.append(f"return {scalar_f}({', '.join(args)});")
         return "\n".join(lines)
     if ctx.proto["ret"]["type"] != "reg":
-        # store-like function: the scalar function writes the memory
+        # store-like function: the scalar function writes the memory (and the output registers)
         lines.append(f"{scalar_f}({', '.join(args)});")
-        return "\n".join(lines)
+        return "\n".join(lines + outs)
     s_ret = build_reg(datatypes[ctx.dt_ret], scalar_isa, -2, True, False)
     lines.append(f"{s_ret} sres = {scalar_f}({', '.join(args)});")
     lines.append(f"{ctx.ret_type()} res; memset(&res, 0, sizeof(res));")

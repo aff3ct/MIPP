@@ -949,6 +949,24 @@
             "template": "load"
         }
     ],
+    "loadu_unzip3": [
+        {
+            "instr_name": "ld3",
+            "datatypes": "all_datatypes",
+            "template": "loadu_unzipn",
+            "skip_audit_level": true,
+            "skip_audit_level_reason": "svget / svcreate of the tuple are not instructions"
+        }
+    ],
+    "loadu_unzip4": [
+        {
+            "instr_name": "ld4",
+            "datatypes": "all_datatypes",
+            "template": "loadu_unzipn",
+            "skip_audit_level": true,
+            "skip_audit_level_reason": "svget / svcreate of the tuple are not instructions"
+        }
+    ],
     "lshift": [
         {
             "instr_name": "lsl",
@@ -1600,6 +1618,24 @@
             "instr_name": "st1",
             "datatypes": "all_datatypes",
             "template": "store"
+        }
+    ],
+    "storeu_zip3": [
+        {
+            "instr_name": "st3",
+            "datatypes": "all_datatypes",
+            "template": "storeu_zipn",
+            "skip_audit_level": true,
+            "skip_audit_level_reason": "svget / svcreate of the tuple are not instructions"
+        }
+    ],
+    "storeu_zip4": [
+        {
+            "instr_name": "st4",
+            "datatypes": "all_datatypes",
+            "template": "storeu_zipn",
+            "skip_audit_level": true,
+            "skip_audit_level_reason": "svget / svcreate of the tuple are not instructions"
         }
     ],
     "sub": [

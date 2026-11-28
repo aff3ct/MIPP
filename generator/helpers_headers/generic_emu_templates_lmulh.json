@@ -281,6 +281,26 @@
             "return %unzip<tp>%(%loadu<tp>%(p0));"
         ]
     },
+    "loadu_unzip3": {
+        "format": "long",
+        "code": [
+            "{% set halves = {2: [1], 4: [2, 1], 8: [4, 2, 1]}[lmul] %}",
+            "{% macro piece(v, p) -%}{{ v }}{% set ns = namespace(p=p) %}{% for h in halves %}{% if ns.p >= h %}.hi{% set ns.p = ns.p - h %}{% else %}.lo{% endif %}{% endfor %}{%- endmacro %}",
+            "// the register j of the groups: the 3 n1 elements of the structures [j n1, (j + 1) n1), n1 the lanes of LMUL 1",
+            "{% for j in range(lmul) %}%loadu_unzip3<c:tp|b:tp|m:tp/{{ lmul }}>%(p0 + {{ 3 * j }} * %N<tp|m:tp/{{ lmul }}>%, &{{ piece('(*vd0)', j) }}, &{{ piece('(*vd1)', j) }}, &{{ piece('(*vd2)', j) }});",
+            "{% endfor %}"
+        ]
+    },
+    "loadu_unzip4": {
+        "format": "long",
+        "code": [
+            "{% set halves = {2: [1], 4: [2, 1], 8: [4, 2, 1]}[lmul] %}",
+            "{% macro piece(v, p) -%}{{ v }}{% set ns = namespace(p=p) %}{% for h in halves %}{% if ns.p >= h %}.hi{% set ns.p = ns.p - h %}{% else %}.lo{% endif %}{% endfor %}{%- endmacro %}",
+            "// the register j of the groups: the 4 n1 elements of the structures [j n1, (j + 1) n1), n1 the lanes of LMUL 1",
+            "{% for j in range(lmul) %}%loadu_unzip4<c:tp|b:tp|m:tp/{{ lmul }}>%(p0 + {{ 4 * j }} * %N<tp|m:tp/{{ lmul }}>%, &{{ piece('(*vd0)', j) }}, &{{ piece('(*vd1)', j) }}, &{{ piece('(*vd2)', j) }}, &{{ piece('(*vd3)', j) }});",
+            "{% endfor %}"
+        ]
+    },
     "permute": {
         "format": "long",
         "code": [
@@ -546,6 +566,26 @@
         "format": "long",
         "code": [
             "%storeu<tp>%(p0, %zip<tp>%(vd0));"
+        ]
+    },
+    "storeu_zip3": {
+        "format": "long",
+        "code": [
+            "{% set halves = {2: [1], 4: [2, 1], 8: [4, 2, 1]}[lmul] %}",
+            "{% macro piece(v, p) -%}{{ v }}{% set ns = namespace(p=p) %}{% for h in halves %}{% if ns.p >= h %}.hi{% set ns.p = ns.p - h %}{% else %}.lo{% endif %}{% endfor %}{%- endmacro %}",
+            "// the register j of the groups: the 3 n1 elements of the structures [j n1, (j + 1) n1), n1 the lanes of LMUL 1",
+            "{% for j in range(lmul) %}%storeu_zip3<c:tp|b:tp|m:tp/{{ lmul }}>%(p0 + {{ 3 * j }} * %N<tp|m:tp/{{ lmul }}>%, {{ piece('vd0', j) }}, {{ piece('vd1', j) }}, {{ piece('vd2', j) }});",
+            "{% endfor %}"
+        ]
+    },
+    "storeu_zip4": {
+        "format": "long",
+        "code": [
+            "{% set halves = {2: [1], 4: [2, 1], 8: [4, 2, 1]}[lmul] %}",
+            "{% macro piece(v, p) -%}{{ v }}{% set ns = namespace(p=p) %}{% for h in halves %}{% if ns.p >= h %}.hi{% set ns.p = ns.p - h %}{% else %}.lo{% endif %}{% endfor %}{%- endmacro %}",
+            "// the register j of the groups: the 4 n1 elements of the structures [j n1, (j + 1) n1), n1 the lanes of LMUL 1",
+            "{% for j in range(lmul) %}%storeu_zip4<c:tp|b:tp|m:tp/{{ lmul }}>%(p0 + {{ 4 * j }} * %N<tp|m:tp/{{ lmul }}>%, {{ piece('vd0', j) }}, {{ piece('vd1', j) }}, {{ piece('vd2', j) }}, {{ piece('vd3', j) }});",
+            "{% endfor %}"
         ]
     },
     "storeuf_compress": {

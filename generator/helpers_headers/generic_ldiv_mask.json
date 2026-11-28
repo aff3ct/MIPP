@@ -196,6 +196,45 @@
             ]
         }
     ],
+    "loadu_unzip3": [
+        {
+            "level": 3,
+            "variants": [
+                "u"
+            ],
+            "code": [
+                "// the 3 N elements of the half-vectors in a buffer of the full registers (the others: 0)",
+                "%s<tp>% buf[3 * %N<tp|m:tp*2>%];",
+                "for (unsigned i = 0; i < 3 * %N<tp|m:tp*2>%; i++)",
+                "\tbuf[i] = (i < 3 * %N<tp>%) ? p0[i] : 0;",
+                "%vd<tp|m:tp*2>% r0, r1, r2;",
+                "{{ call1('loadu_unzip3', 'buf', '&r0', '&r1', '&r2') }};",
+                "vd0->vd = r0.vd;",
+                "vd1->vd = r1.vd;",
+                "vd2->vd = r2.vd;"
+            ]
+        }
+    ],
+    "loadu_unzip4": [
+        {
+            "level": 3,
+            "variants": [
+                "u"
+            ],
+            "code": [
+                "// the 4 N elements of the half-vectors in a buffer of the full registers (the others: 0)",
+                "%s<tp>% buf[4 * %N<tp|m:tp*2>%];",
+                "for (unsigned i = 0; i < 4 * %N<tp|m:tp*2>%; i++)",
+                "\tbuf[i] = (i < 4 * %N<tp>%) ? p0[i] : 0;",
+                "%vd<tp|m:tp*2>% r0, r1, r2, r3;",
+                "{{ call1('loadu_unzip4', 'buf', '&r0', '&r1', '&r2', '&r3') }};",
+                "vd0->vd = r0.vd;",
+                "vd1->vd = r1.vd;",
+                "vd2->vd = r2.vd;",
+                "vd3->vd = r3.vd;"
+            ]
+        }
+    ],
     "load|loadu": [
         {
             "level": 3,
@@ -343,6 +382,38 @@
                 "for (unsigned i = 0; i < %N<tp|m:tp*2>%; i++)",
                 "\tbuf[i] = (i < %N<tp>%) ? vals[i] : 0;",
                 "{{ ret_d2(call1('set_k', 'buf')) }}"
+            ]
+        }
+    ],
+    "storeu_zip3": [
+        {
+            "level": 3,
+            "variants": [
+                "u"
+            ],
+            "code": [
+                "{{ wrap('vd0', 'vd1', 'vd2') }}",
+                "// the full registers in a buffer, then its first 3 N elements",
+                "%s<tp>% buf[3 * %N<tp|m:tp*2>%];",
+                "{{ call1('storeu_zip3', 'buf', 'w_vd0', 'w_vd1', 'w_vd2') }};",
+                "for (unsigned i = 0; i < 3 * %N<tp>%; i++)",
+                "\tp0[i] = buf[i];"
+            ]
+        }
+    ],
+    "storeu_zip4": [
+        {
+            "level": 3,
+            "variants": [
+                "u"
+            ],
+            "code": [
+                "{{ wrap('vd0', 'vd1', 'vd2', 'vd3') }}",
+                "// the full registers in a buffer, then its first 4 N elements",
+                "%s<tp>% buf[4 * %N<tp|m:tp*2>%];",
+                "{{ call1('storeu_zip4', 'buf', 'w_vd0', 'w_vd1', 'w_vd2', 'w_vd3') }};",
+                "for (unsigned i = 0; i < 4 * %N<tp>%; i++)",
+                "\tp0[i] = buf[i];"
             ]
         }
     ],

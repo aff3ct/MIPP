@@ -211,7 +211,7 @@ def _emit_imm_template(funcs, f, dt_par, dt_ret, isa, cpp_func_name, c_func_name
         raise ValueError(f"'{f}': immediate version without a final integer argument ({proto})")
     int_t, arg = m.group(1), m.group(2)
     proto = proto[:m.start()] + ")"
-    call = build_call(funcs[f]["proto"], dt_par, dt_ret, "", c_func_name, lmul, False)
+    call = build_call(funcs[f]["proto"], dt_par, dt_ret, "", c_func_name, lmul, False, cpp=True)
     call = re.sub(r"\b" + arg + r"\b", f"({int_t})S", call)
     lo, op, hi = _IMM_CPP_RANGES[rng]
     n = f"N<{dt_par}_t, {lmul}, ISA::{isa['name'].upper()}>()"
@@ -557,10 +557,10 @@ def _mask_tpl_spec(file, proto, dt_par, dt_ret, cpp_func_name, c_base, mk_letter
         if mask_kind == "masks":
             print("\t(void)vdsrc;", file=file)
         c_symbol = f"{c_base}_{lmul_str}"
-        call = build_call(proto, dt_par, dt_ret, isa, c_symbol, lmul, isa_name=isa_name, masked_version=False)
+        call = build_call(proto, dt_par, dt_ret, isa, c_symbol, lmul, isa_name=isa_name, masked_version=False, cpp=True)
     else:
         c_symbol = f"{c_base}_{mask_kind}_{lmul_str}"
-        call = build_call(proto, dt_par, dt_ret, isa, c_symbol, lmul, isa_name=isa_name, masked_version=mask_kind)
+        call = build_call(proto, dt_par, dt_ret, isa, c_symbol, lmul, isa_name=isa_name, masked_version=mask_kind, cpp=True)
     print("\t" + call + ";", file=file)
     print("}", file=file)
 
@@ -737,7 +737,7 @@ def _gen_cpp_functions_isa(include_manager, isa, funcs):
                 for lmul in [l for l in all_lmul if isa_provides_lmul(isa, funcs[f]["proto"], l) and is_defined_for_dt_lmul(funcs[f]["proto"], dt, l)]:
                     proto_ = build_proto(funcs[f]["proto"], dt_par, dt_ret, isa, cpp_func_name, lmul, isa_name=True, cpp=True)
                     print(proto_ + " {", file=file)
-                    _print_cpp_body(funcs, f, proto_, build_call(funcs[f]["proto"], dt_par, dt_ret, "", c_func_name + "_m" + str(lmul), lmul, False), file)
+                    _print_cpp_body(funcs, f, proto_, build_call(funcs[f]["proto"], dt_par, dt_ret, "", c_func_name + "_m" + str(lmul), lmul, False, cpp=True), file)
                     print("}", file=file)
                     _emit_imm_template(funcs, f, dt_par, dt_ret, isa, cpp_func_name, c_func_name + "_m" + str(lmul), lmul, file)
                 mask_status = funcs[f]["variants"]
@@ -747,7 +747,7 @@ def _gen_cpp_functions_isa(include_manager, isa, funcs):
                     ldiv = -2
                     proto_ = build_proto(funcs[f]["proto"], dt_par, dt_ret, isa, cpp_func_name, ldiv, isa_name=True, cpp=True)
                     print(proto_ + " {", file=file)
-                    _print_cpp_body(funcs, f, proto_, build_call(funcs[f]["proto"], dt_par, dt_ret, "", c_func_name + "_d" + str(-ldiv), ldiv, False), file)
+                    _print_cpp_body(funcs, f, proto_, build_call(funcs[f]["proto"], dt_par, dt_ret, "", c_func_name + "_d" + str(-ldiv), ldiv, False, cpp=True), file)
                     print("}", file=file)
                     _emit_imm_template(funcs, f, dt_par, dt_ret, isa, cpp_func_name, c_func_name + "_d" + str(-ldiv), ldiv, file)
                 
@@ -793,7 +793,7 @@ def _gen_cpp_functions_isa(include_manager, isa, funcs):
                     file_u = include_manager.get_fd(layer_name, f, variant="u", lmul=lmul)
                     proto_ = build_proto(funcs[f]["proto"], dt_par, dt_ret, isa, cpp_func_name, lmul, isa_name=True, cpp=True)
                     print(proto_ + " {", file=file_u)
-                    _print_cpp_body(funcs, f, proto_, build_call(funcs[f]["proto"], dt_par, dt_ret, "", c_func_name + "_m" + str(lmul), lmul, False), file_u)
+                    _print_cpp_body(funcs, f, proto_, build_call(funcs[f]["proto"], dt_par, dt_ret, "", c_func_name + "_m" + str(lmul), lmul, False, cpp=True), file_u)
                     print("}", file=file_u)
                     _emit_imm_template(funcs, f, dt_par, dt_ret, isa, cpp_func_name, c_func_name + "_m" + str(lmul), lmul, file_u)
 
@@ -803,7 +803,7 @@ def _gen_cpp_functions_isa(include_manager, isa, funcs):
                     file_u = include_manager.get_fd(layer_name, f, variant="u", lmul=ldiv)
                     proto_ = build_proto(funcs[f]["proto"], dt_par, dt_ret, isa, cpp_func_name, ldiv, isa_name=True, cpp=True)
                     print(proto_ + " {", file=file_u)
-                    _print_cpp_body(funcs, f, proto_, build_call(funcs[f]["proto"], dt_par, dt_ret, "", c_func_name + "_d" + str(-ldiv), ldiv, False), file_u)
+                    _print_cpp_body(funcs, f, proto_, build_call(funcs[f]["proto"], dt_par, dt_ret, "", c_func_name + "_d" + str(-ldiv), ldiv, False, cpp=True), file_u)
                     print("}", file=file_u)
                     _emit_imm_template(funcs, f, dt_par, dt_ret, isa, cpp_func_name, c_func_name + "_d" + str(-ldiv), ldiv, file_u)
                 

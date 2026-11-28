@@ -85,6 +85,20 @@ static void interleaved(void)
     for (int i = 0; i < n; i++) DOC_CHECK(O1[i] == X[2 * i] * X[2 * i] + X[2 * i + 1] * X[2 * i + 1]);
 }
 
+/* §4: structures of 3 fields */
+static void structures(void)
+{
+    // --8<-- [start:structures]
+    // N pixels (r, g, b) one after the other in X, stored as (b, g, r) in O1
+    vd_float32_t r, g, b;
+    mipp_loadu_unzip3_float32(X, &r, &g, &b); // r: the red of the N pixels, g: the green, b: the blue
+    mipp_storeu_zip3_float32(O1, b, g, r);
+    // --8<-- [end:structures]
+    const int n = (int)MIPP_N_FLOAT32;
+    for (int i = 0; i < n; i++)
+        for (int c = 0; c < 3; c++) DOC_CHECK(O1[3 * i + c] == X[3 * i + 2 - c]);
+}
+
 /* §5: permutations */
 static void permutations(void)
 {
@@ -156,6 +170,7 @@ int main(void)
     named();
     slide();
     interleaved();
+    structures();
     permutations();
     filter();
     transpositions();

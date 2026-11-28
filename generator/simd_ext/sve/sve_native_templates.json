@@ -145,6 +145,14 @@
         "format": "short",
         "code": "{{ isa.prefix }}ld1_{{ isa_dt_par.data_ext }}(vm0.vm, ({{ isa_dt_par.to_ptr }}*) p0);"
     },
+    "loadu_unzipn": {
+        "format": "long",
+        "code": [
+            "// a register per field of the structures",
+            "const {{ isa_dt_par.reg[:-2] }}x{{ instr_name[2] }}_t t = {{ isa.prefix }}{{ instr_name }}_{{ isa_dt_par.data_ext }}(svptrue_{{ isa_dt_par.data_ext_logi }}(), ({{ isa_dt_par.to_ptr }}*) p0);",
+            "{% for k in range(instr_name[2] | int) %}{{ '\\n' if k else '' }}vd{{ k }}->vd = {{ isa.prefix }}get{{ instr_name[2] }}_{{ isa_dt_par.data_ext }}(t, {{ k }});{% endfor %}"
+        ]
+    },
     "notb_k": {
         "format": "short",
         "code": [
@@ -346,6 +354,12 @@
     "storent_m": {
         "format": "short",
         "code": "{{ isa.prefix }}stnt1_{{ isa_dt_par.data_ext }}(vm0.vm, ({{ isa_dt_par.to_ptr }}*) p0, vd0.vd);"
+    },
+    "storeu_zipn": {
+        "format": "long",
+        "code": [
+            "{{ isa.prefix }}{{ instr_name }}_{{ isa_dt_par.data_ext }}(svptrue_{{ isa_dt_par.data_ext_logi }}(), ({{ isa_dt_par.to_ptr }}*) p0, {{ isa.prefix }}create{{ instr_name[2] }}_{{ isa_dt_par.data_ext }}({% for k in range(instr_name[2] | int) %}{{ ', ' if k else '' }}vd{{ k }}.vd{% endfor %}));"
+        ]
     },
     "ter_m": {
         "format": "short",

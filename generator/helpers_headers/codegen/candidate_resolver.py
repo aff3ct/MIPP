@@ -227,6 +227,17 @@ def _build_fallback_statements(isa, funcs, f, dt, mask_kind, cond, lmul, target_
             vector_type = build_type("reg", realdatatype, isa, resolve_arg_lmul(arg, lmul, dt_par, dt_ret), True, False)
             _register_to_scalar(pre_statements, arg_name, vector_type, scalar_type)
             call_args.append(f"s_{arg_name}.s")
+        elif arg_type_name == "regout":
+            # register written by the function (pointer): the scalar register is copied back after the call
+            arg_name = f"vd{cnt_reg}"
+            cnt_reg += 1
+            arg_lmul = resolve_arg_lmul(arg, target_scalar_lmul, dt_par, dt_ret)
+            scalar_type = build_type("reg", realdatatype, scalar_isa, arg_lmul, True, False)
+            vector_type = build_type("reg", realdatatype, isa, resolve_arg_lmul(arg, lmul, dt_par, dt_ret), True, False)
+            pre_statements.append(f"\tunion {{ {vector_type} v; {scalar_type} s; }} s_{arg_name};")
+            pre_statements.append(f"\tmemset(&s_{arg_name}, 0, sizeof(s_{arg_name}));")
+            call_args.append(f"&s_{arg_name}.s")
+            post_statements.append(f"\t*{arg_name} = s_{arg_name}.v;")
         elif arg_type_name == "msk":
             arg_name = f"vm{cnt_msk}"
             cnt_msk += 1
