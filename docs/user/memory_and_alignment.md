@@ -10,7 +10,7 @@ SIMD vector instructions operate most efficiently when data addresses align with
 
 ### 1.1. Required Alignment per Architecture
 
-MIPP provides the `mipp::req_alignment<ISA>()` compile-time helper (and architecture sizing macros `MIPP_[ISA]_RVD_SIZE_BYTE`) declaring the required byte alignment:
+MIPP provides the `mipp::req_alignment<ISA>()` compile-time helper (and architecture sizing macros `MIPP_[ISA]_VD_SIZE_BYTE`) declaring the required byte alignment:
 
 | Architecture | Vector Register Width | Required Alignment (`req_alignment`) |
 | :--- | :--- | :--- |
@@ -18,9 +18,9 @@ MIPP provides the `mipp::req_alignment<ISA>()` compile-time helper (and architec
 | **ARM NEON** | 128-bit | **16 bytes** |
 | **x86 AVX / AVX2** | 256-bit | **32 bytes** |
 | **x86 AVX-512** | 512-bit | **64 bytes** |
-| **RISC-V Vector (RVV)** | `VLEN` bits | `MIPP_RVV_RVD_SIZE_BYTE` |
-| **ARM SVE** | `VL` bits | `MIPP_SVE_RVD_SIZE_BYTE` |
-| **Scalar Target** | Sized to `MIPP_SCALAR_SIZE` | `MIPP_SCALAR_RVD_SIZE_BYTE` |
+| **RISC-V Vector (RVV)** | `VLEN` bits | `MIPP_RVV_VD_SIZE_BYTE` |
+| **ARM SVE** | `VL` bits | `MIPP_SVE_VD_SIZE_BYTE` |
+| **Scalar Target** | Sized to `MIPP_SCALAR_SIZE` | `MIPP_SCALAR_VD_SIZE_BYTE` |
 
 ### 1.2. Allocating Aligned Memory
 
@@ -30,7 +30,7 @@ MIPP allocates memory aligned for its aligned loads and stores (on the register 
 --8<-- "examples/doc/memory_and_alignment/alloc.cpp:alloc"
 ```
 
-In C: `mipp_malloc(bytes)` (the size is rounded up to a multiple of the alignment, `NULL` on failure), `mipp_free(p)` and `mipp_is_aligned(p)`. `MIPP_REQUIRED_ALIGNMENT` is `MIPP_RVD_SIZE_BYTE`.
+In C: `mipp_malloc(bytes)` (the size is rounded up to a multiple of the alignment, `NULL` on failure), `mipp_free(p)` and `mipp_is_aligned(p)`. `MIPP_REQUIRED_ALIGNMENT` is `MIPP_VD_SIZE_BYTE`.
 
 ---
 

@@ -7,7 +7,7 @@
       "description": "Memory aligned for the aligned loads and stores, on `MIPP_REQUIRED_ALIGNMENT` bytes (the size of a register). The C size is rounded up to a multiple of the alignment; `NULL` / `nullptr` on failure.",
       "apis": {
         "c99": [
-          "#define MIPP_REQUIRED_ALIGNMENT (MIPP_RVD_SIZE_BYTE)",
+          "#define MIPP_REQUIRED_ALIGNMENT (MIPP_VD_SIZE_BYTE)",
           "void* mipp_malloc(size_t bytes);",
           "void mipp_free(void* p);",
           "int mipp_is_aligned(const void* p);"

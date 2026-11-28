@@ -32,7 +32,7 @@ static void load_store(void)
     float* out_ptr = OUT;      /* aligned */
     float* uout = OUT2 + 1;    /* unaligned */
     /* --8<-- [start:load_store] */
-    vd_float32_t a = mipp_load_float32(ptr);    // ptr aligned on MIPP_RVD_SIZE_BYTE
+    vd_float32_t a = mipp_load_float32(ptr);    // ptr aligned on MIPP_VD_SIZE_BYTE
     vd_float32_t b = mipp_loadu_float32(uptr); // any address
 
     mipp_store_float32(out_ptr, a);

@@ -222,7 +222,7 @@ def _gen_ci_defines(isa_list, file):
         else:
             print("#elif " + isa["gen_define"], file=file)
             
-        print("#define MIPP_RVD_SIZE_BYTE MIPP_"+isa["name"].upper()+"_RVD_SIZE_BYTE", file=file)
+        print("#define MIPP_VD_SIZE_BYTE MIPP_"+isa["name"].upper()+"_VD_SIZE_BYTE", file=file)
 
         template = """#define MIPP_N_{{type_category_upper}}{{n_bits}} MIPP_{{isa_name_upper}}_N_{{type_category_upper}}{{n_bits}}"""
         
@@ -245,7 +245,7 @@ def _gen_ci_defines(isa_list, file):
         if i == len(isa_list)-1:
             print("#endif", file=file)
            
-    print("#define MIPP_LMUL_STRIDE(elmt_byte, m) ((MIPP_RVD_SIZE_BYTE) / (elmt_byte) * (m))", file=file)
+    print("#define MIPP_LMUL_STRIDE(elmt_byte, m) ((MIPP_VD_SIZE_BYTE) / (elmt_byte) * (m))", file=file)
 
 
 def _gen_ci_structures(isa_list, file):

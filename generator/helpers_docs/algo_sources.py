@@ -295,7 +295,7 @@ def export_algo_sources(project_root, isas):
         if os.path.isdir(os.path.join(include_dir, "mipp", "internal", "simd_ext", isa, "c")):
             tables[isa], imports[isa], includes[isa] = parse_isa(include_dir, isa)
             cpp[isa] = parse_cpp_wrappers(include_dir, isa)
-    # macros shared by all the ISAs (MIPP_RVD_SIZE_BYTE, MIPP_LMUL_STRIDE, ...): public C interface
+    # macros shared by all the ISAs (MIPP_VD_SIZE_BYTE, MIPP_LMUL_STRIDE, ...): public C interface
     iface_symbols, iface_imports = {}, set()
     parse_header(os.path.join(include_dir, "mipp", "internal", "interfaces", "c", "common.h"),
                  "interface", iface_symbols, iface_imports)
@@ -318,7 +318,7 @@ def export_algo_sources(project_root, isas):
     index = {"isas": {}}
     all_names = set().union(*[set(t) for t in tables.values()])
     for isa, symbols in tables.items():
-        # the shared interface refers to the macros of every ISA (MIPP_RVD_SIZE_BYTE -> MIPP_AVX_RVD_SIZE_BYTE)
+        # the shared interface refers to the macros of every ISA (MIPP_VD_SIZE_BYTE -> MIPP_AVX_VD_SIZE_BYTE)
         known = all_names if isa == "interface" else visible(isa)
         for name, variants in symbols.items():
             for v in variants:

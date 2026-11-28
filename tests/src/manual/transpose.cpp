@@ -159,7 +159,7 @@ TEST_CASE("transpose - C API", "[transpose]")
 #if defined(MIPP_LDIV_2)
 	MIPP_TEST_C_TRANSPOSE(float, float32, _d2, MIPP_N_FLOAT32_D2);
 	MIPP_TEST_C_TRANSPOSE(int16_t, int16, _d2, MIPP_N_INT16_D2);
-#if MIPP_RVD_SIZE_BYTE >= 32
+#if MIPP_VD_SIZE_BYTE >= 32
 	MIPP_TEST_C_TRANSPOSE_B128(int8_t, int8, _d2, MIPP_N_INT8_D2);
 #endif
 #endif

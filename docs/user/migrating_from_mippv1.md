@@ -288,7 +288,7 @@ A program that keeps the real and imaginary parts in two arrays does not need th
 | `MIPP_ENABLE_BACKTRACE` | None. | Only the few stubs of the [known limitations](implementation_levels.md#known-limitations) stop at run time (`mipp::stub_exception` in C++). |
 | `mipp::nElReg<T>()`, `mipp::nElmtsPerRegister<T>()` | `mipp::N<T>()` | |
 | `mipp::InstructionType`, `mipp::InstructionFullType`, `mipp::InstructionVersion`, `mipp::InstructionExtensions()` | `mipp_info()` | It prints the target. The macros `MIPP_SSE`, `MIPP_AVX`, `MIPP_AVX512`, `MIPP_NEON`, `MIPP_SVE`, `MIPP_RVV` and `MIPP_SCALAR` select code at compile time. |
-| `mipp::RegisterSizeBit`, `MIPP_REGISTER_SIZE` | `MIPP_RVD_SIZE_BYTE` | In bytes. |
+| `mipp::RegisterSizeBit`, `MIPP_REGISTER_SIZE` | `MIPP_VD_SIZE_BYTE` | In bytes. |
 | `find_package(MIPP)` and the target `MIPP::mipp` | The include directory of the headers. | |
 
 ---

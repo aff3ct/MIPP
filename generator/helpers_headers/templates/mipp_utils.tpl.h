@@ -14,7 +14,7 @@
 #endif
 
 /* Alignment required by the aligned loads and stores (mipp_load_*, mipp_store_*): the size of a register. */
-#define MIPP_REQUIRED_ALIGNMENT (MIPP_RVD_SIZE_BYTE)
+#define MIPP_REQUIRED_ALIGNMENT (MIPP_VD_SIZE_BYTE)
 
 /* Allocates `bytes` bytes aligned on MIPP_REQUIRED_ALIGNMENT (the size is rounded up to a multiple of the
  * alignment). Returns NULL on failure. The memory is released with mipp_free. */

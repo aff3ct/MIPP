@@ -27,7 +27,7 @@ static void capacity(void)
     const int n_f32_m4 = MIPP_N_FLOAT32_M4; // 32 on AVX2 (8 * 4)
     /* --8<-- [end:capacity] */
     DOC_CHECK(n_f32_m4 == 4 * n_f32_m1);
-    DOC_CHECK((size_t)n_f32_m1 * sizeof(float) == (size_t)MIPP_RVD_SIZE_BYTE);
+    DOC_CHECK((size_t)n_f32_m1 * sizeof(float) == (size_t)MIPP_VD_SIZE_BYTE);
 }
 
 /* §4: the same loop on half-vectors */
