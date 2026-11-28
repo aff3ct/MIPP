@@ -59,6 +59,18 @@
             "return tmp;"
         ]
     },
+    "arith_2args_vxrm": {
+        "format": "short",
+        "code": "{{ isa.prefix }}_v{{ instr_name }}_vv_{{ isa_dt_par.data_ext }}(vd0.vd, vd1.vd, __RISCV_VXRM_RNU, %N<tp>%);"
+    },
+    "arith_2args_vxrm_msk": {
+        "format": "short",
+        "code": "{{ isa.prefix }}_v{{ instr_name }}_vv_{{ isa_dt_par.data_ext }}_mu(vm0.vm, vd0.vd, vd0.vd, vd1.vd, __RISCV_VXRM_RNU, %N<tp>%);"
+    },
+    "arith_2args_vxrm_msks": {
+        "format": "short",
+        "code": "{{ isa.prefix }}_v{{ instr_name }}_vv_{{ isa_dt_par.data_ext }}_mu(vm0.vm, vdsrc.vd, vd0.vd, vd1.vd, __RISCV_VXRM_RNU, %N<tp>%);"
+    },
     "arith_3args": {
         "format": "short",
         "code": [

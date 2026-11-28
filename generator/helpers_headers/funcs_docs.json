@@ -3,6 +3,10 @@
     "description": "Computes the absolute value of each element in a vector register. The most negative integer has no positive counterpart: its absolute value is itself (`-128` in `int8`).",
     "latex": "\\text{res}_i = |vd0_i|"
   },
+  "absdiff": {
+    "description": "Absolute difference of two registers element-wise, $|a - b|$, without the overflow of $a - b$ for the unsigned types. For the signed integers the result is $|a - b|$ modulo $2^n$: read as the unsigned type of the same size, it is exact (`absdiff` of `-128` and `127` in `int8` gives `-1`, that is `255`).",
+    "latex": "\\text{res}_i = |vd0_i - vd1_i|"
+  },
   "acos": {
     "description": "Computes the arc cosine of each floating-point element in radians. On the SIMD targets (measured on SSE, AVX and NEON), the relative error is below 3e-7 in `float32` and 5e-16 in `float64`. The scalar target calls the C library.",
     "latex": "\\text{res}_i = \\arccos(vd0_i)"
@@ -62,6 +66,10 @@
   "atanh": {
     "description": "Computes the inverse hyperbolic tangent of each floating-point element. On the SIMD targets (measured on SSE, AVX and NEON), the relative error is below 1e-6 in `float32` for $|x| \\ge 0.1$, and 4e-9 in `float64`. Near 0, the error is absolute (a few 1e-8 in `float32`): below $|x| = 0.1$ the relative error grows (about 1e-4 at $|x| = 0.001$ in `float32`), and a tiny $x$ (`1e-30`) gives 0. $\\pm 1$ gives a finite value ($\\pm 44.4$ in `float32`, $\\pm 354.9$ in `float64`) instead of $\\pm\\infty$, and $\\pm\\infty$ and NaN give a number instead of NaN. The scalar target calls the C library.",
     "latex": "\\text{res}_i = \\operatorname{artanh}(vd0_i)"
+  },
+  "avg": {
+    "description": "Average of two integer registers element-wise, rounded up: $(a + b + 1) \\gg 1$, computed without overflow (`pavgb` of x86, `vrhadd` of NEON). For the signed types the rounding is toward $+\\infty$: the average of `-1` and `-2` is `-1`.",
+    "latex": "\\text{res}_i = \\left\\lfloor \\frac{vd0_i + vd1_i + 1}{2} \\right\\rfloor"
   },
   "bcast": {
     "description": "Copies the lane `s0` to every lane ($0 \\le s0 < N$, with $N$ the number of lanes of the LMUL group; other values are undefined behavior).",
@@ -178,6 +186,10 @@
   "isnan": {
     "description": "Returns the mask of the elements that are NaN (quiet or signaling, of either sign).",
     "latex": "m_{\\text{res}, i} = \\operatorname{isnan}(vd0_i)"
+  },
+  "mulhi": {
+    "description": "Multiplies two integer registers element-wise and returns the upper half of each product, of $2n$ bits: $(a \\cdot b) \\gg n$, with $n$ the number of bits of the type (the lower half is `mul`). The product is signed for the signed types, unsigned for the unsigned ones. It is the multiplication of the fixed-point formats and of the division by a constant.",
+    "latex": "\\text{res}_i = \\left\\lfloor \\frac{vd0_i \\cdot vd1_i}{2^n} \\right\\rfloor"
   },
   "rcp": {
     "description": "Computes an estimate of the reciprocal of each floating-point element ($1 / a$). Its precision is the one of the instruction of the target: from two or three significant digits (the estimates of SSE, AVX, NEON, SVE and RVV) to the exact value (a division). Divide by `div` when the last digits matter.",

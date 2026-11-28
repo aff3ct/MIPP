@@ -98,6 +98,17 @@
             "template": "any_testz"
         }
     ],
+    "avg": [
+        {
+            "instr_name": "avg",
+            "datatypes": [
+                "uint8",
+                "uint16"
+            ],
+            "template": "avg_epu",
+            "if": "defined(__AVX2__)"
+        }
+    ],
     "cast": [
         {
             "instr_name": "cast",
@@ -657,6 +668,17 @@
                 "uint16"
             ],
             "template": "arith_2args_int",
+            "if": "defined(__AVX2__)"
+        }
+    ],
+    "mulhi": [
+        {
+            "instr_name": "mulhi",
+            "datatypes": [
+                "int16",
+                "uint16"
+            ],
+            "template": "mulhi_16",
             "if": "defined(__AVX2__)"
         }
     ],

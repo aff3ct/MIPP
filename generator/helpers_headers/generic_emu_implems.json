@@ -13,6 +13,16 @@
             "template_ref": "tpl_generic_emu.round_int"
         }
     ],
+    "absdiff": [
+        {
+            "datatypes": "all_int_uint",
+            "template_ref": "tpl_generic_emu.absdiff_int"
+        },
+        {
+            "datatypes": "all_float",
+            "template_ref": "tpl_generic_emu.absdiff_float"
+        }
+    ],
     "acos": [
         {
             "datatypes": [
@@ -212,6 +222,12 @@
                 "float64"
             ],
             "template_ref": "tpl_generic_emu.atanh_f64"
+        }
+    ],
+    "avg": [
+        {
+            "datatypes": "all_int_uint",
+            "template_ref": "tpl_generic_emu.avg_orxor"
         }
     ],
     "bcast": [
@@ -1073,6 +1089,12 @@
                 "avx512"
             ],
             "template_ref": "tpl_generic_emu.msb-8"
+        }
+    ],
+    "mulhi": [
+        {
+            "datatypes": "all_int_uint",
+            "template_ref": "tpl_generic_emu.mulhi_halves"
         }
     ],
     "neg": [

@@ -2,6 +2,9 @@
 
 This tutorial adds a new function, `absdiff`, which computes the absolute difference $|a_i - b_i|$ of two registers, for all datatypes and all mask variants. At the end, `absdiff` exists in the three APIs on every ISA, is tested and is documented. It runs at <span class="mipp-isa-badge lvl-3">L3</span> (scalar fallback) everywhere: [Add an Implementation](add_implementation.md) then makes it fast.
 
+!!! note "`absdiff` is now a MIPP function"
+    The function of this tutorial was then added to MIPP along the same steps: its entries in the registries are the reference to compare with. It differs from the tutorial on two points: the scalar reference subtracts on the unsigned type (the difference modulo $2^n$, without the undefined behavior of a signed overflow), so the test inputs of [step 6](#step-6-set-the-test-properties) need no restriction, and the floating-point types use `abs(a - b)`. To follow the tutorial, give the function another name, such as `absdiff2`.
+
 | Step | File (in `generator/`) | Required |
 | :--- | :--- | :---: |
 | [1. Declare the interface](#step-1-declare-the-interface) | `helpers_headers/registry_interfaces.json` | Yes |

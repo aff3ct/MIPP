@@ -1,4 +1,12 @@
 {
+    "absdiff": [
+        {
+            "instr_name": "abd",
+            "datatypes": "all_datatypes",
+            "variant": "s",
+            "template": "bin_s"
+        }
+    ],
     "add": [
         {
             "instr_name": "add",
@@ -38,6 +46,15 @@
             "datatypes": "all_datatypes",
             "variant": "z",
             "template": "mask_andnb_z"
+        }
+    ],
+    "avg": [
+        {
+            "instr_name": "rhadd",
+            "datatypes": "all_int_uint",
+            "variant": "s",
+            "template": "bin_s",
+            "if": "defined(__ARM_FEATURE_SVE2)"
         }
     ],
     "cfmadd": [
@@ -253,6 +270,14 @@
         {
             "instr_name": "mul",
             "datatypes": "all_datatypes",
+            "variant": "s",
+            "template": "bin_s"
+        }
+    ],
+    "mulhi": [
+        {
+            "instr_name": "mulh",
+            "datatypes": "all_int_uint",
             "variant": "s",
             "template": "bin_s"
         }

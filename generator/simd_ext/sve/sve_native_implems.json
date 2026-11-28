@@ -52,6 +52,25 @@
             "template": "std_1_reg_z"
         }
     ],
+    "absdiff": [
+        {
+            "instr_name": "abd",
+            "datatypes": "all_datatypes",
+            "variant": "m",
+            "template": "bin_m"
+        },
+        {
+            "instr_name": "abd",
+            "datatypes": "all_datatypes",
+            "variant": "z",
+            "template": "bin_z"
+        },
+        {
+            "instr_name": "abd",
+            "datatypes": "all_datatypes",
+            "template": "std_2_reg_in_no_msk_z"
+        }
+    ],
     "add": [
         {
             "instr_name": "add",
@@ -163,6 +182,28 @@
             "instr_name": "ptest_any",
             "datatypes": "all_datatypes",
             "template": "any_ptest"
+        }
+    ],
+    "avg": [
+        {
+            "instr_name": "rhadd",
+            "datatypes": "all_int_uint",
+            "variant": "m",
+            "template": "bin_m",
+            "if": "defined(__ARM_FEATURE_SVE2)"
+        },
+        {
+            "instr_name": "rhadd",
+            "datatypes": "all_int_uint",
+            "variant": "z",
+            "template": "bin_z",
+            "if": "defined(__ARM_FEATURE_SVE2)"
+        },
+        {
+            "instr_name": "rhadd",
+            "datatypes": "all_int_uint",
+            "template": "std_2_reg_in_no_msk_z",
+            "if": "defined(__ARM_FEATURE_SVE2)"
         }
     ],
     "bcast": [
@@ -1056,6 +1097,25 @@
             "instr_name": "mul",
             "datatypes": "all_datatypes",
             "template": "form_n_x"
+        }
+    ],
+    "mulhi": [
+        {
+            "instr_name": "mulh",
+            "datatypes": "all_int_uint",
+            "variant": "m",
+            "template": "bin_m"
+        },
+        {
+            "instr_name": "mulh",
+            "datatypes": "all_int_uint",
+            "variant": "z",
+            "template": "bin_z"
+        },
+        {
+            "instr_name": "mulh",
+            "datatypes": "all_int_uint",
+            "template": "std_2_reg_in_no_msk_z"
         }
     ],
     "neg": [

@@ -39,6 +39,25 @@
         ]
       }
     ],
+    "absdiff": [
+        {
+            "type": "element-wide",
+            "datatypes": "all_int_uint",
+            "variants": [],
+            "implem": [
+                "// on the unsigned type: the difference modulo 2^n, without the overflow of a signed subtraction",
+                "res.vd[i] = %!pred_cond!% (%s<tp>%)(vd0.vd[i] > vd1.vd[i] ? (%s<c:uint|b:tp>%)((%s<c:uint|b:tp>%)vd0.vd[i] - (%s<c:uint|b:tp>%)vd1.vd[i]) : (%s<c:uint|b:tp>%)((%s<c:uint|b:tp>%)vd1.vd[i] - (%s<c:uint|b:tp>%)vd0.vd[i])) %!pred_alt!%;"
+            ]
+        },
+        {
+            "type": "element-wide",
+            "datatypes": "all_float",
+            "variants": [],
+            "implem": [
+                "res.vd[i] = %!pred_cond!% (vd0.vd[i] > vd1.vd[i] ? vd0.vd[i] - vd1.vd[i] : vd1.vd[i] - vd0.vd[i]) %!pred_alt!%;"
+            ]
+        }
+    ],
     "acos": [
         {
           "type": "element-wide",
@@ -300,6 +319,17 @@
           "implem": [
             "res.vd[i] = %!pred_cond!% atanh(vd0.vd[i]) %!pred_alt!%;"
           ]
+        }
+    ],
+    "avg": [
+        {
+            "type": "element-wide",
+            "datatypes": "all_defs",
+            "variants": [],
+            "implem": [
+                "// floor(a / 2) + floor(b / 2) + 1 when a or b is odd: (a + b + 1) >> 1 without overflow",
+                "res.vd[i] = %!pred_cond!% (%s<tp>%)((vd0.vd[i] >> 1) + (vd1.vd[i] >> 1) + ((vd0.vd[i] | vd1.vd[i]) & 1)) %!pred_alt!%;"
+            ]
         }
     ],
     "bcast": [
@@ -1461,6 +1491,66 @@
             "variants": [],
             "implem": [
                 "res.vd[i] = %!pred_cond!% vd0.vd[i] * vd1.vd[i] %!pred_alt!%;"
+            ]
+        }
+    ],
+    "mulhi": [
+        {
+            "type": "element-wide",
+            "datatypes": [
+                "int8",
+                "int16",
+                "int32"
+            ],
+            "variants": [],
+            "implem": [
+                "res.vd[i] = %!pred_cond!% (%s<tp>%)(((int64_t)vd0.vd[i] * (int64_t)vd1.vd[i]) >> (8 * sizeof(%s<tp>%))) %!pred_alt!%;"
+            ]
+        },
+        {
+            "type": "element-wide",
+            "datatypes": [
+                "uint8",
+                "uint16",
+                "uint32"
+            ],
+            "variants": [],
+            "implem": [
+                "res.vd[i] = %!pred_cond!% (%s<tp>%)(((uint64_t)vd0.vd[i] * (uint64_t)vd1.vd[i]) >> (8 * sizeof(%s<tp>%))) %!pred_alt!%;"
+            ]
+        },
+        {
+            "type": "element-wide",
+            "datatypes": [
+                "int64"
+            ],
+            "variants": [],
+            "implem": [
+                "// 64 x 64 -> 128 bits from four 32 x 32 -> 64 bits products (no 128-bit type in C)",
+                "const uint64_t a = (uint64_t)vd0.vd[i], b = (uint64_t)vd1.vd[i];",
+                "const uint64_t ll = (a & 0xFFFFFFFFu) * (b & 0xFFFFFFFFu), lh = (a & 0xFFFFFFFFu) * (b >> 32);",
+                "const uint64_t hl = (a >> 32) * (b & 0xFFFFFFFFu), hh = (a >> 32) * (b >> 32);",
+                "const uint64_t mid = (ll >> 32) + (lh & 0xFFFFFFFFu) + (hl & 0xFFFFFFFFu);",
+                "uint64_t hi = hh + (lh >> 32) + (hl >> 32) + (mid >> 32);",
+                "// signed: the unsigned product minus b * 2^64 where a < 0, and a * 2^64 where b < 0",
+                "hi -= ((int64_t)a < 0 ? b : 0) + ((int64_t)b < 0 ? a : 0);",
+                "res.vd[i] = %!pred_cond!% (%s<tp>%)hi %!pred_alt!%;"
+            ]
+        },
+        {
+            "type": "element-wide",
+            "datatypes": [
+                "uint64"
+            ],
+            "variants": [],
+            "implem": [
+                "// 64 x 64 -> 128 bits from four 32 x 32 -> 64 bits products (no 128-bit type in C)",
+                "const uint64_t a = (uint64_t)vd0.vd[i], b = (uint64_t)vd1.vd[i];",
+                "const uint64_t ll = (a & 0xFFFFFFFFu) * (b & 0xFFFFFFFFu), lh = (a & 0xFFFFFFFFu) * (b >> 32);",
+                "const uint64_t hl = (a >> 32) * (b & 0xFFFFFFFFu), hh = (a >> 32) * (b >> 32);",
+                "const uint64_t mid = (ll >> 32) + (lh & 0xFFFFFFFFu) + (hl & 0xFFFFFFFFu);",
+                "uint64_t hi = hh + (lh >> 32) + (hl >> 32) + (mid >> 32);",
+                "res.vd[i] = %!pred_cond!% (%s<tp>%)hi %!pred_alt!%;"
             ]
         }
     ],

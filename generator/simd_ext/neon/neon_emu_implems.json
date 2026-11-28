@@ -289,6 +289,20 @@
             "template": "mul_64"
         }
     ],
+    "mulhi": [
+        {
+            "instr_name": "mull",
+            "datatypes": [
+                "int8",
+                "int16",
+                "int32",
+                "uint8",
+                "uint16",
+                "uint32"
+            ],
+            "template": "mulhi_mull"
+        }
+    ],
     "none": [
         {
             "instr_name": "none",

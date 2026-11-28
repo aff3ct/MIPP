@@ -13,6 +13,19 @@
             "return %andnb<tp>%(sign_mask, vd0);"
         ]
     },
+    "absdiff_float": {
+        "format": "long",
+        "code": [
+            "return %abs<tp>%(%sub<tp>%(vd0, vd1));"
+        ]
+    },
+    "absdiff_int": {
+        "format": "long",
+        "code": [
+            "// max - min: |a - b| modulo 2^n, without overflow for the unsigned types",
+            "return %sub<tp>%(%max<tp>%(vd0, vd1), %min<tp>%(vd0, vd1));"
+        ]
+    },
     "acos_f32": {
         "format": "long",
         "code": [
@@ -603,6 +616,13 @@
             "return %xorb<tp>%(result, sign_bit);"
         ]
     },
+    "avg_orxor": {
+        "format": "long",
+        "code": [
+            "// (a | b) - ((a ^ b) >> 1) = (a + b + 1) >> 1, without overflow (arithmetic shift for the signed types)",
+            "return %sub<tp>%(%orb<tp>%(vd0, vd1), %rshift_vs<tp>%(%xorb<tp>%(vd0, vd1), 1));"
+        ]
+    },
     "bcast": {
         "format": "long",
         "code": [
@@ -871,6 +891,30 @@
         "code": [
             "// NaN is the only value that is not equal to itself",
             "return %cmpneq<tp>%(vd0, vd0);"
+        ]
+    },
+    "mulhi_halves": {
+        "format": "long",
+        "code": [
+            "{% set h = dt_par.n_bits // 2 %}// the product of the halves of h = {{ h }} bits, on the unsigned type",
+            "%vd<c:uint|b:tp>% a = %cast<tp,c:uint|b:tp>%(vd0);",
+            "%vd<c:uint|b:tp>% b = %cast<tp,c:uint|b:tp>%(vd1);",
+            "%vd<c:uint|b:tp>% m = %set1<c:uint|b:tp>%((%s<c:uint|b:tp>%)(((%s<c:uint|b:tp>%)1 << {{ h }}) - 1));",
+            "%vd<c:uint|b:tp>% al = %andb<c:uint|b:tp>%(a, m);",
+            "%vd<c:uint|b:tp>% ah = %rshift_vs<c:uint|b:tp>%(a, {{ h }});",
+            "%vd<c:uint|b:tp>% bl = %andb<c:uint|b:tp>%(b, m);",
+            "%vd<c:uint|b:tp>% bh = %rshift_vs<c:uint|b:tp>%(b, {{ h }});",
+            "%vd<c:uint|b:tp>% ll = %mul<c:uint|b:tp>%(al, bl);",
+            "%vd<c:uint|b:tp>% lh = %mul<c:uint|b:tp>%(al, bh);",
+            "%vd<c:uint|b:tp>% hl = %mul<c:uint|b:tp>%(ah, bl);",
+            "%vd<c:uint|b:tp>% hh = %mul<c:uint|b:tp>%(ah, bh);",
+            "%vd<c:uint|b:tp>% mid = %add<c:uint|b:tp>%(%add<c:uint|b:tp>%(%rshift_vs<c:uint|b:tp>%(ll, {{ h }}), %andb<c:uint|b:tp>%(lh, m)), %andb<c:uint|b:tp>%(hl, m));",
+            "%vd<c:uint|b:tp>% hi = %add<c:uint|b:tp>%(%add<c:uint|b:tp>%(hh, %rshift_vs<c:uint|b:tp>%(lh, {{ h }})), %add<c:uint|b:tp>%(%rshift_vs<c:uint|b:tp>%(hl, {{ h }}), %rshift_vs<c:uint|b:tp>%(mid, {{ h }})));",
+            "{% if dt_par.category == 'int' %}// signed: minus b where a < 0 and a where b < 0 (modulo 2^n)",
+            "%vd<c:uint|b:tp>% sa = %cast<tp,c:uint|b:tp>%(%rshift_vs<tp>%(vd0, {{ dt_par.n_bits - 1 }}));",
+            "%vd<c:uint|b:tp>% sb = %cast<tp,c:uint|b:tp>%(%rshift_vs<tp>%(vd1, {{ dt_par.n_bits - 1 }}));",
+            "hi = %sub<c:uint|b:tp>%(%sub<c:uint|b:tp>%(hi, %andb<c:uint|b:tp>%(b, sa)), %andb<c:uint|b:tp>%(a, sb));",
+            "{% endif %}return %cast<c:uint|b:tp,tp>%(hi);"
         ]
     },
     "rcp_div": {

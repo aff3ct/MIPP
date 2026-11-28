@@ -96,6 +96,16 @@
             "return res;"
         ]
     },
+    "mulhi_mull": {
+        "format": "long",
+        "code": [
+            "{% set de = isa_dt_par.data_ext %}{% set w = de[0] ~ (dt_par.n_bits * 2) %}// the products of 2n bits of each half, then their upper halves",
+            "%vd<tp>% res;",
+            "res.vd = {{ isa.prefix }}combine_{{ de }}({{ isa.prefix }}shrn_n_{{ w }}({{ isa.prefix }}mull_{{ de }}({{ isa.prefix }}get_low_{{ de }}(vd0.vd), {{ isa.prefix }}get_low_{{ de }}(vd1.vd)), {{ dt_par.n_bits }}),",
+            "                       {{ isa.prefix }}shrn_n_{{ w }}({{ isa.prefix }}mull_{{ de }}({{ isa.prefix }}get_high_{{ de }}(vd0.vd), {{ isa.prefix }}get_high_{{ de }}(vd1.vd)), {{ dt_par.n_bits }}));",
+            "return res;"
+        ]
+    },
     "none_pmax": {
         "format": "long",
         "code": [

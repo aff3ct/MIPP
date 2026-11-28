@@ -21,6 +21,10 @@
         "format": "short",
         "code": "{{ isa.prefix }}_{{ instr_name }}_{{ isa_dt_par.data_ext }}(vd0.vd, vd1.vd, vd2.vd);"
     },
+    "avg_epu": {
+        "format": "short",
+        "code": "{{ isa.prefix }}_avg_epu{{ dt_par.n_bits }}(vd0.vd, vd1.vd);"
+    },
     "cast": {
         "format": "short",
         "code": "{% if isa_dt_par.data_ext_logi != isa_dt_ret.data_ext_logi -%} {{ isa.prefix }}_{{ instr_name }}{{isa_dt_par.data_ext_logi}}_{{isa_dt_ret.data_ext_logi}}(vd0.vd);{% else -%} vd0.vd;{% endif %}"
@@ -214,6 +218,10 @@
     "maskstore_m": {
         "format": "short",
         "code": "_mm256_maskstore_{% if dt_par.category == 'float' %}{{ isa_dt_par.data_ext }}{% else %}epi{{ dt_par.n_bits }}{% endif %}(({% if dt_par.n_bits == 64 and dt_par.category != 'float' %}long long{% elif dt_par.category != 'float' %}int{% else %}{{ isa_dt_par.to_ptr }}{% endif %}*)p0, {% if dt_par.category == 'float' %}_mm256_cast{{ isa_dt_par.data_ext }}_si256(vm0.vm){% else %}vm0.vm{% endif %}, vd0.vd);"
+    },
+    "mulhi_16": {
+        "format": "short",
+        "code": "{{ isa.prefix }}_mulhi_{{ 'epu16' if dt_par.category == 'uint' else 'epi16' }}(vd0.vd, vd1.vd);"
     },
     "pow2_sllv": {
         "format": "long",

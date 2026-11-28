@@ -1,10 +1,13 @@
 {
     "arithmetic": [
+        "absdiff",
         "add",
         "adds",
+        "avg",
         "sub",
         "subs",
         "mul",
+        "mulhi",
         "div",
         "div2",
         "div4",

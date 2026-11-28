@@ -584,6 +584,17 @@
             "if": "defined (__AVX512BW__)"
         }
     ],
+    "avg": [
+        {
+            "instr_name": "avg",
+            "datatypes": [
+                "uint8",
+                "uint16"
+            ],
+            "template": "avg_epu",
+            "if": "defined(__AVX512BW__)"
+        }
+    ],
     "cast": [
         {
             "instr_name": "cast",
@@ -2788,6 +2799,17 @@
             "template": "m2_s",
             "variant": "s",
             "if": "defined(__AVX512DQ__)"
+        }
+    ],
+    "mulhi": [
+        {
+            "instr_name": "mulhi",
+            "datatypes": [
+                "int16",
+                "uint16"
+            ],
+            "template": "mulhi_16",
+            "if": "defined(__AVX512BW__)"
         }
     ],
     "neg": [

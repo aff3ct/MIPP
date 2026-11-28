@@ -208,6 +208,42 @@
             "template": "any_cpop"
         }
     ],
+    "avg": [
+        {
+            "instr_name": "aadd",
+            "datatypes": "all_int",
+            "template": "arith_2args_vxrm"
+        },
+        {
+            "instr_name": "aadd",
+            "datatypes": "all_int",
+            "template": "arith_2args_vxrm_msk",
+            "variant": "m"
+        },
+        {
+            "instr_name": "aadd",
+            "datatypes": "all_int",
+            "template": "arith_2args_vxrm_msks",
+            "variant": "s"
+        },
+        {
+            "instr_name": "aaddu",
+            "datatypes": "all_uint",
+            "template": "arith_2args_vxrm"
+        },
+        {
+            "instr_name": "aaddu",
+            "datatypes": "all_uint",
+            "template": "arith_2args_vxrm_msk",
+            "variant": "m"
+        },
+        {
+            "instr_name": "aaddu",
+            "datatypes": "all_uint",
+            "template": "arith_2args_vxrm_msks",
+            "variant": "s"
+        }
+    ],
     "bcast": [
         {
             "instr_name": "vrgather",
@@ -1382,6 +1418,54 @@
             "datatypes": "all_int_uint",
             "template": "form_vx_msk",
             "variant": "m"
+        }
+    ],
+    "mulhi": [
+        {
+            "instr_name": "mulh",
+            "datatypes": "all_int",
+            "template": "arith_2args"
+        },
+        {
+            "instr_name": "mulh",
+            "datatypes": "all_int",
+            "template": "arith_2args_msk",
+            "variant": "m"
+        },
+        {
+            "instr_name": "mulh",
+            "datatypes": "all_int",
+            "template": "arith_2args_msks",
+            "variant": "s"
+        },
+        {
+            "instr_name": "mulh",
+            "datatypes": "all_int",
+            "template": "arith_2args_mskz",
+            "variant": "z"
+        },
+        {
+            "instr_name": "mulhu",
+            "datatypes": "all_uint",
+            "template": "arith_2args"
+        },
+        {
+            "instr_name": "mulhu",
+            "datatypes": "all_uint",
+            "template": "arith_2args_msk",
+            "variant": "m"
+        },
+        {
+            "instr_name": "mulhu",
+            "datatypes": "all_uint",
+            "template": "arith_2args_msks",
+            "variant": "s"
+        },
+        {
+            "instr_name": "mulhu",
+            "datatypes": "all_uint",
+            "template": "arith_2args_mskz",
+            "variant": "z"
         }
     ],
     "neg": [
