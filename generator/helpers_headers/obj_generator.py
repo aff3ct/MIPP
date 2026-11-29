@@ -638,9 +638,11 @@ def generate_obj_func_file(fn, output_dir="../include", fine=False):
         lines.append("{ return details::wmul_vd_helper<T>::apply(vd0, vd1); }")
         lines.append("")
 
-    elif fn in ("ncvt", "ncvts"):
+    elif fn in ("ncvt", "ncvts", "ncvtsrshiftround"):
+        # ncvtsrshiftround: the count s0 of the rounding shift as a second argument
         # ncvt (truncating) and ncvts (saturating, integers only): the destination type is a template
         # parameter, dispatched to mipp::<fn>_<dst> by a helper structure
+        sarg, scall = (", const int32_t s0", ", s0") if fn == "ncvtsrshiftround" else ("", "")
         lines.append("namespace details")
         lines.append("{")
         lines.append("template <typename T_DST>")
@@ -655,19 +657,19 @@ def generate_obj_func_file(fn, output_dir="../include", fine=False):
             ("int8_t", "int8"),
             ("uint8_t", "uint8"),
         ]
-        if fn == "ncvts":
+        if fn in ("ncvts", "ncvtsrshiftround"):
             types_map = types_map[1:]
         for c_t, f_suffix in types_map:
             lines.append(f"template <> struct {fn}_vd_helper<{c_t}> {{")
             lines.append(f"\ttemplate <typename T_SRC, int LMUL>")
-            lines.append(f"\tstatic inline Vd<{c_t}, details::lmul_down(LMUL)> apply(const Vd<T_SRC, LMUL>& vd0)")
-            lines.append(f"\t{{ return Vd<{c_t}, details::lmul_down(LMUL)>(mipp::{fn}_{f_suffix}(vd0.vd)); }}")
+            lines.append(f"\tstatic inline Vd<{c_t}, details::lmul_down(LMUL)> apply(const Vd<T_SRC, LMUL>& vd0{sarg})")
+            lines.append(f"\t{{ return Vd<{c_t}, details::lmul_down(LMUL)>(mipp::{fn}_{f_suffix}(vd0.vd{scall})); }}")
             lines.append("};")
         lines.append("} // namespace details")
         lines.append("")
         lines.append("template <typename T_DST, typename T_SRC, int LMUL = 1>")
-        lines.append(f"inline Vd<T_DST, details::lmul_down(LMUL)> {fn}(const Vd<T_SRC, LMUL>& vd0)")
-        lines.append(f"{{ return details::{fn}_vd_helper<T_DST>::apply(vd0); }}")
+        lines.append(f"inline Vd<T_DST, details::lmul_down(LMUL)> {fn}(const Vd<T_SRC, LMUL>& vd0{sarg})")
+        lines.append(f"{{ return details::{fn}_vd_helper<T_DST>::apply(vd0{scall}); }}")
         lines.append("")
 
     # Category 8: General Register Operations (1-arg, 2-arg, 3-arg, shifts)

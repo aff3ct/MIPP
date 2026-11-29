@@ -266,6 +266,8 @@ def _c_lmul_narrowing_writer(f, dt_par, dt_ret, isa, funcs, file, func_name_lmul
     proto = funcs[f]["proto"]
     res_type = build_type("reg", datatypes[dt_ret], isa, resolve_ret_lmul(proto["ret"], lmul), True)
     conv = build_func_name(isa, dt_par, dt_ret, f, True, lmul=lmul // 2)
+    # the other arguments (the count of ncvtsrshiftround) are passed as they are to the conversion of each half
+    extra = "".join(", " + n for n in proto_arg_names(proto)[1:])
     emit_lmul_banner(isa["name"], f, file, "emulated")
     if lmul == 2:
         comb = build_func_name_short(isa, dt_ret, "combine", True, lmul=-2)
@@ -273,14 +275,14 @@ def _c_lmul_narrowing_writer(f, dt_par, dt_ret, isa, funcs, file, func_name_lmul
         print("\nstatic " + declaration_proto(isa, build_proto(proto, dt_par, dt_ret, isa, conv, lmul=1, isa_name=True)) + ";", file=file)
         print("\nstatic " + build_proto(proto, dt_par, dt_ret, isa, func_name_lmul, lmul=lmul, isa_name=True) + " {", file=file)
         print("\t// Level 2 (Generic Emulation): each half of the result converts one half of the argument", file=file)
-        print(f"\treturn {comb}({conv}(vd0.lo), {conv}(vd0.hi));", file=file)
+        print(f"\treturn {comb}({conv}(vd0.lo{extra}), {conv}(vd0.hi{extra}));", file=file)
         callees = [(f, "m1"), ("combine", "d2")]
     else:
         print("\nstatic " + build_proto(proto, dt_par, dt_ret, isa, func_name_lmul, lmul=lmul, isa_name=True) + " {", file=file)
         print("\t// Level 2 (Generic Emulation): each half of the result converts one half of the argument", file=file)
         print(f"\t{res_type} res;", file=file)
-        print(f"\tres.lo = {conv}(vd0.lo);", file=file)
-        print(f"\tres.hi = {conv}(vd0.hi);", file=file)
+        print(f"\tres.lo = {conv}(vd0.lo{extra});", file=file)
+        print(f"\tres.hi = {conv}(vd0.hi{extra});", file=file)
         print("\treturn res;", file=file)
         callees = [(f, f"m{lmul // 2}")]
     print("}", file=file)

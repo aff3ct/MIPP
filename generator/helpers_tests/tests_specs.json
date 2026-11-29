@@ -1718,6 +1718,39 @@
             "overflow_check": "mul",
             "support_obj": true
         },
+        "ncvtsrshiftround": {
+            "input_domain": [
+                {},
+                {
+                    "by_datatype": {
+                        "int16": {
+                            "min": 0,
+                            "max": 15
+                        },
+                        "uint16": {
+                            "min": 0,
+                            "max": 15
+                        },
+                        "int32": {
+                            "min": 0,
+                            "max": 31
+                        },
+                        "uint32": {
+                            "min": 0,
+                            "max": 31
+                        },
+                        "int64": {
+                            "min": 0,
+                            "max": 63
+                        },
+                        "uint64": {
+                            "min": 0,
+                            "max": 63
+                        }
+                    }
+                }
+            ]
+        },
         "neg": {
                 "special_values": {
                     "by_datatype": {

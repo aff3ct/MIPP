@@ -504,6 +504,10 @@
     "description": "Converts each integer element to the type twice as narrow with saturation to its range; the result has the next LMUL down.",
     "latex": "\\text{res}_i = \\min(\\max(vd0_i, \\text{MIN}), \\text{MAX})"
   },
+  "ncvtsrshiftround": {
+    "description": "Shifts each element right by `s0` bits with a rounding to the nearest (ties up), then converts it to the integer type of half the size with a saturation: `ncvts(rshiftround(vd0, s0))` in one operation, the requantization of the fixed-point arithmetic and of the quantized neural networks (an `int32` accumulator scaled down to `int16`, an `int16` to `int8`). The result has half the LMUL of the argument, as `ncvts`. Counts from 0 to the number of bits of the source type minus 1. One instruction on RVV (`vnclip` in the rounding mode `rnu`), two on NEON (`vrshl`, then `vqmovn`); the shift then the narrowing elsewhere.",
+    "latex": "\\text{res}_i = \\operatorname{sat}_{T_{\\text{dst}}}\\left( \\left\\lfloor \\frac{vd0_i + 2^{s0 - 1}}{2^{s0}} \\right\\rfloor \\right)"
+  },
   "neg": {
     "description": "Negates each element of a vector register. The most negative integer has no positive counterpart: its negation is itself (`-128` in `int8`).",
     "latex": "\\text{res}_i = -vd0_i"

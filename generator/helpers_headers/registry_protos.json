@@ -627,6 +627,27 @@
             }
         ]
     },
+    "ret_reg_2args_reg_val_lmul_down_conv": {
+        "ret": {
+            "type": "reg",
+            "fixeddatatype": false,
+            "charac": "WO",
+            "lmul": "down",
+            "changes_type": true
+        },
+        "args": [
+            {
+                "type": "reg",
+                "fixeddatatype": false,
+                "charac": "RO"
+            },
+            {
+                "type": "val",
+                "fixeddatatype": "int32",
+                "charac": "RO"
+            }
+        ]
+    },
     "ret_reg_3args_1msk_2reg": {
         "ret": {
             "type": "reg",

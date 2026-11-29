@@ -65,10 +65,10 @@
             "conv_helper": [
                 "namespace mipp {",
                 "namespace test_helpers {",
-                "template <typename T_dst, typename {{arg_type}}>",
-                "inline auto {{helper}}(const {{arg_type}}& {{arg}}) {",
+                "template <typename T_dst, typename {{arg_type}}, typename... Args>",
+                "inline auto {{helper}}(const {{arg_type}}& {{arg}}, const Args&... args) { // args: the other arguments (the count of ncvtsrshiftround)",
                 "{%- for t in dsts %}",
-                "\t{% if not loop.first %}else {% endif %}if constexpr (std::is_same_v<T_dst, {{t.cpp}}>) return mipp::{{fname}}_{{t.raw}}({{arg}});",
+                "\t{% if not loop.first %}else {% endif %}if constexpr (std::is_same_v<T_dst, {{t.cpp}}>) return mipp::{{fname}}_{{t.raw}}({{arg}}, args...);",
                 "{%- endfor %}",
                 "}",
                 "}",

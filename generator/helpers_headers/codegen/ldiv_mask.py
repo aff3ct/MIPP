@@ -186,6 +186,14 @@ class _Ctx:
         self.calls.add((fname, "u", "d2"))
         return build_func_name_internal(self.isa, key, dt, dt_ret, fname, lmul=-2) + "(" + ", ".join(args) + ")"
 
+    def call_m1(self, fname, *args, dt=None, dt_ret=None):
+        """Call of the function `fname` from an LMUL 1 argument (registered as a dependency): a conversion that
+        narrows (ncvts m1 -> d2), with the datatypes `dt` -> `dt_ret` (default: the ones of the function)."""
+        dt, dt_ret = dt or self.dt_par, dt_ret or self.dt_ret
+        key = dt if dt == dt_ret else dt + "," + dt_ret
+        self.calls.add((fname, "u", "m1"))
+        return build_func_name_internal(self.isa, key, dt, dt_ret, fname, lmul=1) + "(" + ", ".join(args) + ")"
+
     def ret_type(self):
         """C type of the returned register / mask, at the LMUL of the result (see the `lmul` key of `ret`)."""
         ret = self.proto["ret"]
@@ -422,7 +430,7 @@ def _emit_one(isa, file, funcs, templates, f, dt, mask_kind, record_call, lmul_i
         rendered = Template(code, undefined=StrictUndefined).render(
             ctx=ctx, f=f, dt=datatypes[dt_par], dt_ret=datatypes[dt_ret], mask_kind=mask_kind,
             isa=isa, isa_dt=isa["datatypes"][dt_par],
-            call1=ctx.call1, call_half=ctx.call_half, wrap=ctx.wrap, ret_d2=ctx.ret_d2, lanemask=ctx.lanemask, neutral=ctx.neutral,
+            call1=ctx.call1, call_half=ctx.call_half, call_m1=ctx.call_m1, wrap=ctx.wrap, ret_d2=ctx.ret_d2, lanemask=ctx.lanemask, neutral=ctx.neutral,
             UI="uint" + str(datatypes[dt_par]["n_bits"]),
         )
         # mini-DSL (%vd<tp>%, %N<tp>%...) relative to the LMUL of the function: d2, or m1 for lo / hi
@@ -549,7 +557,7 @@ def _emit_one(isa, file, funcs, templates, f, dt, mask_kind, record_call, lmul_i
         print("#endif", file=file)
     for call in calls:
         # (callee, variant) of an LMUL 1 function, (callee, variant, lmul) otherwise (call_half)
-        record_call(f, _VARIANT_OF[mask_kind], *call)
+        record_call(f, _VARIANT_OF[mask_kind], *call, **({} if lmul_in == -2 else {"caller_lmul": f"m{lmul_in}"}))
 
 
 class _NullIncludeManager:
@@ -597,8 +605,9 @@ def gen_c_ldiv_mask(isa, include_manager, funcs, only_changing=False, ldiv_pairs
         exit(-1)
     templates = _load_templates(isa, funcs)
 
-    def record_call(f, variant, callee, callee_variant, callee_lmul="m1"):
-        include_manager.add_call_dependency(isa["name"], f, variant, "d2", callee, callee_variant, callee_lmul)
+    def record_call(f, variant, callee, callee_variant, callee_lmul="m1", caller_lmul="d2"):
+        # caller_lmul: the file of the function, the LMUL of its argument (m1 for a conversion that narrows to d2)
+        include_manager.add_call_dependency(isa["name"], f, variant, caller_lmul, callee, callee_variant, callee_lmul)
 
     for f in funcs:
         variant_set = funcs[f]["variants"] if "variants" in funcs[f] else None

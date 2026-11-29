@@ -57,6 +57,7 @@
         "cvtroundeven",
         "ncvt",
         "ncvts",
+        "ncvtsrshiftround",
         "wcvt"
     ],
     "load": [

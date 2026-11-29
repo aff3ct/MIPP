@@ -346,6 +346,17 @@
             ]
         }
     ],
+    "ncvtsrshiftround": [
+        {
+            "variants": [
+                "u"
+            ],
+            "code": [
+                "// the rounding shift on the LMUL 1 register, then the saturating narrowing",
+                "return {{ call_m1('ncvts', call1('rshiftround_vs', 'vd0', 's0')) }};"
+            ]
+        }
+    ],
     "wcvt": [
         {
             "variants": [

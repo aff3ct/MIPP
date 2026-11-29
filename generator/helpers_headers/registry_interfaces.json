@@ -737,6 +737,12 @@
         "horizontal": false,
         "variants": ["u"]
     },
+    "ncvtsrshiftround": {
+        "proto_ref": "ret_reg_2args_reg_val_lmul_down_conv",
+        "datatypes": "all_int_uint_narrowing",
+        "horizontal": false,
+        "variants": ["u"]
+    },
     "neg": {
         "proto_ref": "ret_reg_1arg_reg",
         "datatypes": [

@@ -2018,6 +2018,23 @@
             ]
         }
     ],
+    "ncvtsrshiftround": [
+        {
+            "type": "vector-wide",
+            "datatypes": "all_int_uint_narrowing",
+            "variants": [],
+            "implem": [
+                "%vd<tr>% res;",
+                "for (size_t i = 0; i < %N<tr>%; i++) {",
+                "\t// (v + 2^(s0-1)) >> s0 without overflow, then the saturation to the narrower type",
+                "\t%s<tp>% v = vd0.vd[i];",
+                "\tv = (%s<tp>%)((v >> s0) + (s0 > 0 ? ((v >> (s0 - 1)) & 1) : 0));",
+                "{% if dt_ret.category == 'uint' %}\tres.vd[i] = (%s<tr>%)(v > {{ dt_ret.name | upper }}_MAX ? {{ dt_ret.name | upper }}_MAX : v);{% else %}\tres.vd[i] = (%s<tr>%)(v < {{ dt_ret.name | upper }}_MIN ? {{ dt_ret.name | upper }}_MIN : (v > {{ dt_ret.name | upper }}_MAX ? {{ dt_ret.name | upper }}_MAX : v));{% endif %}",
+                "}",
+                "return res;"
+            ]
+        }
+    ],
     "neg": [
         {
             "type": "element-wide",
