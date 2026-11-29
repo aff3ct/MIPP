@@ -341,11 +341,15 @@ export function renderCallGraph(graph, describe, docsUrl, opts = {}) {
           <g data-dag-scene>${scene}</g>
         </svg>
         <div class="mipp-dag-tip" data-dag-tip hidden></div>
+        <div class="mipp-dag-zoom" data-dag-zoombar>
+          <button type="button" class="mipp-icon-btn" data-dag-zoom="out" title="Zoom out" aria-label="Zoom out">−</button>
+          <button type="button" class="mipp-icon-btn" data-dag-zoom="in" title="Zoom in" aria-label="Zoom in">+</button>
+          <button type="button" class="mipp-icon-btn mipp-dag-fit" data-dag-zoom="fit" title="Fit the whole graph" aria-label="Fit the whole graph">Fit</button>
+        </div>
         <div class="mipp-dag-grip" data-dag-grip role="separator" aria-orientation="horizontal" aria-label="Height of the graph" tabindex="0" title="Drag to change the height (double-click: automatic height)"><span aria-hidden="true"></span></div>
       </div>`;
   }
 
-  const legend = [0, 1, 2, 3].map((l) => `<span class="mipp-isa-badge lvl-${l}">L${l}</span>`).join("");
   const levels = `<a href="${docsUrl}implementation_levels/" target="_blank">implementation levels</a>`;
   const VIEWS = [
     ["dag", "DAG", "Directed acyclic graph: every function once, from left to right", true],
@@ -363,17 +367,12 @@ export function renderCallGraph(graph, describe, docsUrl, opts = {}) {
     tree: `— every call: a function used by several functions is drawn once per call (hover one to see the others); the color is the effective level (${levels}). ${moves}`,
     text: `— each function with what its body is and its level: the highest level of everything it uses (${levels})`,
   }[view];
-  const zoom = view !== "text" ? `
-          <button type="button" class="mipp-icon-btn" data-dag-zoom="out" title="Zoom out" aria-label="Zoom out">−</button>
-          <button type="button" class="mipp-icon-btn" data-dag-zoom="in" title="Zoom in" aria-label="Zoom in">+</button>
-          <button type="button" class="mipp-icon-btn mipp-dag-fit" data-dag-zoom="fit" title="Fit the whole graph" aria-label="Fit the whole graph">Fit</button>` : "";
   return `
     <div class="mipp-algo-tree mipp-dag">
       <div class="mipp-dag-head">
         <div class="mipp-algo-tree-title">Dependencies <span class="mipp-algo-tree-own">${own}</span></div>
         <div class="mipp-dag-tools">
           ${toggle}
-          <span class="mipp-dag-legend">${legend}</span>${zoom}
         </div>
       </div>
       ${body}
@@ -460,6 +459,8 @@ function initOne(box) {
   };
   initial();
 
+  const zoombar = box.querySelector("[data-dag-zoombar]");
+  if (zoombar) zoombar.addEventListener("pointerdown", (e) => e.stopPropagation());
   box.querySelectorAll("[data-dag-zoom]").forEach((btn) => btn.addEventListener("click", (e) => {
     e.stopPropagation();
     const r = vp.getBoundingClientRect();
