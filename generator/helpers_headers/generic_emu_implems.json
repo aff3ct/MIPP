@@ -1517,6 +1517,18 @@
             "template_ref": "tpl_generic_emu.shift_float"
         }
     ],
+    "rshiftround": [
+        {
+            "datatypes": "all_int_uint",
+            "template_ref": "tpl_generic_emu.rshiftround"
+        }
+    ],
+    "rshiftround_vs": [
+        {
+            "datatypes": "all_int_uint",
+            "template_ref": "tpl_generic_emu.rshiftround_vs"
+        }
+    ],
     "rsqrt": [
         {
             "datatypes": "all_float",

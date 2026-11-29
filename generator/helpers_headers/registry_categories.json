@@ -103,6 +103,8 @@
         "rshift_vs",
         "rshiftl",
         "rshiftl_vs",
+        "rshiftround",
+        "rshiftround_vs",
         "all",
         "none",
         "any",

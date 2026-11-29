@@ -31,6 +31,14 @@
             "if": "defined(__aarch64__)"
         }
     ],
+    "rshiftround_vs": [
+        {
+            "instr_name": "srshr / urshr",
+            "datatypes": "all_int_uint",
+            "template": "rshiftround_n",
+            "if": "defined(__aarch64__)"
+        }
+    ],
     "slide": [
         {
             "instr_name": "ext",

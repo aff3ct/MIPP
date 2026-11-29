@@ -474,6 +474,32 @@
             "template": "shiftl_var_s"
         }
     ],
+    "rshiftround": [
+        {
+            "instr_name": "rshlq",
+            "datatypes": ["int8", "int16", "int32", "uint8", "uint16", "uint32"],
+            "template": "rshl_round"
+        },
+        {
+            "instr_name": "rshlq",
+            "datatypes": ["int64", "uint64"],
+            "template": "rshl_round",
+            "if": "defined(__aarch64__)"
+        }
+    ],
+    "rshiftround_vs": [
+        {
+            "instr_name": "rshlq",
+            "datatypes": ["int8", "int16", "int32", "uint8", "uint16", "uint32"],
+            "template": "rshl_round_vs"
+        },
+        {
+            "instr_name": "rshlq",
+            "datatypes": ["int64", "uint64"],
+            "template": "rshl_round_vs",
+            "if": "defined(__aarch64__)"
+        }
+    ],
     "slide_b128": [
         {
             "instr_name": "slide",

@@ -672,6 +672,18 @@
             "return tmp;"
         ]
     },
+    "ssr_vv": {
+        "format": "short",
+        "code": [
+            "{{ isa.prefix }}_v{{ instr_name }}_vv_{{ isa_dt_par.data_ext }}(vd0.vd, {% if dt_par.category == 'int' %}{{ isa.prefix }}_vreinterpret_v_{{ isa_dt_par.data_ext }}_{{ isa_dt_par.uint_data_ext }}(vd1.vd){% else %}vd1.vd{% endif %}, __RISCV_VXRM_RNU, %N<tp>%);"
+        ]
+    },
+    "ssr_vx": {
+        "format": "short",
+        "code": [
+            "{{ isa.prefix }}_v{{ instr_name }}_vx_{{ isa_dt_par.data_ext }}(vd0.vd, (size_t)s0, __RISCV_VXRM_RNU, %N<tp>%);"
+        ]
+    },
     "store": {
         "format": "short",
         "code": [

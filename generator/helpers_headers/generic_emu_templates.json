@@ -1097,6 +1097,25 @@
             "return %cast<c:uint|b:tp,tp>%(%orb<c:uint|b:tp>%(%rshift_vs<c:uint|b:tp>%(x, c), %lshift_vs<c:uint|b:tp>%(x, ({{ dt_par.n_bits }} - c) & {{ dt_par.n_bits - 1 }})));"
         ]
     },
+    "rshiftround": {
+        "format": "long",
+        "code": [
+            "// (vd0 + 2^(n-1)) >> n without overflow: the shift, plus 1 where the bit n - 1 of vd0 is set;",
+            "// (1 << n) >> 1 selects this bit, and no bit for n = 0",
+            "%vd<tp>% half = %rshiftl_vs<tp>%(%lshift<tp>%(%set1<tp>%(1), vd1), 1);",
+            "%vm<tp>% up = %cmpneq<tp>%(%andb<tp>%(vd0, half), %set0<tp>%());",
+            "return %add<tp>%(%rshift<tp>%(vd0, vd1), %select<tp>%(up, %set1<tp>%(1), %set0<tp>%()));"
+        ]
+    },
+    "rshiftround_vs": {
+        "format": "long",
+        "code": [
+            "if (s0 == 0)",
+            "\treturn vd0;",
+            "// (vd0 + 2^(s0-1)) >> s0 without overflow: the shift, plus the bit s0 - 1 of vd0",
+            "return %add<tp>%(%rshift_vs<tp>%(vd0, s0), %andb<tp>%(%rshift_vs<tp>%(vd0, s0 - 1), %set1<tp>%(1)));"
+        ]
+    },
     "storent_store": {
         "format": "long",
         "code": [

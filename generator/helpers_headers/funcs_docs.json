@@ -588,6 +588,14 @@
     "description": "Shifts every element right by the same number of bits `s0` (scalar form `vs` of `rshiftl`; `mipp::rshiftl(vd0, s0)` in C++), with a logical shift (zeros enter on the left) for all the types: the signed and floating-point elements are shifted as the unsigned integer of the same size. Same result as `rshift_vs` on the unsigned and floating-point types.",
     "latex": "\\text{res}_i = \\text{unsigned}(vd0_i) \\gg s0"
   },
+  "rshiftround": {
+    "description": "Shifts each element right by the number of bits of the same lane of the second register, rounded to the nearest integer with the ties up: $(vd0_i + 2^{n-1}) \\gg n$ computed without overflow, arithmetic for the signed types and logical for the unsigned ones (`7` shifted by 1 gives `4`, `-7` gives `-3`). A count of 0 gives the element itself. Counts from 0 to the number of bits of the type minus 1; any other count is undefined behavior. The fixed-point arithmetic uses it to divide by a power of 2 with a rounding instead of a truncation (`rshift`). One instruction on RVV (`vssra` / `vssrl` in the rounding mode `rnu`), two on NEON and SVE2 (the negated count, then `vrshl` / `srshl` / `urshl`), a few elsewhere. The shift by the same count for every lane is `rshiftround_vs` (`mipp::rshiftround(vd0, s0)` in C++).",
+    "latex": "\\text{res}_i = \\left\\lfloor \\frac{vd0_i + 2^{vd1_i - 1}}{2^{vd1_i}} \\right\\rfloor"
+  },
+  "rshiftround_vs": {
+    "description": "Shifts every element right by the same number of bits `s0`, rounded to the nearest integer with the ties up (scalar form `vs` of `rshiftround`; `mipp::rshiftround(vd0, s0)` in C++, and `mipp::rshiftround<s0>(vd0)` for a constant count): $(vd0_i + 2^{s0-1}) \\gg s0$ computed without overflow, arithmetic for the signed types and logical for the unsigned ones. A count of 0 gives the register itself. One instruction on RVV (`vssra` / `vssrl`) and on NEON for a constant count (`vrshr`), two on NEON otherwise and on SVE2 (`vrshl` / `srshl` of the negated count), a few elsewhere.",
+    "latex": "\\text{res}_i = \\left\\lfloor \\frac{vd0_i + 2^{s0 - 1}}{2^{s0}} \\right\\rfloor"
+  },
   "rsqrt": {
     "description": "Computes an estimate of the reciprocal square root of each floating-point element ($1 / \\sqrt{a}$). Its precision is the one of the instruction of the target: from two or three significant digits (the estimates of NEON and RVV) to the exact value. Divide by `sqrt` when the last digits matter.",
     "latex": "\\text{res}_i = \\frac{1}{\\sqrt{vd0_i}}"

@@ -259,6 +259,14 @@
             "return res;"
         ]
     },
+    "rshl_round": {
+        "format": "short",
+        "code": "{{ isa.prefix }}rshl_{{ isa_dt_par.data_ext }}_x(svptrue_{{ isa_dt_par.data_ext_logi }}(), vd0.vd, {{ isa.prefix }}neg_s{{ dt_par.n_bits }}_x(svptrue_{{ isa_dt_par.data_ext_logi }}(), {% if dt_par.category == 'uint' %}svreinterpret_s{{ dt_par.n_bits }}_{{ isa_dt_par.data_ext }}(vd1.vd){% else %}vd1.vd{% endif %}));"
+    },
+    "rshl_round_vs": {
+        "format": "short",
+        "code": "{{ isa.prefix }}rshl_{{ isa_dt_par.data_ext }}_x(svptrue_{{ isa_dt_par.data_ext_logi }}(), vd0.vd, {{ isa.prefix }}dup_n_s{{ dt_par.n_bits }}((int{{ dt_par.n_bits }}_t)-s0));"
+    },
     "scatter_u32idx_64": {
         "format": "short",
         "code": [

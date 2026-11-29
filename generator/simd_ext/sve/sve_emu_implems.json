@@ -370,6 +370,22 @@
             "template": "shiftl_s_s"
         }
     ],
+    "rshiftround": [
+        {
+            "instr_name": "rshl",
+            "datatypes": "all_int_uint",
+            "template": "rshl_round",
+            "if": "defined(__ARM_FEATURE_SVE2)"
+        }
+    ],
+    "rshiftround_vs": [
+        {
+            "instr_name": "rshl",
+            "datatypes": "all_int_uint",
+            "template": "rshl_round_vs",
+            "if": "defined(__ARM_FEATURE_SVE2)"
+        }
+    ],
     "scatter": [
         {
             "instr_name": "scatter",

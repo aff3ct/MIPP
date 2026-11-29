@@ -2062,6 +2062,30 @@
             "variant": "s"
         }
     ],
+    "rshiftround": [
+        {
+            "instr_name": "ssra",
+            "datatypes": "all_int",
+            "template": "ssr_vv"
+        },
+        {
+            "instr_name": "ssrl",
+            "datatypes": "all_uint",
+            "template": "ssr_vv"
+        }
+    ],
+    "rshiftround_vs": [
+        {
+            "instr_name": "ssra",
+            "datatypes": "all_int",
+            "template": "ssr_vx"
+        },
+        {
+            "instr_name": "ssrl",
+            "datatypes": "all_uint",
+            "template": "ssr_vx"
+        }
+    ],
     "rsqrt": [
         {
             "instr_name": "frsqrt7",

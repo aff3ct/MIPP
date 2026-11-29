@@ -39,6 +39,14 @@
             "return res;"
         ]
     },
+    "rshiftround_n": {
+        "format": "long",
+        "code": [
+            "%vd<tp>% res;",
+            "res.vd = {% if imm == 0 %}vd0.vd{% else %}{{ isa.prefix }}rshrq_n_{{ isa_dt_par.data_ext }}(vd0.vd, {{ imm }}){% endif %};",
+            "return res;"
+        ]
+    },
     "insert_set_lane": {
         "format": "long",
         "code": [
