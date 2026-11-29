@@ -713,6 +713,30 @@
         ],
         "ldiv": false
     },
+    "ret_reg_3args_reg_val_val": {
+        "ret": {
+            "type": "reg",
+            "fixeddatatype": false,
+            "charac": "WO"
+        },
+        "args": [
+            {
+                "type": "reg",
+                "fixeddatatype": false,
+                "charac": "RO"
+            },
+            {
+                "type": "val",
+                "fixeddatatype": "int32",
+                "charac": "RO"
+            },
+            {
+                "type": "val",
+                "fixeddatatype": false,
+                "charac": "RO"
+            }
+        ]
+    },
     "ret_val_1arg_reg": {
         "ret": {
             "type": "val",

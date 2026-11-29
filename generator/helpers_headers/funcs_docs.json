@@ -386,6 +386,10 @@
     "description": "Computes $\\sqrt{x^2 + y^2}$ element-wise without overflow nor underflow in the squares: it is computed as $m \\sqrt{1 + (n / m)^2}$ with $m = \\max(|x|, |y|)$ and $n = \\min(|x|, |y|)$. On the SIMD targets (measured on SSE, AVX, AVX-512, NEON, SVE and RVV), the relative error is below 3e-7 in `float32` and 4e-16 in `float64`, from the subnormals to the largest values, and an infinite argument gives $+\\infty$. A NaN follows `min` and `max`: it gives NaN on NEON and SVE, and may give a number elsewhere (`hypot(NaN, 1)` is $\\sqrt{2}$ on SSE, AVX, AVX-512 and RVV). The scalar target calls the C library.",
     "latex": "\\text{res}_i = \\sqrt{vd0_i^2 + vd1_i^2}"
   },
+  "insert": {
+    "description": "Returns the register with its lane `s0` replaced by the scalar `s1` (the inverse of `get`); `s0` must be in $[0, N)$, a value out of the range is undefined behavior. It goes through memory (a store, the scalar, a load).",
+    "latex": "\\text{res}_i = \\begin{cases} s1 & \\text{if } i = s0 \\\\ vd0_i & \\text{otherwise} \\end{cases}"
+  },
   "zip": {
     "description": "Interleaves the two halves of the register: the lane $2k$ receives the lane $k$, the lane $2k+1$ the lane $N/2 + k$ (planar to interleaved layout; the inverse of `unzip`).",
     "latex": "\\text{res}_{2k} = vd0_k,\\ \\text{res}_{2k+1} = vd0_{N/2+k}"

@@ -606,16 +606,18 @@ def generate_obj_func_file(fn, output_dir="../include", fine=False):
         cnt_val = 0
         typed_args = []
         raw_args = []
-        for a_type in args:
+        for a in p.get("args", []):
+            a_type = a["type"]
             if a_type == "reg":
                 arg_name = f"vd{cnt_reg}"
                 cnt_reg += 1
                 typed_args.append(f"const Vd<T, LMUL>& {arg_name}")
                 raw_args.append(f"{arg_name}.vd")
             elif a_type == "val":
+                # a count of lanes or of bits (int32_t), or a scalar of the type of the register (insert)
                 arg_name = f"s{cnt_val}"
                 cnt_val += 1
-                typed_args.append(f"const int32_t {arg_name}")
+                typed_args.append(f"const {'T' if a.get('fixeddatatype') is False else 'int32_t'} {arg_name}")
                 raw_args.append(arg_name)
 
         typed_str = ", ".join(typed_args)

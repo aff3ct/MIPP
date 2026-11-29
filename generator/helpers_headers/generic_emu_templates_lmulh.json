@@ -243,6 +243,16 @@
             "{% endif %}"
         ]
     },
+    "insert": {
+        "format": "long",
+        "code": [
+            "// through memory: the group, its lane s0 replaced by s1",
+            "%s<tp>% t[%N<tp>%];",
+            "%storeu<tp>%(t, vd0);",
+            "t[s0] = s1;",
+            "return %loadu<tp>%(t);"
+        ]
+    },
     "iota": {
         "format": "long",
         "code": [

@@ -203,8 +203,8 @@ class TestsBuilderEngine:
                 args.append(f"sm{msk_i}" if is_scalar else f"vm{msk_i}")
                 msk_i += 1
             elif atype == "val":
-                if self.lane_index_kind(func_name):
-                    # index of a lane (bcast, slide...): drawn at run time, see lane_index_decl
+                if self.lane_index_kind(func_name) and arg.get("fixeddatatype") in ("int32", "uint32"):
+                    # index of a lane (bcast, slide, insert...): drawn at run time, see lane_index_decl
                     args.append("lane_k")
                 elif arg.get("fixeddatatype") in ("uint32", "uint"):
                     args.append("0")

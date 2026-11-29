@@ -514,6 +514,13 @@
         "variants": ["u", "m", "z", "s"],
         "forms": ["vs", "sv"]
     },
+    "insert": {
+        "proto_ref": "ret_reg_3args_reg_val_val",
+        "datatypes": "all_datatypes",
+        "horizontal": false,
+        "lane_crossing": true,
+        "variants": ["u"]
+    },
     "iota": {
         "proto_ref": "ret_reg_1arg_val",
         "datatypes": "all_datatypes",

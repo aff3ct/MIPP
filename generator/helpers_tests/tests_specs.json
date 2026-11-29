@@ -1452,6 +1452,10 @@
             },
             "comparison": "tolerance"
         },
+        "insert": {
+            "support_obj": true,
+            "lane_index": "lt_n"
+        },
         "zip": {
             "support_obj": true
         },

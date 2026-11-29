@@ -1044,6 +1044,12 @@
             "template_ref": "tpl_generic_emu.hypot_f64"
         }
     ],
+    "insert": [
+        {
+            "datatypes": "all_datatypes",
+            "template_ref": "tpl_generic_emu.insert"
+        }
+    ],
     "iota": [
         {
             "datatypes": "all_datatypes",

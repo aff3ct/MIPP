@@ -159,6 +159,14 @@
             "template_ref": "tpl_horiz_lmul_generic_emu.hmul"
         }
     ],
+    "insert": [
+        {
+            "instr_name": "insert",
+            "datatypes": "all_datatypes",
+            "mode": "horiz_lmul",
+            "template_ref": "tpl_horiz_lmul_generic_emu.insert"
+        }
+    ],
     "iota": [
         {
             "instr_name": "iota",

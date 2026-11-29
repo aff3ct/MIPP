@@ -1546,6 +1546,16 @@
             "return %select<tp>%(keep, m, h);"
         ]
     },
+    "insert": {
+        "format": "long",
+        "code": [
+            "// through memory: the register, its lane s0 replaced by s1",
+            "%s<tp>% t[%N<tp>%];",
+            "%storeu<tp>%(t, vd0);",
+            "t[s0] = s1;",
+            "return %loadu<tp>%(t);"
+        ]
+    },
     "zip": {
         "format": "long",
         "code": [
