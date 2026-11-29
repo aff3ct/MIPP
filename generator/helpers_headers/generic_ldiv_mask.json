@@ -21,11 +21,14 @@
         {
             "code": [
                 "{{ lanemask() }}",
-                "{{ wrap('vd0') }}",
+                "{% if mask_kind == 'maskz' %}{{ wrap('vm0', 'vd0') }}",
+                "// the active lanes of the half-vector: the masked function on the register (-1 when no lane is active)",
+                "return {{ call1(f, call1('andb_k', 'w_vm0', 'lm'), 'w_vd0', mk='maskz') }};",
+                "{% else %}{{ wrap('vd0') }}",
                 "// the upper lanes: the neutral element of hmin / hmax, never chosen before a lane of the half-vector (lower index)",
                 "%vd<tp|m:tp*2>% neutral = {{ call1('set1', ctx.neutral('hmin' if f == 'argmin' else 'hmax')) }};",
                 "%vd<tp|m:tp*2>% sel = {{ call1('select', 'lm', 'w_vd0', 'neutral') }};",
-                "return {{ call1(f, 'sel') }};"
+                "return {{ call1(f, 'sel') }};{% endif %}"
             ]
         }
     ],

@@ -579,6 +579,16 @@ def generate_obj_func_file(fn, output_dir="../include", fine=False):
                          f"const Vd<{c_b}, LMUL>& vd2)")
             lines.append(f"{{ return Vd<{c_acc}, LMUL>(mipp::{fn}_{f_suffix}(vd0.vd, vd1.vd, vd2.vd)); }}")
             lines.append("")
+            # masked variants: the mask has the type of the accumulator (one lane of the mask per lane of the result)
+            args = f"const Vd<{c_acc}, LMUL>& vd0, const Vd<{c_a}, LMUL>& vd1, const Vd<{c_b}, LMUL>& vd2"
+            lines.append("template <VARIANT V = M, int LMUL = 1>")
+            lines.append(f"inline Vd<{c_acc}, LMUL> {fn}(const Vm<{c_acc}, LMUL>& vm0, {args})")
+            lines.append(f"{{ return Vd<{c_acc}, LMUL>(mipp::{fn}_{f_suffix}<V, {c_a}, LMUL>(vm0.vm, vd0.vd, vd1.vd, vd2.vd)); }}")
+            lines.append("")
+            lines.append("template <VARIANT V = S, int LMUL = 1>")
+            lines.append(f"inline Vd<{c_acc}, LMUL> {fn}(const Vm<{c_acc}, LMUL>& vm0, const Vd<{c_acc}, LMUL>& vdsrc, {args})")
+            lines.append(f"{{ return Vd<{c_acc}, LMUL>(mipp::{fn}_{f_suffix}<V, {c_a}, LMUL>(vm0.vm, vdsrc.vd, vd0.vd, vd1.vd, vd2.vd)); }}")
+            lines.append("")
     elif fn == "wmul":
         # the type of the result is the one twice as wide as the arguments: deduced, a helper per type of the
         # arguments calls mipp::wmul_<dst>

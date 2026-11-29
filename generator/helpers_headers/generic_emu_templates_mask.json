@@ -1,4 +1,20 @@
 {
+    "argmax_maskz": {
+        "format": "long",
+        "code": [
+            "// the first active lane equal to the maximum of the active lanes (-1 when no lane is active)",
+            "%s<tp>% best = %hmax<tp|v:Z>%(vm0, vd0);",
+            "return %findfirst<tp>%(%andb_k<tp>%(%cmpeq<tp>%(vd0, %set1<tp>%(best)), vm0));"
+        ]
+    },
+    "argmin_maskz": {
+        "format": "long",
+        "code": [
+            "// the first active lane equal to the minimum of the active lanes (-1 when no lane is active)",
+            "%s<tp>% best = %hmin<tp|v:Z>%(vm0, vd0);",
+            "return %findfirst<tp>%(%andb_k<tp>%(%cmpeq<tp>%(vd0, %set1<tp>%(best)), vm0));"
+        ]
+    },
     "binary_mask_all_datatypes": {
         "format": "long",
         "code": [
@@ -33,6 +49,30 @@
             "%vm<tp>% op = %{{func_name}}<tp>%(vd0, vd1);",
             "%vm<tp>% res = %andb_k<tp>%(op, vm0);",
             "return res;"
+        ]
+    },
+    "dot_mask": {
+        "format": "long",
+        "code": [
+            "// the mask has the type of the accumulator: one lane of the mask per lane of the result",
+            "%vd<tr>% op = %{{func_name}}<tp,tr>%(vd0, vd1, vd2);",
+            "return %select<tr>%(vm0, op, vd0);"
+        ]
+    },
+    "dot_masks": {
+        "format": "long",
+        "code": [
+            "// the mask has the type of the accumulator: one lane of the mask per lane of the result",
+            "%vd<tr>% op = %{{func_name}}<tp,tr>%(vd0, vd1, vd2);",
+            "return %select<tr>%(vm0, op, vdsrc);"
+        ]
+    },
+    "dot_maskz": {
+        "format": "long",
+        "code": [
+            "// the mask has the type of the accumulator: one lane of the mask per lane of the result",
+            "%vd<tr>% op = %{{func_name}}<tp,tr>%(vd0, vd1, vd2);",
+            "return %select<tr>%(vm0, op, %set0<tr>%());"
         ]
     },
     "hadd_maskz": {

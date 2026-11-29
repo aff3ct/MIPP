@@ -216,6 +216,16 @@ def resolve_param_datatype(param, dt_par, dt_ret, is_ret=False):
         return tools.datatypes[fd + str(get_dt_par_size(dt_par))]
     return tools.datatypes[fd]
 
+def mask_datatype(proto, dt_par, dt_ret=None):
+    """
+    Datatype (dict of tools.datatypes) of the mask (and of `vdsrc`) of the masked variants: the one of the returned
+    register (dot2 / dot4: the accumulator, of 32-bit lanes; gather: the data), otherwise the one of the function.
+    """
+    ret = proto.get("ret") or {}
+    if ret.get("type") == "reg":
+        return resolve_param_datatype(ret, dt_par, dt_ret or dt_par, is_ret=True)
+    return tools.datatypes[dt_par]
+
 def resolve_arg_lmul(arg, lmul, dt_par, dt_ret):
     """
     LMUL of an argument when the function is generated for the LMUL `lmul`. `"lmul": "ratio"` (index of gather /
@@ -574,14 +584,15 @@ def build_proto(proto, dt_par, dt_ret, isa, func_name, lmul=0, isa_name=True, cp
     
     #add vm0 as first argument for masked version of function
     if masked_version:
-        # the mask has the datatype of the function (gather / scatter: the one of the data)
-        msk_dt = tools.datatypes[dt_par]
+        # the mask has the datatype of the result (gather / scatter: the one of the data, dot2 / dot4: the one of
+        # the accumulator)
+        msk_dt = mask_datatype(proto, dt_par, dt_ret)
 
         if masked_version == "mask" or masked_version == "maskz":
             p += "const " + build_msk(msk_dt, isa, lmul, isa_name, cpp) + " vm0"
         elif masked_version == "masks" :
             p += "const " + build_msk(msk_dt, isa, lmul, isa_name, cpp) + " vm0"
-            p += ", const " + build_reg(tools.datatypes[dt_par], isa, lmul, isa_name, cpp) + " vdsrc"
+            p += ", const " + build_reg(msk_dt, isa, lmul, isa_name, cpp) + " vdsrc"
         cnt_msk = cnt_msk + 1		
         is_first = False
 

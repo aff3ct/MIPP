@@ -800,7 +800,9 @@ class SpecFuncInfo:
             tmpl_parts.append("VARIANT V = S")
 
         if is_pair_func:
-            if mask_kind is not None and mask_kind != "unmasked":
+            regs = [a for a in self.args if a["type"] in ("reg", "msk")]
+            masked = mask_kind is not None and mask_kind != "unmasked"
+            if masked and (len(regs) < 2 or not exists_msk_in_func(self.func_name, mask_kind)):
                 return ""
             type_name = "vm" if self.func_name.endswith("_k") else "vd"
             arg_name = "vm0" if type_name == "vm" else "vd0"
@@ -808,7 +810,6 @@ class SpecFuncInfo:
             rl = ret_lmul_of(self.func_name, lmul)
             ret_lmul_arg = f", {rl}" if rl != 1 else ""
             lines = []
-            regs = [a for a in self.args if a["type"] in ("reg", "msk")]
             for dt in self.dttypes:
                 dt_par, dt_ret = dt.split(",")
                 if len(regs) > 1:  # wmul, dot2, dot4...: every register with its own type
@@ -816,7 +817,15 @@ class SpecFuncInfo:
                                      for k, a in enumerate(regs))
                 else:
                     args = f"const {type_name}<{dt_par}_t{lmul_arg}> {arg_name}"
-                lines.append(f"{type_name}<{dt_ret}_t{ret_lmul_arg}> {cpp_name}_{dt_ret}({args});")
+                tmpl = ""
+                if masked:
+                    # dot2 / dot4: the mask (and vdsrc) have the type of the result, the accumulator
+                    margs = f"const vm<{dt_ret}_t{lmul_arg}> vm0, "
+                    if mask_kind == "masks":
+                        margs += f"const vd<{dt_ret}_t{lmul_arg}> vdsrc, "
+                    args = margs + args
+                    tmpl = f"template <{', '.join(tmpl_parts)}> "
+                lines.append(f"{tmpl}{type_name}<{dt_ret}_t{ret_lmul_arg}> {cpp_name}_{dt_ret}({args});")
             return "\n".join(lines)
 
         cnt_reg = 0
@@ -909,15 +918,17 @@ class SpecFuncInfo:
             return ""
 
         if is_pair_func:
-            if mask_kind is not None and mask_kind != "unmasked":
+            regs = [a for a in self.args if a["type"] in ("reg", "msk")]
+            masked = mask_kind is not None and mask_kind != "unmasked"
+            if masked and (len(regs) < 2 or not exists_msk_in_func(self.func_name, mask_kind)):
                 return ""
+            variant_tmpl = [{"mask": "VARIANT V = M", "maskz": "VARIANT V = Z", "masks": "VARIANT V = S"}.get(mask_kind, "")]
             tmpl_parts = ["typename T_DST", "typename T_SRC"]
             tmpl_str = f"template <{', '.join(tmpl_parts)}> "
             type_name = "Vm" if self.func_name.endswith("_k") else "Vd"
             arg_name = "vm0" if type_name == "Vm" else "vd0"
             rl = ret_lmul_of(self.func_name, lmul)
             ret_lmul_arg = f", {rl}" if rl != 1 else ""
-            regs = [a for a in self.args if a["type"] in ("reg", "msk")]
             if len(regs) > 1:
                 # wmul, dot2, dot4...: one overload per pair, the types deduced from the registers
                 lines = []
@@ -925,7 +936,15 @@ class SpecFuncInfo:
                     dt_par, dt_ret = dt.split(",")
                     args = ", ".join(f"const {type_name}<{pair_arg_datatype(a, dt_par, dt_ret)}_t{lmul_arg}>& vd{k}"
                                      for k, a in enumerate(regs))
-                    lines.append(f"{type_name}<{dt_ret}_t{ret_lmul_arg}> {cpp_name}({args});")
+                    tmpl = ""
+                    if masked:
+                        # dot2 / dot4: the mask (and vdsrc) have the type of the result, the accumulator
+                        margs = f"const Vm<{dt_ret}_t{lmul_arg}>& vm0, "
+                        if mask_kind == "masks":
+                            margs += f"const Vd<{dt_ret}_t{lmul_arg}>& vdsrc, "
+                        args = margs + args
+                        tmpl = f"template <{', '.join(variant_tmpl)}> "
+                    lines.append(f"{tmpl}{type_name}<{dt_ret}_t{ret_lmul_arg}> {cpp_name}({args});")
                 return "\n".join(lines)
             return f"{tmpl_str}{type_name}<T_DST{ret_lmul_arg}> {cpp_name}(const {type_name}<T_SRC{lmul_arg}>& {arg_name});"
 

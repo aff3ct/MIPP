@@ -201,17 +201,16 @@ def _build_fallback_statements(isa, funcs, f, dt, mask_kind, cond, lmul, target_
     return_statement = None
 
     if mask_kind is not None:
-        # the mask has the datatype of the function (gather / scatter: the one of the data)
-        msk_dt = datatypes[dt_par]
-        if funcs[f]["proto"]["ret"].get("fixeddatatype") not in (False, None, "par", "ret"):
-            msk_dt = datatypes[funcs[f]["proto"]["ret"]["fixeddatatype"]]
+        # the mask (and vdsrc) have the datatype of the result register (gather / scatter: the one of the data,
+        # dot2 / dot4: the one of the accumulator), otherwise the one of the function (argmin: not its int32_t)
+        msk_dt = mask_datatype(proto, dt_par, dt_ret)
         _prepare_mask_variable(pre_statements, isa, msk_dt, "vm0", cond, target_scalar_lmul, f, is_initial_mask=True)
         call_args.append("s_vm0")
         cnt_msk += 1
 
         if mask_kind == "masks":
-            vdsrc_scalar_type = build_reg(datatypes[dt_par], scalar_isa, target_scalar_lmul, True, False)
-            vdsrc_vector_type = build_reg(datatypes[dt_par], isa, lmul, True, False)
+            vdsrc_scalar_type = build_reg(msk_dt, scalar_isa, target_scalar_lmul, True, False)
+            vdsrc_vector_type = build_reg(msk_dt, isa, lmul, True, False)
             _register_to_scalar(pre_statements, "vdsrc", vdsrc_vector_type, vdsrc_scalar_type)
             call_args.append("s_vdsrc.s")
 

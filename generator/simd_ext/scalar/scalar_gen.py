@@ -193,7 +193,7 @@ def gen_c_functions_scalar_one(isa, file, funcs, f, ff, dt, lmul=0, include_mana
                 pre_rendering = pre_rendering.replace(" %!pred_alt!%", ") : vd0.vd[i]")
                 pre_rendering = pre_rendering.replace("%!pred_alt!%", ") : vd0.vd[i]")
             elif mask_variant == "maskz":
-                if f == "hmax" or f == "hmin":
+                if f in ("hmax", "hmin", "argmax", "argmin"):
                     pre_rendering = pre_rendering.replace(" %!pred_alt!%", ") : resv")
                 elif f == "hmul":
                     pre_rendering = pre_rendering.replace(" %!pred_alt!%", ") : 1")

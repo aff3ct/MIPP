@@ -922,7 +922,13 @@ class TestsBuilderEngine:
                     dts.append(pair)
             if dialect_name == "c":
                 return dot_tests.build_c(func_name, dts, lmul_suffix, mkind, lmul, N)
-            return dot_tests.build_cpp(dialect_name, func_name, dts, lmul_list, ldiv_list, N)
+            func_variants = self.interfaces[func_name].get("variants", ["u"])
+            mkinds = []
+            for m in ["unmasked", "mask", "maskz", "masks"]:
+                if mask_list is None or m in mask_list or (m == "unmasked" and "" in mask_list):
+                    if m == "unmasked" or self._is_mask_kind_supported(func_variants, m):
+                        mkinds.append("" if m == "unmasked" else m)
+            return dot_tests.build_cpp(dialect_name, func_name, dts, lmul_list, ldiv_list, N, mkinds)
         builder = self.get_builder(dialect_name)
         return builder.build_test_file_content(
             func_name,

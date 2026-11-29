@@ -159,6 +159,22 @@
             "template_ref": "tpl_mask_generic_emu.binary_masks_all_datatypes"
         }
     ],
+    "argmax": [
+        {
+            "instr_name": "argmax",
+            "datatypes": "all_datatypes",
+            "variant": "z",
+            "template_ref": "tpl_mask_generic_emu.argmax_maskz"
+        }
+    ],
+    "argmin": [
+        {
+            "instr_name": "argmin",
+            "datatypes": "all_datatypes",
+            "variant": "z",
+            "template_ref": "tpl_mask_generic_emu.argmin_maskz"
+        }
+    ],
     "asin": [
         {
             "instr_name": "asin",
@@ -761,6 +777,66 @@
             "datatypes": "all_int_uint",
             "variant": "s",
             "template_ref": "tpl_mask_generic_emu.unary_masks_all_datatypes"
+        }
+    ],
+    "dot2": [
+        {
+            "instr_name": "dot2",
+            "datatypes": ["int16,int32", "uint16,uint32"],
+            "variant": "m",
+            "template_ref": "tpl_mask_generic_emu.dot_mask"
+        },
+        {
+            "instr_name": "dot2",
+            "datatypes": ["int16,int32", "uint16,uint32"],
+            "variant": "z",
+            "template_ref": "tpl_mask_generic_emu.dot_maskz"
+        },
+        {
+            "instr_name": "dot2",
+            "datatypes": ["int16,int32", "uint16,uint32"],
+            "variant": "s",
+            "template_ref": "tpl_mask_generic_emu.dot_masks"
+        }
+    ],
+    "dot4": [
+        {
+            "instr_name": "dot4",
+            "datatypes": ["int8,int32", "uint8,uint32"],
+            "variant": "m",
+            "template_ref": "tpl_mask_generic_emu.dot_mask"
+        },
+        {
+            "instr_name": "dot4",
+            "datatypes": ["int8,int32", "uint8,uint32"],
+            "variant": "z",
+            "template_ref": "tpl_mask_generic_emu.dot_maskz"
+        },
+        {
+            "instr_name": "dot4",
+            "datatypes": ["int8,int32", "uint8,uint32"],
+            "variant": "s",
+            "template_ref": "tpl_mask_generic_emu.dot_masks"
+        }
+    ],
+    "dot4us": [
+        {
+            "instr_name": "dot4us",
+            "datatypes": ["uint8,int32"],
+            "variant": "m",
+            "template_ref": "tpl_mask_generic_emu.dot_mask"
+        },
+        {
+            "instr_name": "dot4us",
+            "datatypes": ["uint8,int32"],
+            "variant": "z",
+            "template_ref": "tpl_mask_generic_emu.dot_maskz"
+        },
+        {
+            "instr_name": "dot4us",
+            "datatypes": ["uint8,int32"],
+            "variant": "s",
+            "template_ref": "tpl_mask_generic_emu.dot_masks"
         }
     ],
     "dupeven": [

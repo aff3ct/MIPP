@@ -246,11 +246,11 @@
             "datatypes": "all_defs",
             "variants": [],
             "implem": [
-                "size_t k = 0;",
-                "for (size_t i = 1; i < %N<tp>%; i++)",
-                "\tif (vd0.vd[i] > vd0.vd[k])",
-                "\t\tk = i;",
-                "return (%s<c:int|b:32>%)k;"
+                "// resv: the index of the first (active) lane holding the extremum, -1 before the first (active) lane",
+                "%s<c:int|b:32>% resv = -1;",
+                "for (size_t i = 0; i < %N<tp>%; i++)",
+                "\tresv = %!pred_cond!% (resv < 0 || vd0.vd[i] > vd0.vd[resv]) ? (%s<c:int|b:32>%)i : resv %!pred_alt!%;",
+                "return resv;"
             ]
         }
     ],
@@ -260,11 +260,11 @@
             "datatypes": "all_defs",
             "variants": [],
             "implem": [
-                "size_t k = 0;",
-                "for (size_t i = 1; i < %N<tp>%; i++)",
-                "\tif (vd0.vd[i] < vd0.vd[k])",
-                "\t\tk = i;",
-                "return (%s<c:int|b:32>%)k;"
+                "// resv: the index of the first (active) lane holding the extremum, -1 before the first (active) lane",
+                "%s<c:int|b:32>% resv = -1;",
+                "for (size_t i = 0; i < %N<tp>%; i++)",
+                "\tresv = %!pred_cond!% (resv < 0 || vd0.vd[i] < vd0.vd[resv]) ? (%s<c:int|b:32>%)i : resv %!pred_alt!%;",
+                "return resv;"
             ]
         }
     ],
@@ -3191,7 +3191,7 @@
                 "\tuint32_t s = (uint32_t)vd0.vd[i];",
                 "\tfor (size_t k = 0; k < 2; k++)",
                 "\t\ts += (uint32_t)(%s<tr>%)vd1.vd[2 * i + k] * (uint32_t)(%s<tr>%)vd2.vd[2 * i + k];",
-                "\tres.vd[i] = (%s<tr>%)s;",
+                "\tres.vd[i] = %!pred_cond!% (%s<tr>%)s %!pred_alt!%;",
                 "}",
                 "return res;"
             ]
@@ -3209,7 +3209,7 @@
                 "\tuint32_t s = (uint32_t)vd0.vd[i];",
                 "\tfor (size_t k = 0; k < 4; k++)",
                 "\t\ts += (uint32_t)(%s<tr>%)vd1.vd[4 * i + k] * (uint32_t)(%s<tr>%)vd2.vd[4 * i + k];",
-                "\tres.vd[i] = (%s<tr>%)s;",
+                "\tres.vd[i] = %!pred_cond!% (%s<tr>%)s %!pred_alt!%;",
                 "}",
                 "return res;"
             ]
@@ -3227,7 +3227,7 @@
                 "\tuint32_t s = (uint32_t)vd0.vd[i];",
                 "\tfor (size_t k = 0; k < 4; k++)",
                 "\t\ts += (uint32_t)(%s<tr>%)vd1.vd[4 * i + k] * (uint32_t)(%s<tr>%)vd2.vd[4 * i + k];",
-                "\tres.vd[i] = (%s<tr>%)s;",
+                "\tres.vd[i] = %!pred_cond!% (%s<tr>%)s %!pred_alt!%;",
                 "}",
                 "return res;"
             ]

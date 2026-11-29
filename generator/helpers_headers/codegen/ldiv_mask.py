@@ -97,11 +97,12 @@ def _params(proto, dt_par, isa, mask_kind, dt_ret=None):
     """Parameters of the function, in the order of its prototype (see name_builder.build_proto)."""
     params = []
     if mask_kind:
-        # the mask has the datatype of the function (gather / scatter: the one of the data)
-        msk_dt = datatypes[dt_par]
+        # the mask has the datatype of the result (gather / scatter: the one of the data, dot2 / dot4: the one of
+        # the accumulator)
+        msk_dt = mask_datatype(proto, dt_par, dt_ret)
         params.append({"name": "vm0", "kind": "msk", "dt": msk_dt})
         if mask_kind == "masks":
-            params.append({"name": "vdsrc", "kind": "reg", "dt": datatypes[dt_par]})
+            params.append({"name": "vdsrc", "kind": "reg", "dt": msk_dt})
     cnt = {"reg": 0, "msk": 0 if not mask_kind else 1, "val": 0, "ptr": 0}
     for arg in proto["args"]:
         realdatatype = resolve_param_datatype(arg, dt_par, dt_ret or dt_par)

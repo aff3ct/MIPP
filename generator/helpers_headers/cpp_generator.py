@@ -448,7 +448,8 @@ def _generic_mask_decl(file, cpp_func_name, proto, mask_kind):
     # Return type: generic on T,LMUL (only valid for non-cast funcs; you already skip casts)
     ret = "inline " + ("vd<T,LMUL,ISA_TYPE>" if proto["ret"]["type"] == "reg" else
                       "vm<T,LMUL,ISA_TYPE>" if proto["ret"]["type"] == "msk" else
-                      "T" if proto["ret"]["type"] == "val" else
+                      # a value of the type of the function, or of a fixed type (argmin / argmax: int32_t)
+                      _tpl_scalar_for_arg(proto["ret"]) if proto["ret"]["type"] == "val" else
                       "void")
 
     s = f"{ret} {cpp_func_name}("
@@ -501,6 +502,43 @@ def _generic_mask_decl(file, cpp_func_name, proto, mask_kind):
     print(s, file=file)
 
 
+def _generic_mask_decl_pair(file, cpp_func_name, proto, mask_kind, dt_par, dt_ret):
+    """
+    Generic masked template of a function of a pair of types other than gather / scatter (dot2 / dot4 / dot4us), whose
+    C++ name holds the type of the result (`dot4_int32`): T is the type of the parameters, the mask has the type of the
+    result (the accumulator), e.g.
+
+      template <VARIANT V=M, typename T, int LMUL=1, ISA ISA_TYPE=DEFAULT_ISA>
+      inline vd<int32_t,LMUL,ISA_TYPE> dot4_int32(vm<int32_t,LMUL,ISA_TYPE> vm0, const vd<int32_t,LMUL,ISA_TYPE> vd0,
+                                                 const vd<T,LMUL,ISA_TYPE> vd1, const vd<T,LMUL,ISA_TYPE> vd2);
+    """
+    letter = {"mask": "M", "maskz": "Z", "masks": "S"}[mask_kind]
+    if proto["ret"]["type"] != "reg":
+        print(f"error: the masked function of a pair of types '{cpp_func_name}' should return a register")
+        exit(-1)
+
+    def ctype(param, is_ret=False):
+        fd = param.get("fixeddatatype", False)
+        if not fd:
+            return datatypes[dt_ret]["cstd"] if is_ret else "T"
+        return resolve_param_datatype(param, dt_par, dt_ret, is_ret)["cstd"]
+
+    R = ctype(proto["ret"], True)
+    M = mask_datatype(proto, dt_par, dt_ret)["cstd"]
+    s = f"template <VARIANT V={letter}, typename T, int LMUL=1, ISA ISA_TYPE=DEFAULT_ISA>\n"
+    s += f"inline vd<{R},LMUL,ISA_TYPE> {cpp_func_name}("
+    args = [f"vm<{M},LMUL,ISA_TYPE> vm0"] if mask_kind in ("mask", "maskz") else \
+           [f"const vm<{M},LMUL,ISA_TYPE> vm0", f"vd<{M},LMUL,ISA_TYPE> vdsrc"]
+    cnt = 0
+    for arg in proto["args"]:
+        if arg["type"] != "reg":
+            print(f"error: the masked function of a pair of types '{cpp_func_name}' should take registers")
+            exit(-1)
+        args.append(("const " if arg["charac"] == "RO" else "") + f"vd<{ctype(arg)},LMUL,ISA_TYPE> vd{cnt}")
+        cnt += 1
+    print(s + ", ".join(args) + ");\n", file=file)
+
+
 def _mask_tpl_spec(file, proto, dt_par, dt_ret, cpp_func_name, c_base, mk_letter, mask_kind, lmul=1, isa=None, isa_name=False, ignore_mask=False):
     """
     Emit explicit specialization for masked template for a given LMUL.
@@ -515,7 +553,9 @@ def _mask_tpl_spec(file, proto, dt_par, dt_ret, cpp_func_name, c_base, mk_letter
     `mask_kind` but the mask (and vdsrc) are ignored and the unmasked C kernel is
     called, so that `f<U>(m, ...)` behaves exactly like `f(...)`.
     """
-    Tret = datatypes[dt_ret]["cstd"]
+    # T of the generic template: the type of the parameters (the same as the one of the result, except for the
+    # functions of a pair of types: dot2 / dot4, whose C++ name holds the type of the result)
+    Tret = datatypes[dt_par]["cstd"]
 
     print("template <>", file=file)
 
@@ -621,6 +661,25 @@ def _gen_cpp_generic_templates(include_manager, isa, funcs):
 
         dt_par, dr_ret = _compute_dt_par_dt_ret(funcs, f, funcs[f]["datatypes"][0]) # we just need one dt to build the template since it's generic on T
         cpp_func_name = build_cpp_func_name_short(funcs[f]["proto"], dt_par, _cpp_base_name(funcs, f)) # THIS IS A HACK BC build_cpp_func_name_short explodes w/o concrete type ...
+
+        is_pair = len(funcs[f]["datatypes"][0].split(",")) > 1 and "gather" not in f and "scatter" not in f
+        if is_pair and ms.is_any_mask():
+            # functions of a pair of types (dot2 / dot4): one C++ name per type of the result (dot4_int32, dot4_uint32)
+            done = set()
+            for dt in funcs[f]["datatypes"]:
+                p_, r_ = dt.split(",")
+                name = build_cpp_func_name(r_, f)
+                if name in done:
+                    continue
+                done.add(name)
+                if ms.is_maskable():
+                    _generic_mask_decl_pair(file, name, proto, "mask", p_, r_)
+                elif ms.is_maskzable():
+                    _generic_mask_decl_pair(file, name, proto, "maskz", p_, r_)
+                if ms.is_masksable():
+                    _generic_mask_decl_pair(file, name, proto, "masks", p_, r_)
+            print("}\n", file=file)
+            continue
 
         if ms.is_maskable():
             _generic_mask_decl(file, cpp_func_name, proto, "mask")
