@@ -48,17 +48,17 @@
     "latex": "\\text{res} = \\begin{cases} 1 & \\text{if } \\exists i, \\, m_{0, i} \\neq 0 \\\\ 0 & \\text{otherwise} \\end{cases}"
   },
   "argmax": {
-    "description": "Returns the index of the first lane holding the maximum of the register (the lane of `hmax`): with equal values, the lowest index. With a NaN, the result depends on the ISA (see `hmax`), and may be $-1$ when the NaN reaches `hmax` and no lane is equal to it.",
+    "description": "Returns the index of the first lane holding the maximum of the register (the lane of `hmax`): with equal values, the lowest index. With a NaN, the result depends on the ISA (see `hmax`), and may be $-1$ when the NaN reaches `hmax` and no lane is equal to it. When `s0` is not null (`NULL` in C, `nullptr` by default in C++), the maximum is also written to `*s0`: the result of `hmax`, computed anyway to find the lane, which saves a second reduction (to compare blocks in a loop over an array, for example).",
     "latex": "\\text{res} = \\min \\{ i \\mid vd0_i = \\max_j vd0_j \\}",
     "variants": {
-      "maskz": "only the active lanes are compared: the index of the first active lane holding the maximum of the active lanes (`hmax` with the same mask). With no active lane, the result is $-1$."
+      "maskz": "only the active lanes are compared: the index of the first active lane holding the maximum of the active lanes (`hmax` with the same mask). With no active lane, the result is $-1$ and `*s0` (when not null) receives the neutral element of `hmax`."
     }
   },
   "argmin": {
-    "description": "Returns the index of the first lane holding the minimum of the register (the lane of `hmin`): with equal values, the lowest index. With a NaN, the result depends on the ISA (see `hmin`), and may be $-1$ when the NaN reaches `hmin` and no lane is equal to it.",
+    "description": "Returns the index of the first lane holding the minimum of the register (the lane of `hmin`): with equal values, the lowest index. With a NaN, the result depends on the ISA (see `hmin`), and may be $-1$ when the NaN reaches `hmin` and no lane is equal to it. When `s0` is not null (`NULL` in C, `nullptr` by default in C++), the minimum is also written to `*s0`: the result of `hmin`, computed anyway to find the lane, which saves a second reduction (to compare blocks in a loop over an array, for example).",
     "latex": "\\text{res} = \\min \\{ i \\mid vd0_i = \\min_j vd0_j \\}",
     "variants": {
-      "maskz": "only the active lanes are compared: the index of the first active lane holding the minimum of the active lanes (`hmin` with the same mask). With no active lane, the result is $-1$."
+      "maskz": "only the active lanes are compared: the index of the first active lane holding the minimum of the active lanes (`hmin` with the same mask). With no active lane, the result is $-1$ and `*s0` (when not null) receives the neutral element of `hmin`."
     }
   },
   "asin": {

@@ -83,13 +83,13 @@
         "variants": ["u"]
     },
     "argmax": {
-        "proto_ref": "ret_i32_1arg_reg",
+        "proto_ref": "ret_i32_2args_reg_valout",
         "datatypes": "all_datatypes",
         "horizontal": true,
         "variants": ["u", "z"]
     },
     "argmin": {
-        "proto_ref": "ret_i32_1arg_reg",
+        "proto_ref": "ret_i32_2args_reg_valout",
         "datatypes": "all_datatypes",
         "horizontal": true,
         "variants": ["u", "z"]

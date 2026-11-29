@@ -181,7 +181,14 @@ class TestsBuilderEngine:
                 raise ValueError(f"'{func_name}': argument {arg['type']} of a scalar form is not supported by the tests")
         return args
 
-    def _build_op_call_args(self, func_name: str, mkind: str, is_scalar: bool = False) -> List[str]:
+    def has_valout(self, func_name: str) -> bool:
+        """True for the functions that write a scalar through an optional pointer (argmin / argmax: the extremum)."""
+        return any(arg.get("type") == "valout" for arg in self.get_proto_args_info(func_name))
+
+    def _build_op_call_args(self, func_name: str, mkind: str, is_scalar: bool = False,
+                            valout: str = "ptr") -> List[str]:
+        """`valout`: "ptr" passes &rext / &sext for the scalar written by the function, "null" passes NULL (C),
+        "none" leaves the argument out (its default nullptr in C++)."""
         if func_name in self.form_functions:
             args = self._build_form_call_args(func_name, is_scalar)
             if mkind in ("mask", "maskz", "masks"):
@@ -215,6 +222,11 @@ class TestsBuilderEngine:
                     args.append("inputs1[0]")
                 else:
                     args.append("inputs2[0]")
+            elif atype == "valout":
+                if valout == "ptr":
+                    args.append("&sext" if is_scalar else "&rext")
+                elif valout == "null":
+                    args.append("NULL")
             elif atype == "Nele":
                 args.append("inputs_m" if arg.get("fixeddatatype") in ("int32", "i32") else "inputs1")
             elif atype == "ptr":
@@ -976,14 +988,14 @@ class TestsBuilderEngine:
         return indexed_tests.build_cpp(dialect_name, func_name, dts, mkinds, lmul_list, ldiv_list, N,
                                        cpp_type=self._format_cpp_type)
 
-    def format_cpp_op_call(self, func_name: str, mkind: str, is_scalar: bool = False) -> str:
+    def format_cpp_op_call(self, func_name: str, mkind: str, is_scalar: bool = False, valout: str = "ptr") -> str:
         """Build a C++ template call expression with symbolic params (V, T, LMUL).
 
         Used by TestsBuilderEngineCpp where T and LMUL are compile-time template
         parameters, not resolved Python values. Centralises all mipp:: namespace
         references for this dialect so dialect_adapters remain authoritative.
         """
-        args = self._build_op_call_args(func_name, mkind, is_scalar)
+        args = self._build_op_call_args(func_name, mkind, is_scalar, valout=valout)
         fname = self.interfaces.get(func_name, {}).get("cpp_name", func_name)
         call_args = ", ".join(args)
         isa_str = ", mipp::ISA::SCALAR" if is_scalar else ""
@@ -1007,11 +1019,11 @@ class TestsBuilderEngine:
         # Default: plain call (T is deduced from arguments)
         return f"mipp::{fname}({call_args})"
 
-    def format_obj_op_call(self, func_name: str, mkind: str) -> str:
+    def format_obj_op_call(self, func_name: str, mkind: str, valout: str = "ptr") -> str:
         """Build a C++ Object call expression using operator overloads where available,
         or free functions in namespace mipp::.
         """
-        args = self._build_op_call_args(func_name, mkind, is_scalar=False)
+        args = self._build_op_call_args(func_name, mkind, is_scalar=False, valout=valout)
 
         # 1. Operators for unmasked calls
         if mkind in ("", "unmasked"):
@@ -1423,8 +1435,14 @@ class TestsBuilderEngineC:
             body_lines.append(f"\t\t{adapter.format_func_call(func_name, dt_func_ext, ', '.join(op_args_r), lmul_suffix, mkind=mkind)};")
             body_lines.append(f"\t\t{adapter.format_scalar_func_call(func_name, dt_func_ext, ', '.join(op_args_s), lmul_suffix, mkind=mkind)};")
         else:
+            if self.engine.has_valout(func_name):
+                # the scalar written through the pointer (argmin / argmax: the extremum)
+                body_lines.append(f"\t\t{dt1_raw}_t rext = 0, sext = 0;")
             body_lines.append(f"\t\t{ret_type_r} rres = {adapter.format_func_call(func_name, dt_func_ext, ', '.join(op_args_r), lmul_suffix, mkind=mkind)};")
             body_lines.append(f"\t\t{ret_type_s} sres = {adapter.format_scalar_func_call(func_name, dt_func_ext, ', '.join(op_args_s), lmul_suffix, mkind=mkind)};")
+            if self.engine.has_valout(func_name):
+                op_args_null = self.engine._build_op_call_args(func_name, mkind, is_scalar=False, valout="null")
+                body_lines.append(f"\t\t{ret_type_r} rres_null = {adapter.format_func_call(func_name, dt_func_ext, ', '.join(op_args_null), lmul_suffix, mkind=mkind)};")
         body_lines.append("")
 
         body_lines.extend(self.engine.render_c_validation_block(
@@ -1442,6 +1460,10 @@ class TestsBuilderEngineC:
             size_var=size_var,
             ret_lmul_suffix=ret_lmul_suffix,
         ))
+        if not is_void_ret and self.engine.has_valout(func_name):
+            # the same result without the pointer (NULL), and the same scalar as the scalar reference
+            body_lines.append("\t\tREQUIRE(rres_null == rres);")
+            body_lines.append("\t\tREQUIRE(rext == sext);")
 
         body_lines.append("\t}")
         body_lines.append("}")
@@ -1683,6 +1705,7 @@ class TestsBuilderEngineCppBase:
         n_masks: int,
         is_scalar: bool,
         dialect: str = "cpp",
+        valout: str = "ptr",
     ) -> List[str]:
         """Render a [&]() { if constexpr (V == ...) { ... } }() lambda for one op call.
 
@@ -1699,11 +1722,11 @@ class TestsBuilderEngineCppBase:
             out.append("\t\t\t{")
             self._append_cpp_mask_loads(out, adapter, mkind, n_masks, is_scalar=is_scalar)
             if is_scalar:
-                call_code = self.engine.format_cpp_op_call(func_name, mkind, is_scalar=True)
+                call_code = self.engine.format_cpp_op_call(func_name, mkind, is_scalar=True, valout=valout)
             elif dialect == "obj":
-                call_code = self.engine.format_obj_op_call(func_name, mkind)
+                call_code = self.engine.format_obj_op_call(func_name, mkind, valout=valout)
             else:
-                call_code = self.engine.format_cpp_op_call(func_name, mkind, is_scalar=False)
+                call_code = self.engine.format_cpp_op_call(func_name, mkind, is_scalar=False, valout=valout)
             out.append(f"\t\t\t\t{ret_prefix}{call_code};")
             out.append("\t\t\t}")
         out.append("\t\t}();")
@@ -1782,15 +1805,28 @@ class TestsBuilderEngineCpp(TestsBuilderEngineCppBase):
         ret_prefix = "" if is_void_ret else "return "
         n_masks = self.engine.get_required_mask_count(func_name)
 
+        has_valout = not is_void_ret and self.engine.has_valout(func_name)
+        if has_valout:
+            # the scalar written through the pointer (argmin / argmax: the extremum)
+            lines.append("\t\tT rext = T(0), sext = T(0);")
         lines.extend(self._render_op_lambda(
             func_name, r_var, is_void_ret, ret_prefix, supported_mkinds, adapter, n_masks, is_scalar=False,
         ))
         lines.extend(self._render_op_lambda(
             func_name, s_var, is_void_ret, ret_prefix, supported_mkinds, adapter, n_masks, is_scalar=True,
         ))
+        if has_valout:
+            # the same result without the pointer (its default nullptr)
+            lines.extend(self._render_op_lambda(
+                func_name, "rres_def", is_void_ret, ret_prefix, supported_mkinds, adapter, n_masks, is_scalar=False,
+                valout="none",
+            ))
 
         val_lines = self.engine.render_cpp_validation_block(func_name, proto_ref, is_product, r_var=r_var, s_var=s_var, adapter=adapter)
         lines.extend(self.engine.indent_lines(val_lines, 2))
+        if has_valout:
+            lines.append("\t\tREQUIRE(rres_def == rres);")
+            lines.append("\t\tREQUIRE(rext == sext);")
 
         lines.extend(self.engine._tpl("func_templates", "obj", "func_footer"))
 
@@ -1870,15 +1906,28 @@ class TestsBuilderEngineObj(TestsBuilderEngineCppBase):
         ret_prefix = "" if is_void_ret else "return "
         n_masks = self.engine.get_required_mask_count(func_name)
 
+        has_valout = not is_void_ret and self.engine.has_valout(func_name)
+        if has_valout:
+            # the scalar written through the pointer (argmin / argmax: the extremum)
+            lines.append("\t\tT rext = T(0), sext = T(0);")
         lines.extend(self._render_op_lambda(
             func_name, r_var, is_void_ret, ret_prefix, supported_mkinds, adapter, n_masks, is_scalar=False, dialect="obj"
         ))
         lines.extend(self._render_op_lambda(
             func_name, s_var, is_void_ret, ret_prefix, supported_mkinds, adapter, n_masks, is_scalar=True, dialect="obj"
         ))
+        if has_valout:
+            # the same result without the pointer (its default nullptr)
+            lines.extend(self._render_op_lambda(
+                func_name, "rres_def", is_void_ret, ret_prefix, supported_mkinds, adapter, n_masks, is_scalar=False, dialect="obj",
+                valout="none",
+            ))
 
         val_lines = self.engine.render_cpp_validation_block(func_name, proto_ref, is_product, r_var=r_var, s_var=s_var, adapter=adapter)
         lines.extend(self.engine.indent_lines(val_lines, 2))
+        if has_valout:
+            lines.append("\t\tREQUIRE(rres_def == rres);")
+            lines.append("\t\tREQUIRE(rext == sext);")
 
         lines.extend(self.engine._tpl("func_templates", "obj", "func_footer"))
 

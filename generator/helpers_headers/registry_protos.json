@@ -13,7 +13,7 @@
             }
         ]
     },
-    "ret_i32_1arg_reg": {
+    "ret_i32_2args_reg_valout": {
         "ret": {
             "type": "val",
             "fixeddatatype": "int32",
@@ -24,6 +24,11 @@
                 "type": "reg",
                 "fixeddatatype": false,
                 "charac": "RO"
+            },
+            {
+                "type": "valout",
+                "fixeddatatype": false,
+                "charac": "WO"
             }
         ]
     },

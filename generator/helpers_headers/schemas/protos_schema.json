@@ -57,7 +57,7 @@
             "type": "object",
             "properties": {
                 "type": {
-                    "description": "Kind of value: `reg` (data register), `msk` (mask register), `val` (scalar), `ptr` (pointer to elements), `regout` (data register written by the function: a pointer in C, a reference in C++, the outputs of `loadu_unzip3`), `Nele` (array of one scalar per lane), or `false` for a `void` return.",
+                    "description": "Kind of value: `reg` (data register), `msk` (mask register), `val` (scalar), `ptr` (pointer to elements), `regout` (data register written by the function: a pointer in C, a reference in C++, the outputs of `loadu_unzip3`), `valout` (scalar written by the function through a pointer, which may be `NULL`; `nullptr` by default in C++: the extremum of `argmin`), `Nele` (array of one scalar per lane), or `false` for a `void` return.",
                     "anyOf": [
                         {
                             "type": "string"

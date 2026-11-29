@@ -674,6 +674,8 @@ def match_args_type_cpp(arg_type, cast=False, ret=False, fixed_dtype=False, lmul
         return f"vd<{t_param}{lmul_str}>"
     elif arg_type == "val":
         return f"{fixed_dtype}_t" if fixed_dtype else "T"
+    elif arg_type == "valout":
+        return f"{fixed_dtype}_t*" if fixed_dtype else "T*"
     elif arg_type == "ptr":
         return f"const {fixed_dtype}_t*" if fixed_dtype else "const T*"
     elif arg_type == "Nele":
@@ -693,6 +695,8 @@ def match_args_type_obj(arg_type, cast=False, ret=False, fixed_dtype=False, lmul
         return f"Vd<{t_param}{lmul_str}>"
     elif arg_type == "val":
         return f"{fixed_dtype}_t" if fixed_dtype else "T"
+    elif arg_type == "valout":
+        return f"{fixed_dtype}_t*" if fixed_dtype else "T*"
     elif arg_type == "ptr":
         return f"const {fixed_dtype}_t*" if fixed_dtype else "const T*"
     elif arg_type == "Nele":
@@ -709,6 +713,8 @@ def match_args_type_c(arg_type, cast=False, ret=False, fixed_dtype=False):
         return "vd_{type}_t*"
     elif arg_type == "val":
         return f"{fixed_dtype}_t" if fixed_dtype else "{type}_t"
+    elif arg_type == "valout":
+        return f"{fixed_dtype}_t*" if fixed_dtype else "{type}_t*"
     elif arg_type == "ptr":
         return f"const {fixed_dtype}_t*" if fixed_dtype else "const {type}_t*"
     elif arg_type == "Nele":
@@ -876,6 +882,9 @@ class SpecFuncInfo:
             elif arg_type == "val":
                 name = f"s{cnt_val}"
                 cnt_val += 1
+            elif arg_type == "valout":
+                name = f"s{cnt_val} = nullptr"  # optional: the scalar is written when the pointer is not null
+                cnt_val += 1
             elif arg_type == "ptr":
                 name = f"p{cnt_ptr}"
                 cnt_ptr += 1
@@ -1005,6 +1014,9 @@ class SpecFuncInfo:
                 cnt_msk += 1
             elif arg_type == "val":
                 name = f"s{cnt_val}"
+                cnt_val += 1
+            elif arg_type == "valout":
+                name = f"s{cnt_val} = nullptr"  # optional: the scalar is written when the pointer is not null
                 cnt_val += 1
             elif arg_type == "ptr":
                 name = f"p{cnt_ptr}"

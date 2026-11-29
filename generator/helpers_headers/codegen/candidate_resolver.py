@@ -242,7 +242,8 @@ def _build_fallback_statements(isa, funcs, f, dt, mask_kind, cond, lmul, target_
             cnt_msk += 1
             _prepare_mask_variable(pre_statements, isa, realdatatype, arg_name, cond, target_scalar_lmul, f, is_initial_mask=False)
             call_args.append(f"s_{arg_name}")
-        elif arg_type_name == "val":
+        elif arg_type_name in ("val", "valout"):
+            # valout: the pointer (possibly NULL) is passed as is, the scalar types being the same
             arg_name = f"s{cnt_val}"
             cnt_val += 1
             call_args.append(arg_name)

@@ -111,6 +111,10 @@ def _params(proto, dt_par, isa, mask_kind, dt_ret=None):
             # a register written by the function (pointer): numbered with the registers
             name = "vd" + str(cnt["reg"])
             cnt["reg"] += 1
+        elif kind == "valout":
+            # a scalar written through a pointer (NULL allowed): numbered with the scalars
+            name = "s" + str(cnt["val"])
+            cnt["val"] += 1
         elif kind in cnt:
             name = {"reg": "vd", "msk": "vm", "val": "s", "ptr": "p"}[kind] + str(cnt[kind])
             cnt[kind] += 1
@@ -338,7 +342,7 @@ def _lane_crossing_body(ctx, params):
             lines.append(f"union {{ {v_type} v; {s_type} s; }} s_{n}; memset(&s_{n}, 0, sizeof(s_{n})); "
                          f"s_{n}.v = {n};")
             args.append(f"s_{n}.s")
-        elif p["kind"] in ("val", "ptr"):
+        elif p["kind"] in ("val", "valout", "ptr"):
             args.append(n)
         else:
             print(f"in ldiv_mask : error : '{ctx.f}' (lane_crossing): argument kind '{p['kind']}' not supported")

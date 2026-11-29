@@ -414,6 +414,19 @@ def generate_obj_func_file(fn, output_dir="../include", fine=False):
             lines.append(f"{{ return mipp::{fn}<V, T, LMUL>(vm0.vm, vd0.vd); }}")
             lines.append("")
 
+    # Category 5b: Reductions that also write the extremum through an optional pointer (argmin, argmax)
+    elif cat == "reduction" and args == ["reg", "valout"]:
+        lines.append("template <typename T, int LMUL = 1>")
+        lines.append(f"inline auto {fn}(const Vd<T, LMUL>& vd0, T* s0 = nullptr) -> decltype(mipp::{fn}(vd0.vd, s0))")
+        lines.append(f"{{ return mipp::{fn}(vd0.vd, s0); }}")
+        lines.append("")
+        if is_maskzable:
+            lines.append("template <VARIANT V = Z, typename T, int LMUL = 1>")
+            lines.append(f"inline auto {fn}(const Vm<T, LMUL>& vm0, const Vd<T, LMUL>& vd0, T* s0 = nullptr) "
+                         f"-> decltype(mipp::{fn}<V, T, LMUL>(vm0.vm, vd0.vd, s0))")
+            lines.append(f"{{ return mipp::{fn}<V, T, LMUL>(vm0.vm, vd0.vd, s0); }}")
+            lines.append("")
+
     # Category 6: Comparisons (cmpeq, cmplt, ...) -> return Vm
     elif fn in operators_order:
         op = operators_order[fn]["operation"]

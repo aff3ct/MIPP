@@ -154,7 +154,7 @@ def resolve_ret_lmul(ret, lmul):
 
 def proto_arg_names(proto):
     """Names of the parameters as given by build_proto (vd0, vd1, vm0, s0, p0, ...)."""
-    prefix = {"reg": "vd", "regout": "vd", "msk": "vm", "val": "s", "ptr": "p"}
+    prefix = {"reg": "vd", "regout": "vd", "msk": "vm", "val": "s", "valout": "s", "ptr": "p"}
     count = {}
     names = []
     for arg in proto["args"]:
@@ -280,7 +280,8 @@ def build_type(type_str, datatype, isa, lmul=0, isa_name=True, cpp=False):
             return build_msk(datatype, isa, lmul, isa_name, cpp)
         elif type_str == "val":
             return build_val(datatype, isa)
-        elif type_str == "ptr":
+        elif type_str in ("ptr", "valout"):
+            # valout: a scalar written by the function through a pointer, NULL when the caller does not want it
             return build_ptr(datatype, isa)
         elif type_str == "Nele":
             return datatype["cstd"]
@@ -302,7 +303,7 @@ def build_class_type(type_str, datatype, isa, lmul=0, isa_name=True, cpp=False):
             return build_Msk(datatype, isa, lmul, isa_name, cpp)
         elif type_str == "val":
             return build_val(datatype, isa)
-        elif type_str == "ptr":
+        elif type_str in ("ptr", "valout"):
             return build_ptr(datatype, isa, {}, isa_name)
     else:
         return "void"
@@ -554,7 +555,9 @@ def gen_set_func_error(func_name, file):
     if func_name in LOAD_FUNCS:
         print(f"template <typename T, int LMUL=1, ISA ISA_TYPE=DEFAULT_ISA> inline vd<T, LMUL, ISA_TYPE> {func_name}(const T* p0);", file=file)
 
-def build_proto(proto, dt_par, dt_ret, isa, func_name, lmul=0, isa_name=True, cpp=False, masked_version=False):
+def build_proto(proto, dt_par, dt_ret, isa, func_name, lmul=0, isa_name=True, cpp=False, masked_version=False,
+                defaults=False):
+    """`defaults`: C++ declarations that are not explicit specializations, whose `valout` default to nullptr."""
     #build proto for set functions
     if func_name in ("set0", "set0_k"):
         return  build_proto_set0(dt_ret, isa, func_name, lmul=lmul, isa_name=isa_name, cpp=cpp, masked_version=masked_version) +')'
@@ -616,6 +619,9 @@ def build_proto(proto, dt_par, dt_ret, isa, func_name, lmul=0, isa_name=True, cp
         elif arg["type"] == "val":
             p += " s" + str(cnt_val)
             cnt_val = cnt_val + 1
+        elif arg["type"] == "valout":
+            p += " s" + str(cnt_val) + (" = nullptr" if cpp and defaults else "")
+            cnt_val = cnt_val + 1
         elif arg["type"] == "ptr":
             p += " p" + str(cnt_ptr)
             cnt_ptr = cnt_ptr + 1
@@ -662,6 +668,9 @@ def build_proto_object(proto, dt_par, dt_ret, isa, func_name, lmul=0, isa_name=F
         elif arg["type"] == "val":
             p += " s" + str(cnt_val)
             cnt_val = cnt_val + 1
+        elif arg["type"] == "valout":
+            p += " s" + str(cnt_val) + " = nullptr"
+            cnt_val = cnt_val + 1
         elif arg["type"] == "ptr":
             p += " p" + str(cnt_ptr)
             cnt_ptr = cnt_ptr + 1
@@ -705,7 +714,7 @@ def build_call(proto, dt_par, dt_ret, isa, func_name, lmul=0, isa_name=True, mas
         elif arg["type"] == "msk":
             p += "vm" + str(cnt_msk)
             cnt_msk = cnt_msk + 1
-        elif arg["type"] == "val":
+        elif arg["type"] in ("val", "valout"):
             p += "s" + str(cnt_val)
             cnt_val = cnt_val + 1
         elif arg["type"] == "ptr":
@@ -768,7 +777,7 @@ def _build_call_lmul(proto, dt_par, dt_ret, isa, func_name, lmul, part, masked_v
         elif arg["type"] == "msk":
             p += "vm" + str(cnt_msk) + "." + _half(part)
             cnt_msk = cnt_msk + 1
-        elif arg["type"] == "val":
+        elif arg["type"] in ("val", "valout"):
             p += "s" + str(cnt_val)
             cnt_val = cnt_val + 1
         elif arg["type"] == "ptr":

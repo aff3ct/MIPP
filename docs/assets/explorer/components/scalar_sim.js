@@ -5,7 +5,8 @@
  * The references are compiled for WebAssembly by the doc generator (generator/helpers_docs/simulator.py):
  * one module per register size and LMUL, 'assets/data/sim/scalar_<size>_<m1|...|d2>.wasm', which exports
  * every function under its C name. A function reads its arguments from fixed slots of the buffer of the
- * module (argument k at buffer() + (k + 1) * slot) and writes its result at buffer(). The types and the
+ * module (argument k at buffer() + (k + 1) * slot) and writes its result at buffer(); the output scalars
+ * (`T* s0` of argmin / argmax: the extremum) in the slots after the arguments. The types and the
  * names of the arguments come from the prototype of the shown code.
  *
  * Values: decimal, 0x / 0b (the bits of the lane, IEEE 754 for the floating-point types), C hexadecimal
@@ -36,11 +37,15 @@ function typeInfo(t) {
   return null;
 }
 
-/** {name, ret, args: [{type, name, info}]} of the scalar function of `code`, or {unsupported: reason}. */
+/** {name, ret, args: [{type, name, info}], outs: [{name, info}]} of the scalar function of `code`, or {unsupported: reason}. */
 export function parseSignature(code) {
   const m = /static\s+(?:inline\s+)?([\w ]+?)\s+(mipp_scalar_\w+)\s*\(([^)]*)\)/.exec(code || "");
   if (!m) return { unsupported: "no scalar function" };
-  const params = m[3].split(",").map((p) => p.trim()).filter((p) => p && p !== "void");
+  // the optional output scalar of argmin / argmax (`float32_t* s0`): written by the function, shown after the result
+  const all = m[3].split(",").map((p) => p.trim()).filter((p) => p && p !== "void");
+  const isOut = (p) => /\*\s*s\d+$/.test(p);
+  const outs = all.filter(isOut).map((p) => ({ name: p.split("*")[1].trim(), info: typeInfo(p.split("*")[0].trim()) }));
+  const params = all.filter((p) => !isOut(p));
   if (m[1].trim() === "void" || params.some((p) => p.includes("*") || p.includes("["))) return { unsupported: "pointer" };
   const args = params.map((p) => {
     const i = p.search(/\S+$/);
@@ -48,8 +53,8 @@ export function parseSignature(code) {
     return { type, name: p.slice(i), info: typeInfo(type) };
   });
   const ret = typeInfo(m[1].trim());
-  if (!ret || args.some((a) => !a.info)) return { unsupported: "type" };
-  return { name: m[2], ret, args };
+  if (!ret || args.some((a) => !a.info) || outs.some((o) => !o.info)) return { unsupported: "type" };
+  return { name: m[2], ret, args, outs };
 }
 
 const lanesOf = (info, size) => (info.kind === "s" ? 1 : Math.max(1, (size / BITS[info.dt]) * LMUL_FACTOR[info.lmul]));
@@ -320,10 +325,15 @@ function renderResult(ctx, st) {
     const idx = info.kind === "s" ? "" : `<span class="mipp-sim-lane-idx">${i}</span>`;
     return `<span class="mipp-sim-out">${idx}<span class="mipp-sim-out-val">${escapeHtml(formatLane(bits, info.dt, simFmt))}</span></span>`;
   }).join("");
+  // the output scalars (`*s0` of argmin / argmax: the extremum)
+  const outs = (ctx.sig.outs || []).map((o, j) => `<div class="mipp-sim-arg mipp-sim-result${st.flash ? " mipp-sim-flash" : ""}">
+      <div class="mipp-sim-arg-head"><strong><code>*${escapeHtml(o.name)}</code></strong><span class="mipp-sim-arg-type">${escapeHtml(describe(o.info, 1))}, written by the function</span></div>
+      ${lanesOpen(o.info.dt, false)}<span class="mipp-sim-out"><span class="mipp-sim-out-val">${escapeHtml(formatLane((r.outs || [])[j] ?? 0n, o.info.dt, simFmt))}</span></span></div>
+    </div>`).join("");
   return `<div class="mipp-sim-arg mipp-sim-result${st.flash ? " mipp-sim-flash" : ""}">
       <div class="mipp-sim-arg-head"><strong>Result</strong><span class="mipp-sim-arg-type">${escapeHtml(describe(info, r.lanes.length))}</span></div>
       ${lanesOpen(info.dt, info.kind === "vm" && simFmt === "dec")}${cells}</div>
-    </div>`;
+    </div>${outs}`;
 }
 
 function renderPanel(card, ctx) {
@@ -480,7 +490,8 @@ async function evaluate(card, focus) {
     if (typeof fn !== "function") throw new Error(`${ctx.sig.name} is not in the module of the simulator.`);
     const base = inst.exports.buffer();
     const view = new DataView(inst.exports.memory.buffer);
-    new Uint8Array(inst.exports.memory.buffer, base, slot * (ctx.sig.args.length + 1)).fill(0);
+    const outs = ctx.sig.outs || [];
+    new Uint8Array(inst.exports.memory.buffer, base, slot * (ctx.sig.args.length + outs.length + 1)).fill(0);
     ctx.sig.args.forEach((a, k) => {
       const w = BITS[a.info.dt] / 8;
       c.args[k].forEach((bits, i) => writeLane(view, base + (k + 1) * slot + i * w, bits, a.info.dt));
@@ -491,7 +502,8 @@ async function evaluate(card, focus) {
     const after = new DataView(inst.exports.memory.buffer);
     const lanes = [];
     for (let i = 0; i < n; i++) lanes.push(readLane(after, base + i * (BITS[ret.dt] / 8), ret.dt));
-    st.result = { name: ctx.sig.name, size: simSize, lanes };
+    const outVals = outs.map((o, j) => readLane(after, base + (ctx.sig.args.length + 1 + j) * slot, o.info.dt));
+    st.result = { name: ctx.sig.name, size: simSize, lanes, outs: outVals };
     st.flash = true; // even when the result is the same as before: the evaluation is visible
   } catch (e) {
     st.error = e instanceof WebAssembly.RuntimeError ? `The reference stopped: ${e.message}.` : (e.message || String(e));

@@ -486,6 +486,10 @@ def _generic_mask_decl(file, cpp_func_name, proto, mask_kind):
         elif arg["type"] == "val":
             s += f"{A} s{cnt_val}"
             cnt_val += 1
+        elif arg["type"] == "valout":
+            # a scalar written through a pointer: optional, the default argument of the primary template only
+            s += f"{A}* s{cnt_val} = nullptr"
+            cnt_val += 1
         elif arg["type"] == "ptr":
             s += f"{A}* p{cnt_ptr}"
             cnt_ptr += 1
@@ -794,7 +798,7 @@ def _gen_cpp_functions_isa(include_manager, isa, funcs):
                     cpp_func_name = build_cpp_func_name(dt_ret, f)
 
                 for lmul in [l for l in all_lmul if isa_provides_lmul(isa, funcs[f]["proto"], l) and is_defined_for_dt_lmul(funcs[f]["proto"], dt, l)]:
-                    proto_ = build_proto(funcs[f]["proto"], dt_par, dt_ret, isa, cpp_func_name, lmul, isa_name=True, cpp=True)
+                    proto_ = build_proto(funcs[f]["proto"], dt_par, dt_ret, isa, cpp_func_name, lmul, isa_name=True, cpp=True, defaults=True)
                     print(proto_ + " {", file=file)
                     _print_cpp_body(funcs, f, proto_, build_call(funcs[f]["proto"], dt_par, dt_ret, "", c_func_name + "_m" + str(lmul), lmul, False, cpp=True), file)
                     print("}", file=file)
@@ -804,7 +808,7 @@ def _gen_cpp_functions_isa(include_manager, isa, funcs):
                 has_ldiv = (isa.get("is_scalar", False) or any(x < 0 for x in isa.get("hw_lmul", []) + isa.get("sw_lmul", []))) and isa_provides_lmul(isa, funcs[f]["proto"], -2) and is_defined_for_dt_lmul(funcs[f]["proto"], dt, -2)
                 if has_ldiv:
                     ldiv = -2
-                    proto_ = build_proto(funcs[f]["proto"], dt_par, dt_ret, isa, cpp_func_name, ldiv, isa_name=True, cpp=True)
+                    proto_ = build_proto(funcs[f]["proto"], dt_par, dt_ret, isa, cpp_func_name, ldiv, isa_name=True, cpp=True, defaults=True)
                     print(proto_ + " {", file=file)
                     _print_cpp_body(funcs, f, proto_, build_call(funcs[f]["proto"], dt_par, dt_ret, "", c_func_name + "_d" + str(-ldiv), ldiv, False, cpp=True), file)
                     print("}", file=file)
@@ -850,7 +854,7 @@ def _gen_cpp_functions_isa(include_manager, isa, funcs):
 
                 for lmul in [l for l in all_lmul if isa_provides_lmul(isa, funcs[f]["proto"], l) and is_defined_for_dt_lmul(funcs[f]["proto"], dt, l)]:
                     file_u = include_manager.get_fd(layer_name, f, variant="u", lmul=lmul)
-                    proto_ = build_proto(funcs[f]["proto"], dt_par, dt_ret, isa, cpp_func_name, lmul, isa_name=True, cpp=True)
+                    proto_ = build_proto(funcs[f]["proto"], dt_par, dt_ret, isa, cpp_func_name, lmul, isa_name=True, cpp=True, defaults=True)
                     print(proto_ + " {", file=file_u)
                     _print_cpp_body(funcs, f, proto_, build_call(funcs[f]["proto"], dt_par, dt_ret, "", c_func_name + "_m" + str(lmul), lmul, False, cpp=True), file_u)
                     print("}", file=file_u)
@@ -860,7 +864,7 @@ def _gen_cpp_functions_isa(include_manager, isa, funcs):
                 if has_ldiv:
                     ldiv = -2
                     file_u = include_manager.get_fd(layer_name, f, variant="u", lmul=ldiv)
-                    proto_ = build_proto(funcs[f]["proto"], dt_par, dt_ret, isa, cpp_func_name, ldiv, isa_name=True, cpp=True)
+                    proto_ = build_proto(funcs[f]["proto"], dt_par, dt_ret, isa, cpp_func_name, ldiv, isa_name=True, cpp=True, defaults=True)
                     print(proto_ + " {", file=file_u)
                     _print_cpp_body(funcs, f, proto_, build_call(funcs[f]["proto"], dt_par, dt_ret, "", c_func_name + "_d" + str(-ldiv), ldiv, False, cpp=True), file_u)
                     print("}", file=file_u)

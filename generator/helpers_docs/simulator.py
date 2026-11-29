@@ -47,6 +47,8 @@ __int128 __multi3(__int128 a, __int128 b) {
 }
 """
 
+# the optional output scalar of argmin / argmax (`valout`: `float32_t* s0`); the pointers to memory are `p<n>`
+_VALOUT = re.compile(r"\*\s*s\d+$")
 _SIG = re.compile(r"static\s+(?:inline\s+)?([\w ]+?)\s+(mipp_scalar_\w+)\s*\(([^)]*)\)", re.S)
 
 
@@ -104,7 +106,8 @@ def find_toolchain():
 
 def collect_functions(details):
     """{lmul key: {C name: (return type, [argument types])}} of the scalar references of mipp_api_details.json
-    that the simulator supports (no pointer or array argument, a result)."""
+    that the simulator supports (no pointer or array argument, a result). The optional output scalars (`valout`,
+    `T* s0` of argmin / argmax) are written in the slots after the arguments: their argument type is ("out", T)."""
     by_lmul = {k: {} for k in LMULS}
     for entry in details.values():
         for lmul, by_dt in (entry.get("reference_algos") or {}).items():
@@ -119,9 +122,11 @@ def collect_functions(details):
                         continue
                     ret, name, params = m.group(1).strip(), m.group(2), m.group(3)
                     params = [p.strip() for p in params.split(",") if p.strip() and p.strip() != "void"]
-                    if ret == "void" or any("*" in p or "[" in p for p in params):
+                    params = [("out", p.split("*")[0].strip()) if _VALOUT.search(p) else p for p in params]
+                    if ret == "void" or any(isinstance(p, str) and ("*" in p or "[" in p) for p in params):
                         continue
-                    by_lmul[lmul][name] = (ret, [p.rsplit(None, 1)[0].replace("const", "").strip() for p in params])
+                    by_lmul[lmul][name] = (ret, [p if isinstance(p, tuple) else p.rsplit(None, 1)[0].replace("const", "").strip()
+                                                 for p in params])
     return by_lmul
 
 
@@ -131,7 +136,18 @@ def wrappers_source(functions):
              f"static uint8_t mipp_sim_buf[{SLOT * 8}] __attribute__((aligned(64)));",
              '__attribute__((export_name("buffer"))) uint8_t *mipp_sim_buffer(void) { return mipp_sim_buf; }', ""]
     for name, (ret, args) in sorted(functions.items()):
-        call_args = ", ".join(f"*(const {t} *)(mipp_sim_buf + {(k + 1) * SLOT})" for k, t in enumerate(args))
+        # the inputs in the slots 1..n, then the output scalars in the next slots, as the Explorer reads them
+        # (scalar_sim.js, parseSignature and evaluate)
+        n_in = sum(1 for t in args if not isinstance(t, tuple))
+        call_args, k, j = [], 0, 0
+        for t in args:
+            if isinstance(t, tuple):
+                call_args.append(f"({t[1]} *)(mipp_sim_buf + {(n_in + 1 + j) * SLOT})")
+                j += 1
+            else:
+                call_args.append(f"*(const {t} *)(mipp_sim_buf + {(k + 1) * SLOT})")
+                k += 1
+        call_args = ", ".join(call_args)
         lines.append(f'__attribute__((export_name("{name}"))) void sim_{name}(void) '
                      f"{{ {ret} r = {name}({call_args}); memcpy(mipp_sim_buf, &r, sizeof r); }}")
     return "\n".join(lines) + "\n"

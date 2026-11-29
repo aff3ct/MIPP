@@ -250,6 +250,8 @@
                 "%s<c:int|b:32>% resv = -1;",
                 "for (size_t i = 0; i < %N<tp>%; i++)",
                 "\tresv = %!pred_cond!% (resv < 0 || vd0.vd[i] > vd0.vd[resv]) ? (%s<c:int|b:32>%)i : resv %!pred_alt!%;",
+                "// s0 (when not NULL): the extremum, the neutral element of hmax when no lane is active",
+                "if (s0) *s0 = (resv < 0) ? {% if dt_par.category == 'float' %}{{ '-FLT_MAX' if dt_par.n_bits == 32 else '-DBL_MAX' }}{% elif dt_par.category == 'uint' %}0{% else %}INT{{ dt_par.n_bits }}_MIN{% endif %} : vd0.vd[resv];",
                 "return resv;"
             ]
         }
@@ -264,6 +266,8 @@
                 "%s<c:int|b:32>% resv = -1;",
                 "for (size_t i = 0; i < %N<tp>%; i++)",
                 "\tresv = %!pred_cond!% (resv < 0 || vd0.vd[i] < vd0.vd[resv]) ? (%s<c:int|b:32>%)i : resv %!pred_alt!%;",
+                "// s0 (when not NULL): the extremum, the neutral element of hmin when no lane is active",
+                "if (s0) *s0 = (resv < 0) ? {% if dt_par.category == 'float' %}{{ 'FLT_MAX' if dt_par.n_bits == 32 else 'DBL_MAX' }}{% elif dt_par.category == 'uint' %}UINT{{ dt_par.n_bits }}_MAX{% else %}INT{{ dt_par.n_bits }}_MAX{% endif %} : vd0.vd[resv];",
                 "return resv;"
             ]
         }

@@ -2,19 +2,29 @@
     "argmax": {
         "format": "long",
         "code": [
-            "{% if mask_kind == 'maskz' %}// the first active lane equal to the maximum of the active lanes (-1 when no lane is active)",
-            "return %findfirst<tp>%(%andb_k<tp>%(%cmpeq<tp>%(vd0, %set1<tp>%(%hmax<tp|v:Z>%(vm0, vd0))), vm0));",
-            "{% else %}// the first lane equal to the maximum",
-            "return %findfirst<tp>%(%cmpeq<tp>%(vd0, %set1<tp>%(%hmax<tp>%(vd0))));{% endif %}"
+            "{% if mask_kind == 'maskz' %}// the first active lane equal to the maximum of the active lanes (-1 when no lane is active);",
+            "// s0 (when not NULL): the maximum of the active lanes (the neutral element of hmax when no lane is active)",
+            "%s<tp>% best = %hmax<tp|v:Z>%(vm0, vd0);",
+            "if (s0) *s0 = best;",
+            "return %findfirst<tp>%(%andb_k<tp>%(%cmpeq<tp>%(vd0, %set1<tp>%(best)), vm0));",
+            "{% else %}// the first lane equal to the maximum; s0 (when not NULL): the maximum",
+            "%s<tp>% best = %hmax<tp>%(vd0);",
+            "if (s0) *s0 = best;",
+            "return %findfirst<tp>%(%cmpeq<tp>%(vd0, %set1<tp>%(best)));{% endif %}"
         ]
     },
     "argmin": {
         "format": "long",
         "code": [
-            "{% if mask_kind == 'maskz' %}// the first active lane equal to the minimum of the active lanes (-1 when no lane is active)",
-            "return %findfirst<tp>%(%andb_k<tp>%(%cmpeq<tp>%(vd0, %set1<tp>%(%hmin<tp|v:Z>%(vm0, vd0))), vm0));",
-            "{% else %}// the first lane equal to the minimum",
-            "return %findfirst<tp>%(%cmpeq<tp>%(vd0, %set1<tp>%(%hmin<tp>%(vd0))));{% endif %}"
+            "{% if mask_kind == 'maskz' %}// the first active lane equal to the minimum of the active lanes (-1 when no lane is active);",
+            "// s0 (when not NULL): the minimum of the active lanes (the neutral element of hmin when no lane is active)",
+            "%s<tp>% best = %hmin<tp|v:Z>%(vm0, vd0);",
+            "if (s0) *s0 = best;",
+            "return %findfirst<tp>%(%andb_k<tp>%(%cmpeq<tp>%(vd0, %set1<tp>%(best)), vm0));",
+            "{% else %}// the first lane equal to the minimum; s0 (when not NULL): the minimum",
+            "%s<tp>% best = %hmin<tp>%(vd0);",
+            "if (s0) *s0 = best;",
+            "return %findfirst<tp>%(%cmpeq<tp>%(vd0, %set1<tp>%(best)));{% endif %}"
         ]
     },
     "bcast": {

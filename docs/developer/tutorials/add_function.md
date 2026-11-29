@@ -64,7 +64,7 @@ Each prototype of `registry_protos.json` describes the return value and the argu
 
 | Field | Values |
 | :--- | :--- |
-| `type` | `reg` (data register), `msk` (mask register), `val` (scalar), `ptr` (pointer), `regout` (data register written by the function, an argument only: a pointer in C, a reference in C++, as the fields of `loadu_unzip3`), `Nele` (array of one scalar per lane), or `false` for a `void` return. |
+| `type` | `reg` (data register), `msk` (mask register), `val` (scalar), `ptr` (pointer), `regout` (data register written by the function, an argument only: a pointer in C, a reference in C++, as the fields of `loadu_unzip3`), `valout` (scalar written by the function through a pointer that may be null, an argument only: `NULL` accepted in C, `nullptr` by default in C++, as the extremum of `argmin`), `Nele` (array of one scalar per lane), or `false` for a `void` return. |
 | `fixeddatatype` | `false` when the parameter follows the datatype of the function (the first type of a pair for the arguments, the second one for the return value), or a fixed type: a datatype (`int32` for a shift count, `uint32`, ...), a category (`uint`: the unsigned type of the same width), `par` / `ret` (the first / second type of the pair: gather and scatter are generated for pairs `"data,index"`, their result has the type of the data and their index the type of the index). |
 | `lmul` (argument) | `ratio`: the argument has one lane per lane of the function, so its LMUL is the LMUL of the function times size(second type) / size(first type) (the index of gather and scatter). The function is not generated for the LMULs where this LMUL does not exist. |
 | `charac` | `RO` (read) or `WO` (written). |

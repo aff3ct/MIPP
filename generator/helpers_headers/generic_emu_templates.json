@@ -224,15 +224,19 @@
     "argmax": {
         "format": "long",
         "code": [
-            "// the first lane equal to the maximum",
-            "return %findfirst<tp>%(%cmpeq<tp>%(vd0, %set1<tp>%(%hmax<tp>%(vd0))));"
+            "// the first lane equal to the maximum; s0 (when not NULL): the maximum",
+            "%s<tp>% best = %hmax<tp>%(vd0);",
+            "if (s0) *s0 = best;",
+            "return %findfirst<tp>%(%cmpeq<tp>%(vd0, %set1<tp>%(best)));"
         ]
     },
     "argmin": {
         "format": "long",
         "code": [
-            "// the first lane equal to the minimum",
-            "return %findfirst<tp>%(%cmpeq<tp>%(vd0, %set1<tp>%(%hmin<tp>%(vd0))));"
+            "// the first lane equal to the minimum; s0 (when not NULL): the minimum",
+            "%s<tp>% best = %hmin<tp>%(vd0);",
+            "if (s0) *s0 = best;",
+            "return %findfirst<tp>%(%cmpeq<tp>%(vd0, %set1<tp>%(best)));"
         ]
     },
     "arith_2args_u": {
