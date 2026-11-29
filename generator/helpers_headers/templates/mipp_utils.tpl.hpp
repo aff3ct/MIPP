@@ -40,6 +40,9 @@ inline void prefetchw(const void* p) { mipp_prefetchw(p); }
 
 inline void storent_fence() { mipp_storent_fence(); }
 
+// Prints the target to stdout: OS, compiler, active SIMD extension and size of the registers (see mipp_info).
+inline void info() { mipp_info(); }
+
 // Standard allocator that aligns the storage on MIPP_REQUIRED_ALIGNMENT (e.g. for std::vector, see mipp::vector).
 template <typename T>
 struct allocator

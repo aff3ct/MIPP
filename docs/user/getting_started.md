@@ -128,7 +128,7 @@ The three programs are also in the repository (`examples/doc/getting_started/c.c
 
 ## 4. Architecture Introspection (`mipp_info`)
 
-You can call `mipp_info()` at runtime to print the detected OS, compiler, active SIMD extension, and vector register bitwidth to `stdout`:
+You can call `mipp_info()` at runtime to print the detected OS, compiler, active SIMD extension, and vector register bitwidth to `stdout` (`mipp::info()` in the C++ APIs, from `mipp.hpp` or `mipp_obj.hpp`):
 
 ```c
 --8<-- "examples/doc/getting_started/c_info.c"

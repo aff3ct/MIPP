@@ -180,12 +180,12 @@
     },
     {
       "name": "info",
-      "label": "mipp_info",
+      "label": "info",
       "description": "Prints the target to `stdout`: OS, compiler, active SIMD extension and size of the registers.",
       "apis": {
         "c99": ["void mipp_info(void);"],
-        "cpp": ["void mipp_info(void);"],
-        "obj": ["void mipp_info(void);"]
+        "cpp": ["void info();"],
+        "obj": ["void info();"]
       },
       "headers": {"c99": "mipp.h", "cpp": "mipp.hpp", "obj": "mipp_obj.hpp"},
       "doc": "user/getting_started.md#4-architecture-introspection-mipp_info"
