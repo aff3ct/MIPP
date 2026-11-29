@@ -606,7 +606,9 @@ def generate_obj_func_file(fn, output_dir="../include", fine=False):
         lines.append("} // namespace details")
         lines.append("")
         lines.append("template <typename T, int LMUL = 1>")
-        lines.append("inline auto wmul(const Vd<T, LMUL>& vd0, const Vd<T, LMUL>& vd1)")
+        # C++11: the type of the result is written (no deduction of the return type before C++14)
+        lines.append("inline auto wmul(const Vd<T, LMUL>& vd0, const Vd<T, LMUL>& vd1) "
+                     "-> decltype(details::wmul_vd_helper<T>::apply(vd0, vd1))")
         lines.append("{ return details::wmul_vd_helper<T>::apply(vd0, vd1); }")
         lines.append("")
 
