@@ -961,14 +961,13 @@
             "return %select<tp>%(%cmpgt<tp>%(t, vd0), %sub<tp>%(t, %set1<tp>%(1.0)), t);"
         ]
     },
-    "iota_store": {
+    "iota_add": {
         "format": "long",
         "code": [
-            "// the constant is folded by the compilers where N is known at compile time",
-            "%s<tp>% t[%N<tp>%];",
-            "for (size_t i = 0; i < (size_t)%N<tp>%; i++)",
-            "{% if dt_par.category == 'float' %}\tt[i] = s0 + (%s<tp>%)i;{% else %}\tt[i] = (%s<tp>%)(%s<c:uint|b:tp>%)((%s<c:uint|b:tp>%)s0 + (%s<c:uint|b:tp>%)i);{% endif %}",
-            "return %loadu<tp>%(t);"
+            "// s0 broadcast plus the indices of the lanes, a constant: no loop over the lanes (at most 64 lanes in a",
+            "// register of the ISAs with a fixed size, 64 int8 for AVX-512); the integers wrap around as the scalar reference",
+            "static const %s<tp>% idx[64] = { {{ range(64) | join(', ') }} };",
+            "return %add<tp>%(%set1<tp>%(s0), %loadu<tp>%(idx));"
         ]
     },
     "isfinite_abs": {

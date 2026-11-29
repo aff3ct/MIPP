@@ -1083,7 +1083,7 @@
     "iota": [
         {
             "datatypes": "all_datatypes",
-            "template_ref": "tpl_generic_emu.iota_store"
+            "template_ref": "tpl_generic_emu.iota_add"
         }
     ],
     "isfinite": [
