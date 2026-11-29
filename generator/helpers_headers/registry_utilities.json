@@ -49,7 +49,7 @@
     {
       "name": "prefetch",
       "label": "prefetch / prefetchw",
-      "description": "Loads the cache line of an address in advance, before a read (`prefetch`) or a write (`prefetchw`): a hint that never faults and may do nothing.",
+      "description": "Loads the cache line of an address into the caches in advance, before a read (`prefetch`) or a write (`prefetchw`): a hint that never faults, whatever the address. x86: `prefetcht0` / `prefetchw` (`prefetcht0` for both without PRFCHW, i.e. before Broadwell, and with MSVC); Arm: `prfm pldl1keep` / `prfm pstl1keep`; RISC-V: `prefetch.r` / `prefetch.w` with Zicbop. Does nothing elsewhere (RISC-V without Zicbop, MSVC on Arm, other compilers).",
       "apis": {
         "c99": [
           "void mipp_prefetch(const void* p);",
@@ -70,7 +70,7 @@
     {
       "name": "storent_fence",
       "label": "storent_fence",
-      "description": "Orders the non-temporal stores (`storent`) before the stores that follow: `sfence` on x86, where they are weakly ordered; nothing elsewhere.",
+      "description": "Makes the non-temporal stores (`storent`) visible before the stores that follow. On x86 they bypass the caches and are weakly ordered: without the fence, another thread can see a later ordinary store (e.g. the flag that says the data is ready) before the streamed data. Call it after a loop of `storent`, before publishing the data. `sfence` on x86; nothing on Arm, RISC-V and the scalar target, whose non-temporal stores keep the order of the ordinary stores.",
       "apis": {
         "c99": [
           "void mipp_storent_fence(void);"
