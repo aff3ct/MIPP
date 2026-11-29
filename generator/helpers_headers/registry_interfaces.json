@@ -1188,6 +1188,30 @@
         "horizontal": false,
         "variants": ["u"]
     },
+    "dot2": {
+        "proto_ref": "ret_reg_3args_ret_reg_reg_dot",
+        "datatypes": ["int16,int32", "uint16,uint32"],
+        "horizontal": false,
+        "variants": ["u"]
+    },
+    "dot4": {
+        "proto_ref": "ret_reg_3args_ret_reg_reg_dot",
+        "datatypes": ["int8,int32", "uint8,uint32"],
+        "horizontal": false,
+        "variants": ["u"]
+    },
+    "dot4us": {
+        "proto_ref": "ret_reg_3args_ret_reg_sreg_dot",
+        "datatypes": ["uint8,int32"],
+        "horizontal": false,
+        "variants": ["u"]
+    },
+    "wmul": {
+        "proto_ref": "ret_reg_2args_reg_lmul_up_conv",
+        "datatypes": "all_datatypes_widenning",
+        "horizontal": false,
+        "variants": ["u"]
+    },
     "xorb": {
         "proto_ref": "ret_reg_2args_reg",
         "datatypes": "all_datatypes",

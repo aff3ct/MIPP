@@ -887,5 +887,36 @@
             "template": "rea_perm2_64_maskz",
             "variant": "z"
         }
+    ],
+    "dot2": [
+        {
+            "instr_name": "dot2",
+            "datatypes": [
+                "int16,int32"
+            ],
+            "template": "dot2_madd",
+            "if": "defined(__AVX512BW__)"
+        }
+    ],
+    "dot4": [
+        {
+            "instr_name": "dot4",
+            "datatypes": [
+                "int8,int32",
+                "uint8,uint32"
+            ],
+            "template": "dot4_madd",
+            "if": "defined(__AVX512BW__)"
+        }
+    ],
+    "dot4us": [
+        {
+            "instr_name": "dot4us",
+            "datatypes": [
+                "uint8,int32"
+            ],
+            "template": "dot4_madd",
+            "if": "defined(__AVX512BW__)"
+        }
     ]
 }

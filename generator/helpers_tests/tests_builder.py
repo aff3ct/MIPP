@@ -17,6 +17,7 @@ from .domain_resolver import DomainResolver
 from . import indexed_tests
 from . import perm_tests
 from . import interleaved_tests
+from . import dot_tests
 from tools import DATATYPES_MAP, resolve_ret_lmul, is_defined_for_lmul, changes_lmul, isa_provides_lmul
 from include_gen import _match_category
 import copy
@@ -912,6 +913,16 @@ class TestsBuilderEngine:
                 return interleaved_tests.build_c(func_name, dts, lmul_suffix, mkind, lmul, N)
             return interleaved_tests.build_cpp(dialect_name, func_name, dts, lmul_list, ldiv_list, N,
                                                cpp_type=self._format_cpp_type)
+        if func_name in dot_tests.DOT_FUNCS:
+            # dot2, dot4, dot4us, wmul (registers of different types): see helpers_tests/dot_tests.py
+            dts = []
+            for dt in self._resolve_datatypes(func_name):
+                pair = ",".join(x.strip() for x in str(dt).split(","))
+                if pair not in dts:
+                    dts.append(pair)
+            if dialect_name == "c":
+                return dot_tests.build_c(func_name, dts, lmul_suffix, mkind, lmul, N)
+            return dot_tests.build_cpp(dialect_name, func_name, dts, lmul_list, ldiv_list, N)
         builder = self.get_builder(dialect_name)
         return builder.build_test_file_content(
             func_name,

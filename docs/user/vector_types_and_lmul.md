@@ -288,7 +288,7 @@ MIPP provides five conversions between data vectors. They differ in what they pr
 
 ### 5.5. Changing the LMUL
 
-`wcvt`, `ncvt` and `ncvts` are functions whose result has an `LMUL` different from the one of their arguments. The others split and join registers:
+`wcvt`, `ncvt` and `ncvts` are functions whose result has an `LMUL` different from the one of their arguments, as the widening multiplication `wmul` (the exact product of two registers in the type twice as wide: `mul(wcvt(a), wcvt(b))`, in one instruction on NEON and RVV). The others split and join registers:
 
 | Function | Effect | Input $\to$ result |
 | :--- | :--- | :--- |

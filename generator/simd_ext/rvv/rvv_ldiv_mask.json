@@ -115,5 +115,18 @@
                 "return res;"
             ]
         }
+    ],
+    "wmul": [
+        {
+            "variants": [
+                "u"
+            ],
+            "code": [
+                "{% set vl_in = ctx.lmul_in == -2 and ctx.ext(ctx.dt_par, -2) == ctx.ext(ctx.dt_par, 1) %}{% set E_out = ctx.ext(ctx.dt_ret, ctx.lmul_out) %}{% if dt.category == 'float' %}{% set op = 'vfwmul_vv_' %}{% elif dt.category == 'uint' %}{% set op = 'vwmulu_vv_' %}{% else %}{% set op = 'vwmul_vv_' %}{% endif %}",
+                "%vd<tr>% res;",
+                "{% if vl_in %}res.vd = {{ isa.prefix }}_vlmul_trunc_v_{{ ctx.ext(ctx.dt_ret, 2) }}_{{ E_out }}({{ isa.prefix }}_{{ op }}{{ ctx.ext(ctx.dt_ret, 2) }}(vd0.vd, vd1.vd, %N<tp>%));{% else %}res.vd = {{ isa.prefix }}_{{ op }}{{ E_out }}(vd0.vd, vd1.vd, %N<tp>%);{% endif %}",
+                "return res;"
+            ]
+        }
     ]
 }

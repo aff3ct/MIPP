@@ -789,5 +789,28 @@
             "res.vm = _mm256_xor_si256(eq_zero, _mm256_cmpeq_epi32(zero, zero));",
             "return res;"
         ]
+    },
+    "dot4_madd": {
+        "format": "long",
+        "code": [
+            "{% set ua = dt_par.category == 'uint' %}{% set ub = dt_ret.category == 'uint' %}// the even and the odd bytes extended to 16 bits, then two pmaddwd: the sums of the products of the bytes",
+            "// 4i, 4i + 2 and 4i + 1, 4i + 3 of each 32-bit lane",
+            "__m256i a0 = {% if ua %}_mm256_and_si256(vd1.vd, _mm256_set1_epi16(0x00FF)){% else %}_mm256_srai_epi16(_mm256_slli_epi16(vd1.vd, 8), 8){% endif %};",
+            "__m256i a1 = {% if ua %}_mm256_srli_epi16(vd1.vd, 8){% else %}_mm256_srai_epi16(vd1.vd, 8){% endif %};",
+            "__m256i b0 = {% if ub %}_mm256_and_si256(vd2.vd, _mm256_set1_epi16(0x00FF)){% else %}_mm256_srai_epi16(_mm256_slli_epi16(vd2.vd, 8), 8){% endif %};",
+            "__m256i b1 = {% if ub %}_mm256_srli_epi16(vd2.vd, 8){% else %}_mm256_srai_epi16(vd2.vd, 8){% endif %};",
+            "%vd<tr>% res;",
+            "res.vd = _mm256_add_epi32(vd0.vd, _mm256_add_epi32(_mm256_madd_epi16(a0, b0), _mm256_madd_epi16(a1, b1)));",
+            "return res;"
+        ]
+    },
+    "dot2_madd": {
+        "format": "long",
+        "code": [
+            "// pmaddwd: the sums of the products of the 16-bit lanes 2i and 2i + 1",
+            "%vd<tr>% res;",
+            "res.vd = _mm256_add_epi32(vd0.vd, _mm256_madd_epi16(vd1.vd, vd2.vd));",
+            "return res;"
+        ]
     }
 }

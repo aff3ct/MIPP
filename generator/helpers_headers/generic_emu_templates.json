@@ -1560,6 +1560,49 @@
             "return %select<tp>%(keep, m, h);"
         ]
     },
+    "dot2": {
+        "format": "long",
+        "code": [
+            "// the 2 elements of each 32-bit lane, extended to 32 bits (shifted to the top of the lane, then back",
+            "// with an arithmetic or a logical shift), multiplied and summed modulo 2^32",
+            "%vd<tr>% a = %cast<tp,tr>%(vd1);",
+            "%vd<tr>% b = %cast<tp,tr>%(vd2);",
+            "%vd<tr>% acc = vd0;",
+            "acc = %add<tr>%(acc, %mul<tr>%(%rshift_vs<tr>%(%lshift_vs<tr>%(a, 16), 16), %rshift_vs<tr>%(%lshift_vs<tr>%(b, 16), 16)));",
+            "acc = %add<tr>%(acc, %mul<tr>%(%rshift_vs<tr>%(a, 16), %rshift_vs<tr>%(b, 16)));",
+            "return acc;"
+        ]
+    },
+    "dot4": {
+        "format": "long",
+        "code": [
+            "// the 4 elements of each 32-bit lane, extended to 32 bits (shifted to the top of the lane, then back",
+            "// with an arithmetic or a logical shift), multiplied and summed modulo 2^32",
+            "%vd<tr>% a = %cast<tp,tr>%(vd1);",
+            "%vd<tr>% b = %cast<tp,tr>%(vd2);",
+            "%vd<tr>% acc = vd0;",
+            "acc = %add<tr>%(acc, %mul<tr>%(%rshift_vs<tr>%(%lshift_vs<tr>%(a, 24), 24), %rshift_vs<tr>%(%lshift_vs<tr>%(b, 24), 24)));",
+            "acc = %add<tr>%(acc, %mul<tr>%(%rshift_vs<tr>%(%lshift_vs<tr>%(a, 16), 24), %rshift_vs<tr>%(%lshift_vs<tr>%(b, 16), 24)));",
+            "acc = %add<tr>%(acc, %mul<tr>%(%rshift_vs<tr>%(%lshift_vs<tr>%(a, 8), 24), %rshift_vs<tr>%(%lshift_vs<tr>%(b, 8), 24)));",
+            "acc = %add<tr>%(acc, %mul<tr>%(%rshift_vs<tr>%(a, 24), %rshift_vs<tr>%(b, 24)));",
+            "return acc;"
+        ]
+    },
+    "dot4us": {
+        "format": "long",
+        "code": [
+            "// the 4 elements of each 32-bit lane, extended to 32 bits (shifted to the top of the lane, then back",
+            "// with an arithmetic or a logical shift), multiplied and summed modulo 2^32",
+            "%vd<tr>% a = %cast<tp,tr>%(vd1);",
+            "%vd<tr>% b = %cast<c:int|b:tp,tr>%(vd2);",
+            "%vd<tr>% acc = vd0;",
+            "acc = %add<tr>%(acc, %mul<tr>%(%rshiftl_vs<tr>%(%lshift_vs<tr>%(a, 24), 24), %rshift_vs<tr>%(%lshift_vs<tr>%(b, 24), 24)));",
+            "acc = %add<tr>%(acc, %mul<tr>%(%rshiftl_vs<tr>%(%lshift_vs<tr>%(a, 16), 24), %rshift_vs<tr>%(%lshift_vs<tr>%(b, 16), 24)));",
+            "acc = %add<tr>%(acc, %mul<tr>%(%rshiftl_vs<tr>%(%lshift_vs<tr>%(a, 8), 24), %rshift_vs<tr>%(%lshift_vs<tr>%(b, 8), 24)));",
+            "acc = %add<tr>%(acc, %mul<tr>%(%rshiftl_vs<tr>%(a, 24), %rshift_vs<tr>%(b, 24)));",
+            "return acc;"
+        ]
+    },
     "insert": {
         "format": "long",
         "code": [

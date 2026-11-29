@@ -3173,6 +3173,74 @@
             ]
         }
     ],
+    "dot2": [
+        {
+            "type": "vector-wide",
+            "datatypes": "all_defs",
+            "variants": [],
+            "implem": [
+                "// computed modulo 2^32 (the bits of the products of the sign-extended elements)",
+                "%vd<tr>% res;",
+                "for (size_t i = 0; i < %N<tr>%; i++){",
+                "\tuint32_t s = (uint32_t)vd0.vd[i];",
+                "\tfor (size_t k = 0; k < 2; k++)",
+                "\t\ts += (uint32_t)(%s<tr>%)vd1.vd[2 * i + k] * (uint32_t)(%s<tr>%)vd2.vd[2 * i + k];",
+                "\tres.vd[i] = (%s<tr>%)s;",
+                "}",
+                "return res;"
+            ]
+        }
+    ],
+    "dot4": [
+        {
+            "type": "vector-wide",
+            "datatypes": "all_defs",
+            "variants": [],
+            "implem": [
+                "// computed modulo 2^32 (the bits of the products of the sign-extended elements)",
+                "%vd<tr>% res;",
+                "for (size_t i = 0; i < %N<tr>%; i++){",
+                "\tuint32_t s = (uint32_t)vd0.vd[i];",
+                "\tfor (size_t k = 0; k < 4; k++)",
+                "\t\ts += (uint32_t)(%s<tr>%)vd1.vd[4 * i + k] * (uint32_t)(%s<tr>%)vd2.vd[4 * i + k];",
+                "\tres.vd[i] = (%s<tr>%)s;",
+                "}",
+                "return res;"
+            ]
+        }
+    ],
+    "dot4us": [
+        {
+            "type": "vector-wide",
+            "datatypes": "all_defs",
+            "variants": [],
+            "implem": [
+                "// computed modulo 2^32 (the bits of the products of the sign-extended elements)",
+                "%vd<tr>% res;",
+                "for (size_t i = 0; i < %N<tr>%; i++){",
+                "\tuint32_t s = (uint32_t)vd0.vd[i];",
+                "\tfor (size_t k = 0; k < 4; k++)",
+                "\t\ts += (uint32_t)(%s<tr>%)vd1.vd[4 * i + k] * (uint32_t)(%s<tr>%)vd2.vd[4 * i + k];",
+                "\tres.vd[i] = (%s<tr>%)s;",
+                "}",
+                "return res;"
+            ]
+        }
+    ],
+    "wmul": [
+        {
+            "type": "vector-wide",
+            "datatypes": "all_defs",
+            "variants": [],
+            "implem": [
+                "%vd<tr>% res;",
+                "for (size_t i = 0; i < %N<tr>%; i++){",
+                "\tres.vd[i] = (%s<tr>%)((%s<tr>%)vd0.vd[i] * (%s<tr>%)vd1.vd[i]);",
+                "}",
+                "return res;"
+            ]
+        }
+    ],
     "xorb": [
         {
             "type": "element-wide",

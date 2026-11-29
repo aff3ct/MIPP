@@ -80,6 +80,8 @@ The input and output arrays are aligned on 64 bytes, which suits `load` and `sto
 
 **Structures of 2 to 4 fields.** `loadu_unzip2`, `loadu_unzip3` and `loadu_unzip4` write several registers (pointers in C, references in C++), and the memory of `storeu_zip2`, `storeu_zip3` and `storeu_zip4` holds 2 to 4 registers. `helpers_tests/interleaved_tests.py` writes their tests: the registers loaded from an unaligned pointer are stored one after the other, the memory written through an unaligned pointer is compared with one element of margin on each side (which must be unchanged), both against the scalar reference, for every datatype, LMUL and `d2`, in the three APIs. The scalar reference itself is checked against the definition (lane i of the register k: element `n i + k`).
 
+**Registers of different types.** The dot products `dot2`, `dot4` and `dot4us` take an accumulator of 32-bit lanes and two registers of 16 or 8-bit lanes of the same size (`dot4us`: an unsigned and a signed one), and the widening multiplication `wmul` returns the type twice as wide with the LMUL above: the generic builder gives every register the type of the parameter. `helpers_tests/dot_tests.py` writes their tests: the result is compared with the scalar reference, and the scalar reference with the definition computed in the test (modulo $2^{32}$ for the dot products, the exact product for `wmul`), for every pair of datatypes, LMUL and `d2`, in the three APIs.
+
 !!! warning "Known gaps"
     - `overflow_check` with `add`, `sub` or `mul` is only applied in the C tests; the C++ tests only handle the `accumulate_*` values (reductions).
     - The `define` field of a domain rule is accepted by the schema but ignored.
@@ -102,6 +104,7 @@ These markers are resolved by the **dialect adapters** (`dialect_adapters.py`): 
 | `helpers_tests/tests_builder.py` | `TestsBuilderEngine`: loads and validates the JSON files, renders the tests (`TestsBuilderEngineC`, `TestsBuilderEngineCpp`, `TestsBuilderEngineObj`), tolerances and assertions, test audits. |
 | `helpers_tests/domain_resolver.py` | `DomainResolver`: input domains and mask patterns per datatype, LMUL, mask variant and ISA. |
 | `helpers_tests/dialect_adapters.py` | Expression syntax of the C, C++ Functional and C++ Object APIs. |
+| `helpers_tests/dot_tests.py` | Tests of `dot2`, `dot4`, `dot4us` and `wmul`, written in Python. |
 | `helpers_tests/indexed_tests.py` | Tests of `gather` and `scatter`, written in Python. |
 | `helpers_tests/interleaved_tests.py` | Tests of `loadu_unzip2/3/4` and `storeu_zip2/3/4`, written in Python. |
 | `helpers_tests/perm_tests.py` | Tests of `permute`, `permute2`, `permute_b128`, `compress`, `expand`, `storeu_compress`, `storeuf_compress` and `loadu_expand`, written in Python. |

@@ -341,5 +341,14 @@
             "res.vm = vreinterpretq_u64_u32(vorrq_u32(t, vrev64q_u32(t)));",
             "return res;"
         ]
+    },
+    "dot2_mull": {
+        "format": "long",
+        "code": [
+            "{% set de = isa_dt_par.data_ext %}{% set dr = isa_dt_ret.data_ext %}// the 32-bit products of the low and of the high halves, then the sums of the pairs",
+            "%vd<tr>% res;",
+            "res.vd = vaddq_{{ dr }}(vd0.vd, vpaddq_{{ dr }}(vmull_{{ de }}(vget_low_{{ de }}(vd1.vd), vget_low_{{ de }}(vd2.vd)), vmull_high_{{ de }}(vd1.vd, vd2.vd)));",
+            "return res;"
+        ]
     }
 }

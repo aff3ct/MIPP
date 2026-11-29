@@ -567,6 +567,48 @@ def generate_obj_func_file(fn, output_dir="../include", fine=False):
         lines.append("inline Vd<T_DST, details::lmul_up(LMUL)> wcvt(const Vd<T_SRC, LMUL>& vd0)")
         lines.append("{ return details::wcvt_vd_helper<T_DST>::apply(vd0); }")
         lines.append("")
+    elif fn in ("dot2", "dot4", "dot4us"):
+        # an accumulator of 32-bit lanes and two registers of 16 / 8-bit lanes of the same size (same LMUL): one
+        # overload per pair of types, the C++ function is mipp::<fn>_<type of the accumulator>
+        pairs = {"dot2": [("int16_t", "int16_t", "int32_t", "int32"), ("uint16_t", "uint16_t", "uint32_t", "uint32")],
+                 "dot4": [("int8_t", "int8_t", "int32_t", "int32"), ("uint8_t", "uint8_t", "uint32_t", "uint32")],
+                 "dot4us": [("uint8_t", "int8_t", "int32_t", "int32")]}[fn]
+        for c_a, c_b, c_acc, f_suffix in pairs:
+            lines.append("template <int LMUL = 1>")
+            lines.append(f"inline Vd<{c_acc}, LMUL> {fn}(const Vd<{c_acc}, LMUL>& vd0, const Vd<{c_a}, LMUL>& vd1, "
+                         f"const Vd<{c_b}, LMUL>& vd2)")
+            lines.append(f"{{ return Vd<{c_acc}, LMUL>(mipp::{fn}_{f_suffix}(vd0.vd, vd1.vd, vd2.vd)); }}")
+            lines.append("")
+    elif fn == "wmul":
+        # the type of the result is the one twice as wide as the arguments: deduced, a helper per type of the
+        # arguments calls mipp::wmul_<dst>
+        lines.append("namespace details")
+        lines.append("{")
+        lines.append("template <typename T_SRC>")
+        lines.append("struct wmul_vd_helper;")
+        lines.append("")
+        types_map = [
+            ("float", "double", "float64"),
+            ("int32_t", "int64_t", "int64"),
+            ("uint32_t", "uint64_t", "uint64"),
+            ("int16_t", "int32_t", "int32"),
+            ("uint16_t", "uint32_t", "uint32"),
+            ("int8_t", "int16_t", "int16"),
+            ("uint8_t", "uint16_t", "uint16"),
+        ]
+        for c_src, c_dst, f_suffix in types_map:
+            lines.append(f"template <> struct wmul_vd_helper<{c_src}> {{")
+            lines.append(f"\ttemplate <int LMUL>")
+            lines.append(f"\tstatic inline Vd<{c_dst}, details::lmul_up(LMUL)> apply(const Vd<{c_src}, LMUL>& vd0, "
+                         f"const Vd<{c_src}, LMUL>& vd1)")
+            lines.append(f"\t{{ return Vd<{c_dst}, details::lmul_up(LMUL)>(mipp::wmul_{f_suffix}(vd0.vd, vd1.vd)); }}")
+            lines.append("};")
+        lines.append("} // namespace details")
+        lines.append("")
+        lines.append("template <typename T, int LMUL = 1>")
+        lines.append("inline auto wmul(const Vd<T, LMUL>& vd0, const Vd<T, LMUL>& vd1)")
+        lines.append("{ return details::wmul_vd_helper<T>::apply(vd0, vd1); }")
+        lines.append("")
 
     elif fn in ("ncvt", "ncvts"):
         # ncvt (truncating) and ncvts (saturating, integers only): the destination type is a template

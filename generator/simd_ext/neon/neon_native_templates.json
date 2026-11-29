@@ -251,5 +251,9 @@
     "trunc_float": {
         "format": "short",
         "code": "{{ isa.prefix }}rndq_{{ isa_dt_par.data_ext }}(vd0.vd);"
+    },
+    "dot4_dot": {
+        "format": "short",
+        "code": "{{ isa.prefix }}dotq_{{ isa_dt_ret.data_ext }}(vd0.vd, vd1.vd, vd2.vd);"
     }
 }

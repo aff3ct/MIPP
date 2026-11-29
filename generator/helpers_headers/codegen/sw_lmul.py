@@ -51,8 +51,8 @@ def gen_c_sw_lmul(isa, include_manager, funcs):
         if f not in templates or not isa_provides_lmul(isa, funcs[f]["proto"], lmul):
             continue
 
-        def record_call(func, variant, callee, callee_variant, lmul=lmul):
-            include_manager.add_call_dependency(isa["name"], func, variant, f"m{lmul}", callee, callee_variant, "m1")
+        def record_call(func, variant, callee, callee_variant, callee_lmul="m1", lmul=lmul):
+            include_manager.add_call_dependency(isa["name"], func, variant, f"m{lmul}", callee, callee_variant, callee_lmul)
 
         file_w = include_manager.get_fd(isa["name"], f, variant="u", lmul=lmul)
         for dt in funcs[f]["datatypes"]:

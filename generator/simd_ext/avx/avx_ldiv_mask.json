@@ -300,5 +300,52 @@
             ],
             "level": 3
         }
+    ],
+    "wmul": [
+        {
+            "datatypes": [
+                "int16",
+                "uint16"
+            ],
+            "variants": [
+                "u"
+            ],
+            "if": "defined(__AVX__)",
+            "code": [
+                "// the low and the high 16 bits of the products, interleaved",
+                "__m128i lo = _mm_mullo_epi16(vd0.vd, vd1.vd);",
+                "__m128i hi = _mm_mulhi_{{ 'epu16' if dt.category == 'uint' else 'epi16' }}(vd0.vd, vd1.vd);",
+                "%vd<tr>% res;",
+                "res.vd = _mm256_insertf128_si256(_mm256_castsi128_si256(_mm_unpacklo_epi16(lo, hi)), _mm_unpackhi_epi16(lo, hi), 1);",
+                "return res;"
+            ]
+        },
+        {
+            "datatypes": [
+                "int32",
+                "uint32"
+            ],
+            "variants": [
+                "u"
+            ],
+            "if": "defined(__AVX2__)",
+            "code": [
+                "// widened to 64-bit lanes, then the 32 x 32 -> 64 multiplication of the low halves",
+                "%vd<tr>% res;",
+                "res.vd = _mm256_mul_{{ 'epu32' if dt.category == 'uint' else 'epi32' }}(_mm256_cvt{{ isa_dt.data_ext }}_epi64(vd0.vd), _mm256_cvt{{ isa_dt.data_ext }}_epi64(vd1.vd));",
+                "return res;"
+            ]
+        },
+        {
+            "variants": [
+                "u"
+            ],
+            "code": [
+                "// the conversions of the two half-vectors, then the multiplication in the wider type",
+                "%vd<tr>% a = {{ call_half('wcvt', 'vd0') }};",
+                "%vd<tr>% b = {{ call_half('wcvt', 'vd1') }};",
+                "return {{ call1('mul', 'a', 'b', dt=ctx.dt_ret) }};"
+            ]
+        }
     ]
 }

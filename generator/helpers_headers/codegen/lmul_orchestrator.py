@@ -224,6 +224,8 @@ def _c_lmul_widening_writer(f, dt_par, dt_ret, isa, funcs, file, func_name_lmul,
         return
     proto = funcs[f]["proto"]
     res_type = build_type("reg", datatypes[dt_ret], isa, resolve_ret_lmul(proto["ret"], lmul), True)
+    # the registers of the arguments: vd0 for wcvt, vd0 and vd1 for wmul
+    regs = [f"vd{k}" for k in range(sum(a["type"] == "reg" for a in proto["args"]))]
     emit_lmul_banner(isa["name"], f, file, "emulated")
     if lmul == 1:
         record_lmul1_definition(isa["name"], f, _dt_of(dt_par, dt_ret))
@@ -231,19 +233,20 @@ def _c_lmul_widening_writer(f, dt_par, dt_ret, isa, funcs, file, func_name_lmul,
         # the half-vector conversion may be written after this one (single header in coarse granularity): declare it
         print("\nstatic " + declaration_proto(isa, build_proto(proto, dt_par, dt_ret, isa, conv, lmul=-2, isa_name=True)) + ";", file=file)
     print("\nstatic " + build_proto(proto, dt_par, dt_ret, isa, func_name_lmul, lmul=lmul, isa_name=True) + " {", file=file)
-    print("\t// Level 2 (Generic Emulation): each half of the result converts one half of the argument", file=file)
+    what = "converts one half of the argument" if len(regs) == 1 else "is computed from one half of the arguments"
+    print(f"\t// Level 2 (Generic Emulation): each half of the result {what}", file=file)
     print(f"\t{res_type} res;", file=file)
     if lmul == 1:
         low = build_func_name_short(isa, dt_par, "lo", True, lmul=1)
         high = build_func_name_short(isa, dt_par, "hi", True, lmul=1)
         conv = build_func_name(isa, dt_par, dt_ret, f, True, lmul=-2)
-        print(f"\tres.lo = {conv}({low}(vd0));", file=file)
-        print(f"\tres.hi = {conv}({high}(vd0));", file=file)
+        print(f"\tres.lo = {conv}({', '.join(f'{low}({r})' for r in regs)});", file=file)
+        print(f"\tres.hi = {conv}({', '.join(f'{high}({r})' for r in regs)});", file=file)
         callees = [("lo", "m1"), ("hi", "m1"), (f, "d2")]
     else:
         conv = build_func_name(isa, dt_par, dt_ret, f, True, lmul=lmul // 2)
-        print(f"\tres.lo = {conv}(vd0.lo);", file=file)
-        print(f"\tres.hi = {conv}(vd0.hi);", file=file)
+        print(f"\tres.lo = {conv}({', '.join(r + '.lo' for r in regs)});", file=file)
+        print(f"\tres.hi = {conv}({', '.join(r + '.hi' for r in regs)});", file=file)
         callees = [(f, f"m{lmul // 2}")]
     print("\treturn res;", file=file)
     print("}", file=file)

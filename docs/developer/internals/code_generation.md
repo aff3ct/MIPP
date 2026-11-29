@@ -218,7 +218,7 @@ At the end of a run, `print_summary_table()` reads the generated `simd_ext/<isa>
 | `codegen/lmul_orchestrator.py` | Software LMUL and `sub_isa` half-vector wrappers, horizontal LMUL wrappers. |
 | `codegen/ldiv_modes.py` | Half-vector representations selected at compile time (`ldiv_modes`, RVV): the descriptor of each mode, its macro. |
 | `codegen/sw_lmul.py` | `wcvt` (`m1` → `m2`) and `ncvt` (`m2` → `m1`) of a software LMUL written by the ISA (`<isa>_sw_lmul.json`), rendered with the engine of `ldiv_mask.py`. |
-| `codegen/ldiv_mask.py` | Half-vectors by mask (`"sw_ldiv_type": "mask"`), and the functions that change the LMUL between `m1` and `d2` (`lo`, `hi`, `combine`, `wcvt`, `ncvt`): templates of `generic_ldiv_mask.json` and `<isa>_ldiv_mask.json`, level detection ([§2](#2-one-isa-layer), step 4). |
+| `codegen/ldiv_mask.py` | Half-vectors by mask (`"sw_ldiv_type": "mask"`), and the functions that change the LMUL between `m1` and `d2` (`lo`, `hi`, `combine`, `wcvt`, `ncvt`, `wmul`): templates of `generic_ldiv_mask.json` and `<isa>_ldiv_mask.json`, level detection ([§2](#2-one-isa-layer), step 4). |
 | `codegen/emit_helpers.py` | Function bodies, `// Level` comments, panic stubs, half-vector structures. |
 | `codegen/implem_tracker.py` | Implementation status per function, datatype and mask variant (read by the dependency and include resolution). |
 | `include_gen.py` | `IncludeManager`: files, includes and umbrella headers ([Header Layout](header_layout.md)). |

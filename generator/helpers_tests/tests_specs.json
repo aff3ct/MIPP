@@ -2384,6 +2384,18 @@
         "unziphi_b128": {
             "support_obj": true
         },
+        "wmul": {
+            "support_obj": true
+        },
+        "dot2": {
+            "support_obj": true
+        },
+        "dot4": {
+            "support_obj": true
+        },
+        "dot4us": {
+            "support_obj": true
+        },
         "xorb": {
             "comparison": "bitwise",
             "support_obj": true

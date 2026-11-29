@@ -726,6 +726,22 @@
     "description": "Widening conversion: converts vector elements to a wider datatype.",
     "latex": "\\text{res}_i = (T_{\\text{wide}}) vd0_i"
   },
+  "dot2": {
+    "description": "Dot products of pairs of 16-bit elements accumulated in 32 bits: each 32-bit lane $i$ of the accumulator `vd0` receives $a_{2i} b_{2i} + a_{2i+1} b_{2i+1}$, the products of the two 16-bit lanes of `vd1` and `vd2` at the same place (the registers have the same size: the accumulator has half as many lanes). Computed modulo $2^{32}$, without saturation. Native on x86 with `pmaddwd` (and `vpdpwssd` with AVX-512 VNNI or AVX-VNNI) for `int16`.",
+    "latex": "\\text{res}_i = vd0_i + \\sum_{k=0}^{1} vd1_{2i+k} \\, vd2_{2i+k}"
+  },
+  "dot4": {
+    "description": "Dot products of groups of four 8-bit elements accumulated in 32 bits: each 32-bit lane $i$ of the accumulator `vd0` receives $\\sum_{k=0}^{3} a_{4i+k} b_{4i+k}$, the products of the four 8-bit lanes of `vd1` and `vd2` at the same place (the registers have the same size: the accumulator has four times fewer lanes). Both operands are signed (`int8` to `int32`) or both unsigned (`uint8` to `uint32`); `dot4us` mixes an unsigned and a signed operand. Computed modulo $2^{32}$, without saturation. Native on NEON with the dot product extension (`sdot` / `udot`, ARMv8.4 and the Apple chips) and on SVE.",
+    "latex": "\\text{res}_i = vd0_i + \\sum_{k=0}^{3} vd1_{4i+k} \\, vd2_{4i+k}"
+  },
+  "dot4us": {
+    "description": "`dot4` with an unsigned operand `vd1` (`uint8`) and a signed operand `vd2` (`int8`), accumulated in `int32`: the form of the quantized neural networks (unsigned activations, signed weights), and the only 8-bit dot product of the AVX-512 VNNI and AVX-VNNI extensions of x86 (`vpdpbusd`). Computed modulo $2^{32}$, without saturation.",
+    "latex": "\\text{res}_i = vd0_i + \\sum_{k=0}^{3} vd1_{4i+k} \\, vd2_{4i+k}"
+  },
+  "wmul": {
+    "description": "Widening multiplication: the product of two registers element-wise, in the type twice as wide, so without overflow nor rounding (`int16` x `int16` gives the exact `int32` product, `float32` x `float32` the exact `float64` one); the result has the next LMUL up, as `wcvt`. It is `mul(wcvt(a), wcvt(b))`, in a single instruction on NEON (`vmull`) and RVV (`vwmul`, `vfwmul`).",
+    "latex": "\\text{res}_i = (T_{\\text{wide}}) vd0_i \\times (T_{\\text{wide}}) vd1_i"
+  },
   "xorb": {
     "description": "Computes the bitwise XOR of two vector registers.",
     "latex": "\\text{res}_i = vd0_i \\oplus vd1_i"

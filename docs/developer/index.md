@@ -87,7 +87,7 @@ generator/
 │   ├── generic_emu_templates*.json  # Generic emulation templates (Level 2)
 │   ├── generic_emu_implems*.json    # Generic emulation entries (Level 2)
 │   ├── generic_ldiv_mask.json       # Generic half-vector templates: LMUL-changing functions (lo, hi, combine, wcvt,
-│   │                                # ncvt, ncvts, the _k versions), d2 loads, stores, gather, scatter, reductions, tests
+│   │                                # wmul, ncvt, ncvts, the _k versions), d2 loads, stores, gather, scatter, reductions, tests
 │   ├── funcs_docs.json              # Function descriptions and formulas
 │   ├── jinja_keywords.json          # Jinja2 keywords (not parsed as DSL placeholders)
 │   ├── schemas/                     # JSON Schemas of all the registries and ISA files

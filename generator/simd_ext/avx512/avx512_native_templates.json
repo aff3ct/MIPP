@@ -1049,5 +1049,9 @@
             "{% set fl = dt_par.category == 'float' %}{% set ci = ('_mm512_cast' ~ isa_dt_par.data_ext ~ '_si512') if fl else '' %}{% set co = ('_mm512_castsi512_' ~ isa_dt_par.data_ext) if fl else '' %}res.vd = {{ co }}(_mm512_maskz_ternarylogic_epi{{ dt_par.n_bits }}(vm0.vm, {{ ci }}(vd0.vd), {{ ci }}(vd1.vd), _mm512_set1_epi{{ dt_par.n_bits }}(INT{{ dt_par.n_bits }}_MIN), 0x78));",
             "return res;"
         ]
+    },
+    "dot_acc3": {
+        "format": "short",
+        "code": "{{ isa.prefix }}_{{ instr_name }}(vd0.vd, vd1.vd, vd2.vd);"
     }
 }
