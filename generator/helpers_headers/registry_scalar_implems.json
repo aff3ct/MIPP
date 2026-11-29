@@ -2700,7 +2700,9 @@
             "implem": [
                 "// by block, then the zeros and the lanes of vd0: the form res.vd[i] = l >= n ? vd0.vd[i - n] : 0 (l = i mod nb) is",
                 "// compiled by riscv64 GCC 14 -O3, inlined in a caller, as a wrong code (zeros in lanes that receive a lane of vd0)",
-                "%vd<tr>% res;",
+                "// sh: the register slid up, before the mask (initialized: arm GCC 14 -O3 does not see that the loops write every lane,",
+                "// -Wmaybe-uninitialized)",
+                "%vd<tr>% res, sh = { {0} }; // (spaces: not a Jinja expression)",
                 "const size_t nb = (16 / sizeof(%s<tp>%)) < %N<tp>% ? 16 / sizeof(%s<tp>%) : %N<tp>%;",
                 "// the count bounded by nb (0 <= s0 <= nb): otherwise GCC sees a memset of any size in the first loop",
                 "// (-Wstringop-overflow, with -funroll-loops)",
@@ -2708,10 +2710,14 @@
                 "for (size_t b0 = 0; b0 < %N<tp>%; b0 += nb)",
                 "{",
                 "\tfor (size_t i = b0; i < b0 + n; i++)",
-                "\t\tres.vd[i] = %!pred_cond!% (%s<tr>%)0 %!pred_alt!%;",
+                "\t\tsh.vd[i] = (%s<tr>%)0;",
                 "\tfor (size_t i = b0 + n; i < b0 + nb; i++)",
-                "\t\tres.vd[i] = %!pred_cond!% vd0.vd[i - n] %!pred_alt!%;",
+                "\t\tsh.vd[i] = vd0.vd[i - n];",
                 "}",
+                "// the mask in a loop of its own: the two loops above with the selection of the masked variants were",
+                "// compiled by aarch64 GCC 13 -O3 (SVE, loop vectorizer) as a wrong code (a lane of res not written)",
+                "for (size_t i = 0; i < %N<tp>%; i++)",
+                "\tres.vd[i] = %!pred_cond!% sh.vd[i] %!pred_alt!%;",
                 "return res;"
             ]
         }
