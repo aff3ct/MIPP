@@ -50,22 +50,6 @@
   "argmax": {
     "description": "Returns the index of the first lane holding the maximum of the register (the lane of `hmax`): with equal values, the lowest index. With a NaN, the result depends on the ISA (see `hmax`), and may be $-1$ when the NaN reaches `hmax` and no lane is equal to it. When `s0` is not null (`NULL` in C, `nullptr` by default in C++), the maximum is also written to `*s0`: the result of `hmax`, computed anyway to find the lane, which saves a second reduction (to compare blocks in a loop over an array, for example).",
     "latex": "\\text{res} = \\min \\{ i \\mid vd0_i = \\max_j vd0_j \\}",
-    "cvtceil": {
-        "description": "Converts the floating-point elements to integers of the same size, rounded toward plus infinity: `2.1` gives `3`, `-2.9` gives `-2`, as `cvt(ceil(vd0))`. The result is exactly the one of `cvt` applied to the rounded register, in one instruction where the target has it (AVX-512, NEON from ARMv8, RVV), otherwise in two. The conversion of a NaN, or of a value whose rounding is out of the range of the destination, gives a result that depends on the target.",
-        "latex": "\\text{res}_i = (T_{\\text{dst}}) \\lceil vd0_i \\rceil"
-    },
-    "cvtfloor": {
-        "description": "Converts the floating-point elements to integers of the same size, rounded toward minus infinity: `2.9` gives `2`, `-2.1` gives `-3`, as `cvt(floor(vd0))`. The result is exactly the one of `cvt` applied to the rounded register, in one instruction where the target has it (AVX-512, NEON from ARMv8, RVV), otherwise in two. The conversion of a NaN, or of a value whose rounding is out of the range of the destination, gives a result that depends on the target.",
-        "latex": "\\text{res}_i = (T_{\\text{dst}}) \\lfloor vd0_i \\rfloor"
-    },
-    "cvtround": {
-        "description": "Converts the floating-point elements to integers of the same size, rounded to the nearest integer with the ties away from zero: `2.5` gives `3`, `-2.5` gives `-3`, as `cvt(round(vd0))`. The result is exactly the one of `cvt` applied to the rounded register, in one instruction where the target has it (AVX-512, NEON from ARMv8, RVV), otherwise in two. The conversion of a NaN, or of a value whose rounding is out of the range of the destination, gives a result that depends on the target.",
-        "latex": "\\text{res}_i = (T_{\\text{dst}}) \\operatorname{round}(vd0_i)"
-    },
-    "cvtroundeven": {
-        "description": "Converts the floating-point elements to integers of the same size, rounded to the nearest integer with the ties to the even neighbor: `2.5` gives `2`, `3.5` gives `4`, as `cvt(roundeven(vd0))`. On SSE and AVX, the instruction (`cvtps2dq`) rounds with the rounding mode of the environment (MXCSR), to the nearest even by default. The result is exactly the one of `cvt` applied to the rounded register, in one instruction where the target has it (AVX-512, NEON from ARMv8, RVV), otherwise in two. The conversion of a NaN, or of a value whose rounding is out of the range of the destination, gives a result that depends on the target.",
-        "latex": "\\text{res}_i = (T_{\\text{dst}}) \\operatorname{roundeven}(vd0_i)"
-    },
     "variants": {
       "maskz": "only the active lanes are compared: the index of the first active lane holding the maximum of the active lanes (`hmax` with the same mask). With no active lane, the result is $-1$ and `*s0` (when not null) receives the neutral element of `hmax`."
     }
@@ -296,6 +280,22 @@
   "cvt": {
     "description": "Converts elements of a vector register to another datatype with numerical casting. A floating-point element converted to an integer is truncated toward zero, as a C cast: `2.7` gives `2` (call `round` first to round to the nearest integer). An integer without an exact floating-point representation is rounded to the nearest one. The conversion to an integer of a NaN, or of a value out of the range of the destination, gives a result that depends on the target.",
     "latex": "\\text{res}_i = (T_{\\text{dst}}) vd0_i"
+  },
+  "cvtceil": {
+    "description": "Converts the floating-point elements to integers of the same size, rounded toward plus infinity: `2.1` gives `3`, `-2.9` gives `-2`, as `cvt(ceil(vd0))`. The result is exactly the one of `cvt` applied to the rounded register, in one instruction where the target has it (AVX-512, NEON from ARMv8, RVV), otherwise in two. The conversion of a NaN, or of a value whose rounding is out of the range of the destination, gives a result that depends on the target.",
+    "latex": "\\text{res}_i = (T_{\\text{dst}}) \\lceil vd0_i \\rceil"
+  },
+  "cvtfloor": {
+    "description": "Converts the floating-point elements to integers of the same size, rounded toward minus infinity: `2.9` gives `2`, `-2.1` gives `-3`, as `cvt(floor(vd0))`. The result is exactly the one of `cvt` applied to the rounded register, in one instruction where the target has it (AVX-512, NEON from ARMv8, RVV), otherwise in two. The conversion of a NaN, or of a value whose rounding is out of the range of the destination, gives a result that depends on the target.",
+    "latex": "\\text{res}_i = (T_{\\text{dst}}) \\lfloor vd0_i \\rfloor"
+  },
+  "cvtround": {
+    "description": "Converts the floating-point elements to integers of the same size, rounded to the nearest integer with the ties away from zero: `2.5` gives `3`, `-2.5` gives `-3`, as `cvt(round(vd0))`. The result is exactly the one of `cvt` applied to the rounded register, in one instruction where the target has it (AVX-512, NEON from ARMv8, RVV), otherwise in two. The conversion of a NaN, or of a value whose rounding is out of the range of the destination, gives a result that depends on the target.",
+    "latex": "\\text{res}_i = (T_{\\text{dst}}) \\operatorname{round}(vd0_i)"
+  },
+  "cvtroundeven": {
+    "description": "Converts the floating-point elements to integers of the same size, rounded to the nearest integer with the ties to the even neighbor: `2.5` gives `2`, `3.5` gives `4`, as `cvt(roundeven(vd0))`. On SSE and AVX, the instruction (`cvtps2dq`) rounds with the rounding mode of the environment (MXCSR), to the nearest even by default. The result is exactly the one of `cvt` applied to the rounded register, in one instruction where the target has it (AVX-512, NEON from ARMv8, RVV), otherwise in two. The conversion of a NaN, or of a value whose rounding is out of the range of the destination, gives a result that depends on the target.",
+    "latex": "\\text{res}_i = (T_{\\text{dst}}) \\operatorname{roundeven}(vd0_i)"
   },
   "unzip": {
     "description": "Separates the even and the odd lanes: the even lanes in the lower half, the odd lanes in the upper half (interleaved to planar layout).",
