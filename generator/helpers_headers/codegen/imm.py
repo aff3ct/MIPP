@@ -116,7 +116,8 @@ def build_imm_dispatch(isa, funcs, f, dt, dt_par, dt_ret):
         lines.append(f"\t\tswitch ({arg}) {{")
         code = e["template"]["code"]
         code = "\n".join(code) if isinstance(code, list) else code
-        tpl = Template(code, undefined=StrictUndefined)
+        from tools import trim_jinja_tag_lines
+        tpl = Template(trim_jinja_tag_lines(code), undefined=StrictUndefined)
         tpl.globals.update(TEMPLATE_GLOBALS)
         for v in values:
             rendered = tpl.render(isa=isa, instr_name=e.get("instr_name", ""), dt_par=datatypes[dt_par],

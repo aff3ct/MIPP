@@ -26,7 +26,7 @@ _template_cache = {}
 def _get_template(code):
     cached = _template_cache.get(code)
     if cached is None:
-        cached = Template(code, undefined=StrictUndefined)
+        cached = Template(trim_jinja_tag_lines(code), undefined=StrictUndefined)
         # constant tables computed at generation time (compress_lut...): see luts.py
         cached.globals.update(TEMPLATE_GLOBALS)
         _template_cache[code] = cached

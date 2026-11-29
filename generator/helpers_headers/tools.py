@@ -99,6 +99,30 @@ DATATYPES_MAP = {
     "uint8": [uint8],
 }
 
+# a tag does not contain the end of another one: "{% if a %}x = 1;{% endif %}" is not a line of tags only
+_JINJA_TAG = r"(\{%(?:(?!%\}).)*%\}|\{#(?:(?!#\}).)*#\})"
+_JINJA_TAG_LINE = re.compile(r"^[ \t]*" + _JINJA_TAG + r"([ \t]*" + _JINJA_TAG + r")*[ \t]*$")
+
+
+def trim_jinja_tag_lines(code):
+    """
+    The code of a template where a line made only of Jinja tags (`{% if n > 1 %}`, `{% endif %}`, `{% set ... %}`,
+    `{# ... #}`) leaves no line once rendered: it is joined to the beginning of the next line, which removes the
+    newline after it (the `trim_blocks` of Jinja, for these lines only). Without it, each such line gives an empty
+    line in the generated body. The line before it keeps its newline (the end of the body of a loop before its
+    `{% endfor %}`), the next one its indentation, and a blank line written in the template is kept.
+    """
+    lines = code.split("\n")
+    out, pending = [], ""
+    for i, line in enumerate(lines):
+        if _JINJA_TAG_LINE.match(line) and i + 1 < len(lines):
+            pending += line.strip()
+            continue
+        out.append(pending + line)
+        pending = ""
+    return "\n".join(out)
+
+
 def resolve_datatypes(spec):
     if isinstance(spec, str):
         spec = [spec]
