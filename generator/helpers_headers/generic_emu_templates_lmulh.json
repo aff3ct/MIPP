@@ -260,10 +260,10 @@
     "insert": {
         "format": "long",
         "code": [
-            "// through memory: the group, its lane s0 replaced by s1",
+            "// through memory: the group, its lane s1 replaced by s0",
             "%s<tp>% t[%N<tp>%];",
             "%storeu<tp>%(t, vd0);",
-            "t[s0] = s1;",
+            "t[s1] = s0;",
             "return %loadu<tp>%(t);"
         ]
     },

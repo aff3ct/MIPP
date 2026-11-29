@@ -395,8 +395,8 @@
     "latex": "\\text{res}_i = \\sqrt{vd0_i^2 + vd1_i^2}"
   },
   "insert": {
-    "description": "Returns the register with its lane `s0` replaced by the scalar `s1` (the inverse of `get`); `s0` must be in $[0, N)$, a value out of the range is undefined behavior. It goes through memory (a store, the scalar, a load).",
-    "latex": "\\text{res}_i = \\begin{cases} s1 & \\text{if } i = s0 \\\\ vd0_i & \\text{otherwise} \\end{cases}"
+    "description": "Returns the register with its lane `s1` replaced by the scalar `s0` (the inverse of `get`); `s1` must be in $[0, N)$, a value out of the range is undefined behavior. It goes through memory (a store, the scalar, a load), which GCC and Clang turn into an insertion instruction (`pinsrd`, `insertps`, `ins`...) when `s1` is a constant.",
+    "latex": "\\text{res}_i = \\begin{cases} s0 & \\text{if } i = s1 \\\\ vd0_i & \\text{otherwise} \\end{cases}"
   },
   "zip": {
     "description": "Interleaves the two halves of the register: the lane $2k$ receives the lane $k$, the lane $2k+1$ the lane $N/2 + k$ (planar to interleaved layout; the inverse of `unzip`).",

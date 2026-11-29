@@ -1392,7 +1392,7 @@
             "datatypes": "all_defs",
             "variants": [],
             "implem": [
-                "res.vd[i] = (int32_t)i == s0 ? s1 : vd0.vd[i];"
+                "res.vd[i] = (int32_t)i == s1 ? s0 : vd0.vd[i];"
             ]
         }
     ],
