@@ -199,6 +199,11 @@ def is_indexed_function(func_name):
                for arg in interfaces[func_name]["proto"]["args"])
 
 
+# Comment under the prototypes of gather / scatter: what the LMUL of their index register is
+IDX_LMUL_NOTE = ("// idx_lmul<T, T_IDX>(L) = L * sizeof(T_IDX) / sizeof(T): the LMUL that gives the indices as many lanes as "
+                 "the data (float64 data with uint32 indices: LMUL 1/2, written -2)")
+
+
 def pair_arg_datatype(arg, dt_par, dt_ret):
     """Datatype of a register argument of a function on datatype pairs: the first type of the pair, the second one
     ("ret": the accumulator of dot4), a category of the width of the first one ("int": the signed operand of
@@ -888,6 +893,8 @@ class SpecFuncInfo:
         tmpl_header = f"template <{', '.join(tmpl_parts)}> "
 
         line = f"{tmpl_header}{ret_str} {cpp_name}({args_str});"
+        if is_indexed:
+            line += "\n" + IDX_LMUL_NOTE
         imm_line = imm_template_line(self.func_name, line) if not mask_kind or mask_kind == "unmasked" else None
         return line + "\n" + imm_line if imm_line else line
 
@@ -992,10 +999,7 @@ class SpecFuncInfo:
             if arg_type == "Nele":
                 args_parts.append(_nele_param(type_str, lmul_arg))
                 continue
-            if is_indexed and arg_type == "reg" and fixed == "ret":
-                name = "vi"  # index register of gather / scatter in the Object API
-                cnt_reg -= 1
-            elif self.func_name in ("get", "get_k") and arg_type == "val":
+            if self.func_name in ("get", "get_k") and arg_type == "val":
                 type_str, name = "const size_t", "idx"
             args_parts.append(f"{type_str} {name}".strip())
 
@@ -1014,6 +1018,8 @@ class SpecFuncInfo:
         imm_line = imm_template_line(self.func_name, lines[0]) if not mask_kind or mask_kind == "unmasked" else None
         if imm_line:
             lines.append(imm_line)
+        if is_indexed:
+            lines.append(IDX_LMUL_NOTE)
 
         if not mask_kind or mask_kind == "unmasked":
             op_map = {

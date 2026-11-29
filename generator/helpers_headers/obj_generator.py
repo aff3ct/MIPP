@@ -300,29 +300,29 @@ def generate_obj_func_file(fn, output_dir="../include", fine=False):
     # the type and the LMUL of the data.
     elif fn == "gather":
         lines.append("template <typename T, typename T_IDX, int LMUL_IDX = 1>")
-        lines.append("inline Vd<T, details::data_lmul<T, T_IDX>(LMUL_IDX)> gather(const T* p0, const Vd<T_IDX, LMUL_IDX>& vi)")
-        lines.append("{ return Vd<T, details::data_lmul<T, T_IDX>(LMUL_IDX)>(mipp::gather(p0, vi.vd)); }")
+        lines.append("inline Vd<T, details::data_lmul<T, T_IDX>(LMUL_IDX)> gather(const T* p0, const Vd<T_IDX, LMUL_IDX>& vd0)")
+        lines.append("{ return Vd<T, details::data_lmul<T, T_IDX>(LMUL_IDX)>(mipp::gather(p0, vd0.vd)); }")
         lines.append("")
         if is_maskzable:
             lines.append("template <VARIANT V = Z, typename T, typename T_IDX, int LMUL = 1>")
-            lines.append("inline Vd<T, LMUL> gather(const Vm<T, LMUL>& vm0, const T* p0, const Vd<T_IDX, details::idx_lmul<T, T_IDX>(LMUL)>& vi)")
-            lines.append("{ return Vd<T, LMUL>(mipp::gather<V, T, T_IDX, LMUL>(vm0.vm, p0, vi.vd)); }")
+            lines.append("inline Vd<T, LMUL> gather(const Vm<T, LMUL>& vm0, const T* p0, const Vd<T_IDX, details::idx_lmul<T, T_IDX>(LMUL)>& vd0)")
+            lines.append("{ return Vd<T, LMUL>(mipp::gather<V, T, T_IDX, LMUL>(vm0.vm, p0, vd0.vd)); }")
             lines.append("")
         if is_masksable:
             lines.append("template <VARIANT V = S, typename T, typename T_IDX, int LMUL = 1>")
-            lines.append("inline Vd<T, LMUL> gather(const Vm<T, LMUL>& vm0, const Vd<T, LMUL>& vdsrc, const T* p0, const Vd<T_IDX, details::idx_lmul<T, T_IDX>(LMUL)>& vi)")
-            lines.append("{ return Vd<T, LMUL>(mipp::gather<V, T, T_IDX, LMUL>(vm0.vm, vdsrc.vd, p0, vi.vd)); }")
+            lines.append("inline Vd<T, LMUL> gather(const Vm<T, LMUL>& vm0, const Vd<T, LMUL>& vdsrc, const T* p0, const Vd<T_IDX, details::idx_lmul<T, T_IDX>(LMUL)>& vd0)")
+            lines.append("{ return Vd<T, LMUL>(mipp::gather<V, T, T_IDX, LMUL>(vm0.vm, vdsrc.vd, p0, vd0.vd)); }")
             lines.append("")
     elif fn == "scatter":
         lines.append("template <typename T, typename T_IDX, int LMUL = 1>")
-        lines.append("inline void scatter(T* p0, const Vd<T_IDX, details::idx_lmul<T, T_IDX>(LMUL)>& vi, const Vd<T, LMUL>& vd0)")
-        lines.append("{ mipp::scatter(p0, vi.vd, vd0.vd); }")
+        lines.append("inline void scatter(T* p0, const Vd<T_IDX, details::idx_lmul<T, T_IDX>(LMUL)>& vd0, const Vd<T, LMUL>& vd1)")
+        lines.append("{ mipp::scatter(p0, vd0.vd, vd1.vd); }")
         lines.append("")
         if is_maskable or is_maskzable:
             mk = "M" if is_maskable else "Z"
             lines.append(f"template <VARIANT V = {mk}, typename T, typename T_IDX, int LMUL = 1>")
-            lines.append("inline void scatter(const Vm<T, LMUL>& vm0, T* p0, const Vd<T_IDX, details::idx_lmul<T, T_IDX>(LMUL)>& vi, const Vd<T, LMUL>& vd0)")
-            lines.append("{ mipp::scatter<V, T, T_IDX, LMUL>(vm0.vm, p0, vi.vd, vd0.vd); }")
+            lines.append("inline void scatter(const Vm<T, LMUL>& vm0, T* p0, const Vd<T_IDX, details::idx_lmul<T, T_IDX>(LMUL)>& vd0, const Vd<T, LMUL>& vd1)")
+            lines.append("{ mipp::scatter<V, T, T_IDX, LMUL>(vm0.vm, p0, vd0.vd, vd1.vd); }")
             lines.append("")
     elif fn == "get":
         lines.append("template <typename T, int LMUL = 1>")
