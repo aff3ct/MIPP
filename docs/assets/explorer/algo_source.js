@@ -278,6 +278,8 @@ export function targetMacros(isa, options, simdWidth = 256, overrides = {}) {
       // complex number instructions (FCMLA, FCADD): Armv8.3-A and later
       const v = arch.match(/^armv(\d+)(?:\.(\d+))?/);
       if (v && (Number(v[1]) > 8 || Number(v[2] || 0) >= 3)) set("__ARM_FEATURE_COMPLEX");
+      // dot product (SDOT, UDOT): +dotprod, mandatory from Armv8.4-A
+      if (/\+dotprod/.test(arch) || (v && (Number(v[1]) > 8 || Number(v[2] || 0) >= 4))) set("__ARM_FEATURE_DOTPROD");
     }
     if (/\+sve/.test(arch)) {
       set("__ARM_FEATURE_SVE");

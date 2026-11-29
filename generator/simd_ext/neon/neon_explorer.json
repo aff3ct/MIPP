@@ -22,7 +22,8 @@
             { "id": "AArch64",  "label": "AArch64",          "define": "__aarch64__",                    "flag": "",     "default": true, "locked": false, "description": "ARM 64-bit Architecture (AArch64)" },
             { "id": "FMA",      "label": "FMA",              "define": "__ARM_FEATURE_FMA",              "flag": "",     "default": true, "locked": false, "description": "ARM Floating-Point Fused Multiply-Add (always on AArch64; -mfpu=neon-vfpv4 on ARMv7)" },
             { "id": "Rounding", "label": "Rounding",         "define": "__ARM_FEATURE_DIRECTED_ROUNDING","flag": "",     "default": true, "locked": false, "description": "ARM Directed Rounding Instructions" },
-            { "id": "Complex",  "label": "Complex",          "define": "__ARM_FEATURE_COMPLEX",          "flag": "-march=armv8.3-a+simd", "default": false, "locked": false, "description": "Armv8.3-A Complex Number Instructions (FCMLA, FCADD)" }
+            { "id": "Complex",  "label": "Complex",          "define": "__ARM_FEATURE_COMPLEX",          "flag": "-march=armv8.3-a+simd", "default": false, "locked": false, "description": "Armv8.3-A Complex Number Instructions (FCMLA, FCADD)" },
+            { "id": "DotProd",  "label": "DotProd",          "define": "__ARM_FEATURE_DOTPROD",          "flag": "+dotprod", "default": false, "locked": false, "description": "Dot product instructions (SDOT, UDOT: dot4), optional from Armv8.2-A, mandatory from Armv8.4-A (the Apple chips)" }
         ]
     },
     "headers": ["<arm_neon.h>"],
