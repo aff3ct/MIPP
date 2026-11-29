@@ -232,7 +232,21 @@ function switchCardForm(from, to, cardsContainerEl) {
     }
   }
   delete state.cardScalarTypes[from]; // the datatypes are not the same for every form
-  renderCards(cardsContainerEl);
+  // only the card is rendered again: rendering the whole list (and typesetting the math of every
+  // description again) moves the cards above it when the browser has no scroll anchoring (Safari),
+  // and the card the user is looking at jumps away
+  const oldEl = cardsContainerEl && cardsContainerEl.querySelector(`.mipp-card[data-card-name="${CSS.escape(from)}"]`);
+  const hit = oldEl && groupForms(filterEntries(apiData, state)).find((r) => r.entry.name === to);
+  if (hit) {
+    const tpl = document.createElement("template");
+    tpl.innerHTML = renderCard(hit.entry, hit.matchedIntrinsic, hit.matchedC99).trim();
+    const newEl = tpl.content.firstElementChild;
+    oldEl.replaceWith(newEl);
+    bindCardEvents(newEl, cardsContainerEl);
+    typesetMath(Array.from(newEl.querySelectorAll(".mipp-card-desc")).filter((el) => el.querySelector(".arithmatex")));
+  } else {
+    renderCards(cardsContainerEl);
+  }
   if (compared) updateCompareBar(document.querySelector(".mipp-compare-bar"));
   syncUrlHash(true);
 }
@@ -275,9 +289,11 @@ function renderCards(cardsContainerEl) {
     .filter((el) => el.querySelector(".arithmatex")));
 }
 
-function bindCardEvents(cardsContainerEl) {
+/** Binds the events of the cards in `rootEl`: the list of cards, or a card rendered again. */
+function bindCardEvents(rootEl, cardsContainerEl = rootEl) {
+  const all = (sel) => [...(rootEl.matches(sel) ? [rootEl] : []), ...rootEl.querySelectorAll(sel)];
   // 1. Reset all filters button in no-results box
-  const resetBtn = cardsContainerEl.querySelector("#mipp-reset-all-filters");
+  const resetBtn = rootEl.querySelector("#mipp-reset-all-filters");
   if (resetBtn) {
     resetBtn.addEventListener("click", () => {
       state.query = "";
@@ -309,7 +325,7 @@ function bindCardEvents(cardsContainerEl) {
   }
 
   // Form selector of a card (vv / vs / sv)
-  cardsContainerEl.querySelectorAll("[data-card-form]").forEach((btn) => {
+  all("[data-card-form]").forEach((btn) => {
     btn.addEventListener("click", (e) => {
       e.stopPropagation();
       const cardEl = btn.closest(".mipp-card");
@@ -318,7 +334,7 @@ function bindCardEvents(cardsContainerEl) {
   });
 
   // 2. Card Expansion Toggle
-  cardsContainerEl.querySelectorAll("[data-toggle-card]").forEach((btn) => {
+  all("[data-toggle-card]").forEach((btn) => {
     btn.addEventListener("click", (e) => {
       e.stopPropagation();
       const cardName = btn.getAttribute("data-toggle-card");
@@ -327,7 +343,7 @@ function bindCardEvents(cardsContainerEl) {
   });
 
   // Card Header Click to expand
-  cardsContainerEl.querySelectorAll(".mipp-card-header").forEach((header) => {
+  all(".mipp-card-header").forEach((header) => {
     header.addEventListener("click", (e) => {
       if (e.target.closest("button") || e.target.closest("input") || e.target.closest(".copy-proto-btn") || e.target.closest("label")) return;
       const cardEl = header.closest(".mipp-card");
@@ -338,7 +354,7 @@ function bindCardEvents(cardsContainerEl) {
   });
 
   // 3. Attach listeners to all already expanded cards
-  cardsContainerEl.querySelectorAll(".mipp-card.expanded").forEach((cardEl) => {
+  all(".mipp-card.expanded").forEach((cardEl) => {
     const cardName = cardEl.getAttribute("data-card-name");
     const entry = apiData.find((x) => x.name === cardName);
     if (entry) {
@@ -348,7 +364,7 @@ function bindCardEvents(cardsContainerEl) {
   });
 
   // 4. Compare Checkboxes
-  cardsContainerEl.querySelectorAll("input[data-compare], input[data-compare-name]").forEach((cb) => {
+  all("input[data-compare], input[data-compare-name]").forEach((cb) => {
     cb.addEventListener("change", (e) => {
       const name = e.target.getAttribute("data-compare") || e.target.getAttribute("data-compare-name");
       if (e.target.checked) {
@@ -362,7 +378,7 @@ function bindCardEvents(cardsContainerEl) {
   });
 
   // 5. Macro Tooltip Clicks
-  cardsContainerEl.querySelectorAll(".mipp-macro-ref").forEach((el) => {
+  all(".mipp-macro-ref").forEach((el) => {
     el.addEventListener("click", (e) => {
       e.stopPropagation();
       toggleTooltip(el, showRefTooltip);
@@ -370,7 +386,7 @@ function bindCardEvents(cardsContainerEl) {
   });
 
   // 6. Header Copy Buttons
-  cardsContainerEl.querySelectorAll(".mipp-card-header .copy-proto-btn").forEach((btn) => {
+  all(".mipp-card-header .copy-proto-btn").forEach((btn) => {
     btn.addEventListener("click", async (e) => {
       e.stopPropagation();
       const textToCopy = btn.getAttribute("data-copy");
