@@ -321,6 +321,10 @@
     "description": "Copies each odd lane to the previous even lane: lanes $2k$ and $2k+1$ both receive the lane $2k+1$. A register of a single lane is unchanged.",
     "latex": "\\text{res}_{2k} = \\text{res}_{2k+1} = vd0_{2k+1}"
   },
+  "erf": {
+    "description": "Computes the error function of each element: $\\operatorname{erf}(x) = \\frac{2}{\\sqrt{\\pi}} \\int_0^x e^{-t^2} \\, dt$, odd, from $-1$ to $1$ (the cumulative distribution of the normal law is $\\frac{1}{2}(1 + \\operatorname{erf}(x / \\sqrt{2}))$, the GELU activation $\\frac{x}{2}(1 + \\operatorname{erf}(x / \\sqrt{2}))$). Two polynomials, written in MIPP: $x \\, P(x^2)$ for $|x| \\le 1$ (`float32`) or $2$ (`float64`), $1 - e^{-x^2} Q(1/|x|)$ beyond, and $\\pm 1$ from $3.92$ / $5.93$, where the result rounds to 1. The maximum relative error measured against `erf` of the C library is about 2e-7 in `float32` and 1e-14 in `float64` (the polynomials alone: 7e-16, the rest comes from `exp` beyond $|x| = 2$). `erf(+-inf)` is `+-1`, `erf(NaN)` is a NaN. No target has an instruction for it.",
+    "latex": "\\text{res}_i = \\frac{2}{\\sqrt{\\pi}} \\int_0^{vd0_i} e^{-t^2} \\, dt"
+  },
   "exp": {
     "description": "Computes the base-e exponential of each floating-point element. On the SIMD targets (measured on SSE, AVX and NEON), the relative error is below 1e-7 in `float32` and 4e-11 in `float64`. In `float32`, the result saturates at about `2.4e38` above $x \\approx 88.38$ ($+\\infty$ included) instead of overflowing to $+\\infty$, and is 0 below $x \\approx -87.34$. Neither type gives a subnormal result, and a NaN does not give NaN on SSE and AVX. The scalar target calls the C library.",
     "latex": "\\text{res}_i = e^{vd0_i}"
@@ -352,6 +356,10 @@
   "fnmsub": {
     "description": "Computes the fused negative multiply-subtract of three vector registers ($-(a \\times b) - c$). The operation is fused (a single rounding) on the targets that have the instruction. Without it (SSE and AVX without FMA, ARMv7 NEON without VFPv4 for `float32`, and the scalar target depending on the compiler) the product is rounded before the addition, and the last bits of the result can differ.",
     "latex": "\\text{res}_i = -(vd0_i \\cdot vd1_i) - vd2_i"
+  },
+  "frexp": {
+    "description": "Splits each element into a mantissa and an exponent, as `frexp` in C: $x = m \\cdot 2^e$ with $|m|$ in $[0.5, 1)$ and the sign of $x$. The mantissa is returned, the exponent is written to the output register `vd1`, signed integers of the width of the data (`int32` for `float32`, `int64` for `float64`): `frexp(8.0)` gives `0.5` and `4`. `+-0`, `+-inf` and NaN give themselves as mantissa and an exponent of 0. The subnormals give their true exponent. `ldexp(m, e)` gives back `x`; `getexp(x)` is `e - 1` for the finite non-zero values. Generic on every target (the exponent field of the bits). On NEON of ARMv7, which flushes the subnormals to zero, a subnormal input counts as 0.",
+    "latex": "vd0_i = \\text{res}_i \\cdot 2^{vd1_i}, \\quad |\\text{res}_i| \\in [0.5, 1)"
   },
   "gather": {
     "description": "Loads elements from non-contiguous memory locations into a vector register using an index vector (unsigned indices counted in elements, of the width of the data or 32/64-bit: then at their own LMUL; 32-bit indices lower than $2^{31}$, and than $2^{30}$ on RVV for 32-bit data). The masked variants read only the elements of the active lanes: the index of an inactive lane is not used.",
@@ -431,6 +439,14 @@
   "load": {
     "description": "Loads elements from an aligned memory address into a vector register. The masked variants read only the memory of the active lanes: the memory of the inactive lanes can be out of bounds (the tail of an array).",
     "latex": "\\text{res}_i = \\text{p0}[i]"
+  },
+  "loadu_ff": {
+    "description": "First-faulting load: loads the lanes from `p0` up to the first one whose access could fault, and writes their number to `*s0` (when `s0` is not null: `NULL` in C, `nullptr` by default in C++). At least one lane is read (the access to `p0` itself must be valid); the lanes after `*s0` are unspecified. It reads a buffer whose end is unknown (a string ended by a 0, a list ended by a sentinel) without a fault on the page after it: the loop processes the `*s0` lanes, then continues from `p0 + *s0`. Native on RVV (`vle<n>ff`, the lanes up to the first fault) and SVE (`ldff1` and the first-fault register). Elsewhere, the lanes up to the end of the 4 KiB page of `p0` (the smallest page of the targets): `*s0` is the number of lanes when they do not cross this page, fewer otherwise, even when the next page is readable.",
+    "latex": "\\text{res}_i = p0[i], \\quad i < {*}s0"
+  },
+  "loadu_strided": {
+    "description": "Loads a register from memory with a constant stride: the lane i is the element `p0[i * s0]`, `s0` a number of elements, from 0 (every lane gets `p0[0]`) to any positive value (`s0 = 1` is `loadu`). The elements between the lanes and after the last one are not accessed, except as follows. Native on RVV (`vlse`). Elsewhere: `s0 = 1` is a `loadu`; `s0 = 2`, `3` and `4` are the field 0 of `loadu_unzip2` / `3` / `4` (contiguous loads, then the lanes of the field: `vld2q` / `vld3q` / `vld4q` on NEON, `ld2` / `ld3` / `ld4` on SVE), when the `s0 - 1` elements read after the last lane are in the same 4 KiB page as it, so that they cannot fault (a memory checker such as ASan may report them); the other strides, or a last lane near the end of a page, use a gather for the 32-bit and 64-bit types (the indices `i * s0`, which must stay below $2^{31}$, in a register of unsigned integers) and an element by element copy for the 8-bit and 16-bit types. With a constant stride, the choice is made at compile time. A field of an array of structures is `loadu_strided` with the size of the structure as stride (`loadu_unzip2` to `loadu_unzip4` read every field of 2 to 4 at once).",
+    "latex": "\\text{res}_i = p0[i \\cdot s0]"
   },
   "loadu_unzip": {
     "description": "Loads $N$ elements (no alignment required) and separates the even and the odd ones: the even elements in the lower half of the register, the odd ones in the upper half (`unzip(loadu(p0))`; with LMUL 2, the two LMUL 1 halves are the even and the odd elements of $2N$ elements, as ARM `vld2`).",
@@ -692,6 +708,10 @@
     "description": "Stores vector elements into an aligned memory address.",
     "latex": "\\text{p0}[i] = vd0_i"
   },
+  "storeu_strided": {
+    "description": "Stores a register to memory with a constant stride: the lane i goes to `p0[i * s0]`, `s0` a positive number of elements (`s0 = 1` is `storeu`). Only these `N` elements are written: the ones between them are left unchanged. With `s0 = 0` every lane goes to the same element and the one that remains depends on the target. Native on RVV (`vsse`); a scatter on SVE and on the other targets for the 32-bit and 64-bit types; an element by element copy otherwise.",
+    "latex": "p0[i \\cdot s0] = vd0_i"
+  },
   "storeu_zip": {
     "description": "Interleaves the two halves of the register and stores the $N$ elements (no alignment required): `storeu(p0, zip(vd0))`, the inverse of `loadu_unzip` (ARM `vst2`).",
     "latex": "p0_{2k} = vd0_k,\\ p0_{2k+1} = vd0_{N/2+k}"
@@ -798,6 +818,10 @@
   "wmul": {
     "description": "Widening multiplication: the product of two registers element-wise, in the type twice as wide, so without overflow nor rounding (`int16` x `int16` gives the exact `int32` product, `float32` x `float32` the exact `float64` one); the result has the next LMUL up, as `wcvt`. It is `mul(wcvt(a), wcvt(b))`, in a single instruction on NEON (`vmull`) and RVV (`vwmul`, `vfwmul`).",
     "latex": "\\text{res}_i = (T_{\\text{wide}}) vd0_i \\times (T_{\\text{wide}}) vd1_i"
+  },
+  "wpadd": {
+    "description": "Adds the neighbors two by two into the integer type twice as wide: $\\text{res}_i = vd0_{2i} + vd0_{2i+1}$, without overflow (`int8` to `int16`, `int16` to `int32`, `int32` to `int64`, and the same for the unsigned types). The result has the same size, so the same LMUL, and half the lanes. It is the first step of the horizontal sums of narrow types (histograms, sums of bytes), and with `absdiff` the sum of absolute differences of the motion estimation (`wpadd(wpadd(wpadd(absdiff(a, b))))` sums 8 bytes into 64 bits, as `psadbw`). Native on NEON (`vpaddl`) and SVE2 (`sadalp` / `uadalp`); on x86, `pmaddwd` (`int16`) and `pmaddubsw` (8-bit types, SSSE3) with a register of ones; elsewhere a reinterpretation, a mask or a shift, and an addition.",
+    "latex": "\\text{res}_i = vd0_{2i} + vd0_{2i+1}"
   },
   "xorb": {
     "description": "Computes the bitwise XOR of two vector registers.",

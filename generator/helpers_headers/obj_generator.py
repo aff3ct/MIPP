@@ -154,6 +154,12 @@ def generate_obj_func_file(fn, output_dir="../include", fine=False):
         lines.append(f"inline Vd<T, LMUL> {fn}(const Vm<T, LMUL>& vm0, const Vd<T, LMUL>& vdsrc, {typed})")
         lines.append(f"{{ return Vd<T, LMUL>(mipp::{fn}<V, T, LMUL>(vm0.vm, vdsrc.vd, {raw})); }}")
         lines.append("")
+    elif fn == "frexp":
+        # the mantissa is returned, the exponents (signed integers of the width of T) written to vd1
+        lines.append("template <typename T, int LMUL = 1>")
+        lines.append(f"inline Vd<T, LMUL> {fn}(const Vd<T, LMUL>& vd0, Vd<typename details::int_of<T>::type, LMUL>& vd1)")
+        lines.append(f"{{ return Vd<T, LMUL>(mipp::{fn}(vd0.vd, vd1.vd)); }}")
+        lines.append("")
     elif fn in ("compress", "expand"):
         lines.append("template <typename T, int LMUL = 1>")
         lines.append(f"inline Vd<T, LMUL> {fn}(const Vd<T, LMUL>& vd0, const Vm<T, LMUL>& vm0)")
@@ -296,6 +302,24 @@ def generate_obj_func_file(fn, output_dir="../include", fine=False):
             lines.append(f"inline void {fn}(const Vm<T, LMUL>& vm0, T* p0, const Vd<T, LMUL>& vd0)")
             lines.append(f"{{ mipp::{fn}<V, T, LMUL>(vm0.vm, p0, vd0.vd); }}")
             lines.append("")
+    elif fn == "loadu_strided":
+        # the lane i from p0[i * s0]
+        lines.append("template <typename T, int LMUL = 1>")
+        lines.append(f"inline Vd<T, LMUL> {fn}_obj(const T* p0, const int32_t s0)")
+        lines.append(f"{{ return Vd<T, LMUL>(mipp::{fn}<T, LMUL>(p0, s0)); }}")
+        lines.append("")
+    elif fn == "loadu_ff":
+        # first-faulting load: *s0 (when not null) the number of lanes read
+        lines.append("template <typename T, int LMUL = 1>")
+        lines.append(f"inline Vd<T, LMUL> {fn}_obj(const T* p0, int32_t* s0 = nullptr)")
+        lines.append(f"{{ return Vd<T, LMUL>(mipp::{fn}<T, LMUL>(p0, s0)); }}")
+        lines.append("")
+    elif fn == "storeu_strided":
+        # the lane i to p0[i * s0]
+        lines.append("template <typename T, int LMUL = 1>")
+        lines.append(f"inline void {fn}(T* p0, const Vd<T, LMUL>& vd0, const int32_t s0)")
+        lines.append(f"{{ mipp::{fn}(p0, vd0.vd, s0); }}")
+        lines.append("")
     # gather / scatter: the index (T_IDX, unsigned) has one lane per lane of the data, so its own LMUL when its
     # width differs from the one of the data (32-bit indices of 64-bit data at LMUL 1: LMUL_IDX = -2). The mask has
     # the type and the LMUL of the data.
@@ -524,7 +548,7 @@ def generate_obj_func_file(fn, output_dir="../include", fine=False):
         lines.append("inline Vm<T_DST, LMUL> cast(const Vm<T_SRC, LMUL>& vm0)")
         lines.append("{ return details::cast_vm_helper<T_DST>::apply(vm0); }")
         lines.append("")
-    elif fn in ("cvt", "cvtceil", "cvtfloor", "cvtround", "cvtroundeven"):
+    elif fn in ("cvt", "cvtceil", "cvtfloor", "cvtround", "cvtroundeven", "wpadd"):
         # cvt<T_DST>(vd0), and the conversions with a rounding (floating-point -> integer of the same size only)
         lines.append("namespace details")
         lines.append("{")
@@ -543,7 +567,10 @@ def generate_obj_func_file(fn, output_dir="../include", fine=False):
             ("int8_t", "int8"),
             ("uint8_t", "uint8"),
         ]
-        if fn != "cvt":
+        if fn == "wpadd":
+            # the sums of the neighbors: integers twice as wide as the source
+            types_map = [t for t in types_map if t[1] in ("int64", "uint64", "int32", "uint32", "int16", "uint16")]
+        elif fn != "cvt":
             types_map = [t for t in types_map if t[1] in ("int64", "uint64", "int32", "uint32")]
         for c_t, f_suffix in types_map:
             lines.append(f"template <> struct {fn}_vd_helper<{c_t}> {{")

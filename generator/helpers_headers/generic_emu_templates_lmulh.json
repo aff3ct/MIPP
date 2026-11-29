@@ -320,6 +320,23 @@
             "return res;"
         ]
     },
+    "loadu_ff": {
+        "format": "long",
+        "code": [
+            "// the lanes up to the end of the 4 KiB page of p0 cannot fault (p0 is accessible, and 4 KiB is the smallest page",
+            "// of the targets): the elements after this page are not read; *s0 (when not NULL): the number of lanes read",
+            "size_t room = (size_t)(4096 - ((uintptr_t)p0 & 4095)) / sizeof(%s<tp>%);",
+            "if (room >= (size_t)%N<tp>%) {",
+            "\tif (s0) *s0 = (int32_t)%N<tp>%;",
+            "\treturn %loadu<tp>%(p0);",
+            "}",
+            "%s<tp>% buf[%N<tp>%];",
+            "for (size_t i = 0; i < (size_t)%N<tp>%; i++)",
+            "\tbuf[i] = i < room ? p0[i] : (%s<tp>%)0;",
+            "if (s0) *s0 = (int32_t)room;",
+            "return %loadu<tp>%(buf);"
+        ]
+    },
     "loadu_unzip": {
         "format": "long",
         "code": [

@@ -1103,6 +1103,20 @@
             "variant": "z"
         }
     ],
+    "loadu_ff": [
+        {
+            "instr_name": "vleff",
+            "datatypes": "all_datatypes",
+            "template": "load_ff"
+        }
+    ],
+    "loadu_strided": [
+        {
+            "instr_name": "vlse",
+            "datatypes": "all_datatypes",
+            "template": "load_strided"
+        }
+    ],
     "loadu_unzip2": [
         {
             "instr_name": "vlseg2",
@@ -2212,6 +2226,13 @@
             "datatypes": "all_datatypes",
             "template": "store_msk",
             "variant": "m"
+        }
+    ],
+    "storeu_strided": [
+        {
+            "instr_name": "vsse",
+            "datatypes": "all_datatypes",
+            "template": "store_strided"
         }
     ],
     "storeu_zip2": [

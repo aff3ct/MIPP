@@ -211,6 +211,43 @@
             ]
         }
     ],
+    "loadu_ff": [
+        {
+            "level": 3,
+            "variants": [
+                "u"
+            ],
+            "code": [
+                "// the lanes of the half-vector up to the end of the 4 KiB page of p0 only",
+                "size_t room = (size_t)(4096 - ((uintptr_t)p0 & 4095)) / sizeof(%s<tp>%);",
+                "size_t n = room < (size_t)%N<tp>% ? room : (size_t)%N<tp>%;",
+                "%s<tp>% buf[%N<tp|m:tp*2>%] = {0};",
+                "for (size_t i = 0; i < n; i++)",
+                "\tbuf[i] = p0[i];",
+                "if (s0) *s0 = (int32_t)n;",
+                "%vd<tp>% res;",
+                "res.vd = {{ call1('loadu', 'buf') }}.vd;",
+                "return res;"
+            ]
+        }
+    ],
+    "loadu_strided": [
+        {
+            "level": 3,
+            "variants": [
+                "u"
+            ],
+            "code": [
+                "// the lanes of the half-vector only: the elements after them are not read",
+                "%s<tp>% buf[%N<tp|m:tp*2>%] = {0};",
+                "for (size_t i = 0; i < %N<tp>%; i++)",
+                "\tbuf[i] = p0[(int64_t)i * s0];",
+                "%vd<tp>% res;",
+                "res.vd = {{ call1('loadu', 'buf') }}.vd;",
+                "return res;"
+            ]
+        }
+    ],
     "loadu_unzip2": [
         {
             "level": 3,
@@ -426,6 +463,22 @@
                 "for (unsigned i = 0; i < %N<tp|m:tp*2>%; i++)",
                 "\tbuf[i] = (i < %N<tp>%) ? vals[i] : 0;",
                 "{{ ret_d2(call1('set_k', 'buf')) }}"
+            ]
+        }
+    ],
+    "storeu_strided": [
+        {
+            "level": 3,
+            "variants": [
+                "u"
+            ],
+            "code": [
+                "// the lanes of the half-vector only: the elements after them are not written",
+                "{{ wrap('vd0') }}",
+                "%s<tp>% buf[%N<tp|m:tp*2>%];",
+                "{{ call1('storeu', 'buf', 'w_vd0') }};",
+                "for (size_t i = 0; i < %N<tp>%; i++)",
+                "\tp0[(int64_t)i * s0] = buf[i];"
             ]
         }
     ],

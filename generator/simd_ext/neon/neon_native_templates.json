@@ -156,6 +156,10 @@
             "return res;"
         ]
     },
+    "paddl": {
+        "format": "short",
+        "code": "{{ isa.prefix }}paddlq_{{ isa_dt_par.data_ext }}(vd0.vd);"
+    },
     "pow2_shl": {
         "format": "long",
         "code": [

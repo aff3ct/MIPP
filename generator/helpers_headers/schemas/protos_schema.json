@@ -102,8 +102,15 @@
                     "type": "boolean"
                 },
                 "offset_lmul": {
-                    "description": "Pointers only. When a function with LMUL > 1 is built from two calls on halves, the pointer of the second call is advanced by one half. `false` passes the same pointer to both calls (gather and scatter, whose indices give the offsets). Omitted: `true`.",
-                    "type": "boolean"
+                    "description": "Pointers only. When a function with LMUL > 1 is built from two calls on halves, the pointer of the second call is advanced by one half. `false` passes the same pointer to both calls (gather and scatter, whose indices give the offsets). `\"stride\"` advances it by one half times the stride `s0` (loadu_strided, storeu_strided). Omitted: `true`.",
+                    "anyOf": [
+                        {
+                            "type": "boolean"
+                        },
+                        {
+                            "const": "stride"
+                        }
+                    ]
                 }
             },
             "required": [

@@ -828,6 +828,12 @@
             "template_ref": "tpl_generic_emu.div4_int"
         }
     ],
+    "erf": [
+        {
+            "datatypes": "all_float",
+            "template_ref": "tpl_generic_emu.erf"
+        }
+    ],
     "exp": [
         {
             "datatypes": [
@@ -980,6 +986,12 @@
                 "rvv"
             ],
             "template_ref": "tpl_generic_emu.fnmsub"
+        }
+    ],
+    "frexp": [
+        {
+            "datatypes": "all_float",
+            "template_ref": "tpl_generic_emu.frexp"
         }
     ],
     "get": [
@@ -1148,6 +1160,18 @@
         {
             "datatypes": "all_datatypes",
             "template_ref": "tpl_generic_emu.loadu_expand_buf"
+        }
+    ],
+    "loadu_ff": [
+        {
+            "datatypes": "all_datatypes",
+            "template_ref": "tpl_generic_emu.loadu_ff"
+        }
+    ],
+    "loadu_strided": [
+        {
+            "datatypes": "all_datatypes",
+            "template_ref": "tpl_generic_emu.loadu_strided"
         }
     ],
     "loadu_unzip": [
@@ -1942,6 +1966,12 @@
             "template_ref": "tpl_generic_emu.storeu_compress_buf"
         }
     ],
+    "storeu_strided": [
+        {
+            "datatypes": ["float64", "float32", "int64", "int32", "uint64", "uint32"],
+            "template_ref": "tpl_generic_emu.storeu_strided"
+        }
+    ],
     "storeu_zip": [
         {
             "datatypes": "all_datatypes",
@@ -2083,6 +2113,12 @@
         {
             "datatypes": "all_datatypes",
             "template_ref": "tpl_generic_emu.unzip"
+        }
+    ],
+    "wpadd": [
+        {
+            "datatypes": "all_int_uint_widenning",
+            "template_ref": "tpl_generic_emu.wpadd"
         }
     ],
     "xorb": [

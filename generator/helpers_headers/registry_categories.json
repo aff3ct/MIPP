@@ -9,6 +9,7 @@
         "mul",
         "mulhi",
         "wmul",
+        "wpadd",
         "dot2",
         "dot4",
         "dot4us",
@@ -73,10 +74,12 @@
         "set0_k",
         "gather",
         "loadu_expand",
+        "loadu_ff",
         "loadu_unzip",
         "loadu_unzip2",
         "loadu_unzip3",
-        "loadu_unzip4"
+        "loadu_unzip4",
+        "loadu_strided"
     ],
     "logic": [
         "andb",
@@ -124,9 +127,11 @@
         "ceil",
         "cos",
         "cosh",
+        "erf",
         "exp",
         "expm1",
         "floor",
+        "frexp",
         "getexp",
         "hypot",
         "ldexp",
@@ -232,6 +237,7 @@
         "storeu_zip",
         "storeu_zip2",
         "storeu_zip3",
-        "storeu_zip4"
+        "storeu_zip4",
+        "storeu_strided"
     ]
 }

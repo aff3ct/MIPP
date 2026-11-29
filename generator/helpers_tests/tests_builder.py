@@ -17,6 +17,7 @@ from .domain_resolver import DomainResolver
 from . import indexed_tests
 from . import perm_tests
 from . import interleaved_tests
+from . import strided_tests
 from . import dot_tests
 from tools import DATATYPES_MAP, resolve_ret_lmul, is_defined_for_lmul, changes_lmul, isa_provides_lmul
 from include_gen import _match_category
@@ -181,6 +182,19 @@ class TestsBuilderEngine:
                 raise ValueError(f"'{func_name}': argument {arg['type']} of a scalar form is not supported by the tests")
         return args
 
+    def regout_args(self, func_name: str) -> List[tuple]:
+        """[(k, fixeddatatype)] of the output registers (`regout`) of a function that returns a register (frexp: the
+        exponents): the tests pass `rout<k>` / `sout<k>` and compare them lane by lane with the scalar reference.
+        The functions that return nothing (loadu_unzip3...) have tests of their own (interleaved_tests)."""
+        if self.proto_is_void_ret(self.interfaces.get(func_name, {}).get("proto_ref", "")):
+            return []
+        out, k = [], 0
+        for arg in self.get_proto_args_info(func_name):
+            if arg.get("type") == "regout":
+                out.append((k, arg.get("fixeddatatype", False)))
+                k += 1
+        return out
+
     def int_reg_arg2(self, func_name: str) -> bool:
         """True when the second register argument holds signed integers of the width of the data (`ldexp`: the
         exponents): the tests draw it in `inputs2` as the data, then convert it to `inputs2i`."""
@@ -199,8 +213,21 @@ class TestsBuilderEngine:
         """True for the functions that write a scalar through an optional pointer (argmin / argmax: the extremum)."""
         return any(arg.get("type") == "valout" for arg in self.get_proto_args_info(func_name))
 
+    def valout_ctype(self, func_name: str, data_t: str) -> str:
+        """C type of the scalar written through the pointer: the data type `data_t`, or its fixed type (loadu_ff: the
+        int32_t number of lanes read)."""
+        for arg in self.get_proto_args_info(func_name):
+            if arg.get("type") == "valout" and arg.get("fixeddatatype"):
+                return arg["fixeddatatype"] + "_t"
+        return data_t
+
+    def valout_is_count(self, func_name: str) -> bool:
+        """`valout_count` of the spec (loadu_ff): the scalar is a number of lanes read, between 1 and the one of the
+        scalar reference (fewer when the inputs cross a page), and only these lanes are compared."""
+        return bool(self.specs["functions"].get(func_name, {}).get("valout_count", False))
+
     def _build_op_call_args(self, func_name: str, mkind: str, is_scalar: bool = False,
-                            valout: str = "ptr") -> List[str]:
+                            valout: str = "ptr", regout_amp: bool = True) -> List[str]:
         """`valout`: "ptr" passes &rext / &sext for the scalar written by the function, "null" passes NULL (C),
         "none" leaves the argument out (its default nullptr in C++)."""
         if func_name in self.form_functions:
@@ -236,6 +263,11 @@ class TestsBuilderEngine:
                     args.append("inputs1[0]")
                 else:
                     args.append("inputs2[0]")
+            elif atype == "regout" and not self.proto_is_void_ret(proto_ref):
+                # an output register: a pointer in C, a reference in C++
+                k = sum(1 for a in args_info[:args_info.index(arg)] if a.get("type") == "regout")
+                name = ("sout" if is_scalar else "rout") + str(k)
+                args.append(("&" if regout_amp else "") + name)
             elif atype == "valout":
                 if valout == "ptr":
                     args.append("&sext" if is_scalar else "&rext")
@@ -561,6 +593,9 @@ class TestsBuilderEngine:
         if not skip or not isinstance(skip, dict):
             return []
         skip_type = skip.get("type")
+        if skip_type == "lanes_read":
+            # loadu_ff: only the lanes read (rext) are compared
+            return [f"{indent}if ((long long)i >= (long long)rext) continue;"]
         if skip_type == "subnormal_on_armv7":
             # NEON of ARMv7 flushes the subnormals to zero (inputs and results): the lanes whose input or reference
             # is subnormal are skipped there, and only there
@@ -949,6 +984,13 @@ class TestsBuilderEngine:
         if func_name in perm_tests.PERM_FUNCS:
             return self._build_perm_test_file(dialect_name, func_name, lmul_suffix, mkind, lmul, N,
                                               lmul_list, ldiv_list, mask_list)
+        if func_name in strided_tests.STRIDED_FUNCS:
+            # loadu_strided, storeu_strided: see helpers_tests/strided_tests.py
+            dts = [str(dt).split(",")[0].strip() for dt in self._resolve_datatypes(func_name)]
+            if dialect_name == "c":
+                return strided_tests.build_c(func_name, dts, lmul_suffix, mkind, lmul, N)
+            return strided_tests.build_cpp(dialect_name, func_name, dts, lmul_list, ldiv_list, N,
+                                           cpp_type=self._format_cpp_type)
         if func_name in interleaved_tests.INTERLEAVED_FUNCS:
             # loadu_unzip2/3/4, storeu_zip2/3/4: see helpers_tests/interleaved_tests.py
             dts = [str(dt).split(",")[0].strip() for dt in self._resolve_datatypes(func_name)]
@@ -1026,7 +1068,7 @@ class TestsBuilderEngine:
         parameters, not resolved Python values. Centralises all mipp:: namespace
         references for this dialect so dialect_adapters remain authoritative.
         """
-        args = self._build_op_call_args(func_name, mkind, is_scalar, valout=valout)
+        args = self._build_op_call_args(func_name, mkind, is_scalar, valout=valout, regout_amp=False)
         fname = self.interfaces.get(func_name, {}).get("cpp_name", func_name)
         call_args = ", ".join(args)
         isa_str = ", mipp::ISA::SCALAR" if is_scalar else ""
@@ -1054,7 +1096,7 @@ class TestsBuilderEngine:
         """Build a C++ Object call expression using operator overloads where available,
         or free functions in namespace mipp::.
         """
-        args = self._build_op_call_args(func_name, mkind, is_scalar=False, valout=valout)
+        args = self._build_op_call_args(func_name, mkind, is_scalar=False, valout=valout, regout_amp=False)
 
         # 1. Operators for unmasked calls
         if mkind in ("", "unmasked"):
@@ -1086,6 +1128,7 @@ class TestsBuilderEngine:
             "load": "load_obj",
             "loadu": "loadu_obj",
             "loadu_unzip": "loadu_unzip_obj",
+            "loadu_ff": "loadu_ff_obj",
             "set": "set_obj",
             "set0": "set0_obj",
             "set1": "set1_obj",
@@ -1474,12 +1517,17 @@ class TestsBuilderEngineC:
         else:
             if self.engine.has_valout(func_name):
                 # the scalar written through the pointer (argmin / argmax: the extremum)
-                body_lines.append(f"\t\t{dt1_raw}_t rext = 0, sext = 0;")
+                body_lines.append(f"\t\t{self.engine.valout_ctype(func_name, dt1_raw + '_t')} rext = 0, sext = 0;")
+            for k, fixed in self.engine.regout_args(func_name):
+                # the output registers (frexp: the exponents)
+                rt = ("int" + dt1_raw[-2:]) if fixed == "int" else dt1_raw
+                body_lines.append(f"\t\t{adapter.format_reg_type(rt, lmul_suffix)} rout{k};")
+                body_lines.append(f"\t\t{adapter.format_scalar_reg_type(rt, s_lmul_suffix)} sout{k};")
             body_lines.append(f"\t\t{ret_type_r} rres = {adapter.format_func_call(func_name, dt_func_ext, ', '.join(op_args_r), lmul_suffix, mkind=mkind)};")
             body_lines.append(f"\t\t{ret_type_s} sres = {adapter.format_scalar_func_call(func_name, dt_func_ext, ', '.join(op_args_s), lmul_suffix, mkind=mkind)};")
             if self.engine.has_valout(func_name):
                 op_args_null = self.engine._build_op_call_args(func_name, mkind, is_scalar=False, valout="null")
-                body_lines.append(f"\t\t{ret_type_r} rres_null = {adapter.format_func_call(func_name, dt_func_ext, ', '.join(op_args_null), lmul_suffix, mkind=mkind)};")
+                body_lines.append(f"\t\t[[maybe_unused]] {ret_type_r} rres_null = {adapter.format_func_call(func_name, dt_func_ext, ', '.join(op_args_null), lmul_suffix, mkind=mkind)};")
         body_lines.append("")
 
         body_lines.extend(self.engine.render_c_validation_block(
@@ -1498,9 +1546,22 @@ class TestsBuilderEngineC:
             ret_lmul_suffix=ret_lmul_suffix,
         ))
         if not is_void_ret and self.engine.has_valout(func_name):
-            # the same result without the pointer (NULL), and the same scalar as the scalar reference
-            body_lines.append("\t\tREQUIRE(rres_null == rres);")
-            body_lines.append("\t\tREQUIRE(rext == sext);")
+            if self.engine.valout_is_count(func_name):
+                # a number of lanes read: at least one, at most the ones of the scalar reference
+                body_lines.append("\t\tREQUIRE(rext >= 1);")
+                body_lines.append("\t\tREQUIRE(rext <= sext);")
+            else:
+                # the same result without the pointer (NULL), and the same scalar as the scalar reference
+                body_lines.append("\t\tREQUIRE(rres_null == rres);")
+                body_lines.append("\t\tREQUIRE(rext == sext);")
+        for k, fixed in self.engine.regout_args(func_name):
+            rt = ("int" + dt1_raw[-2:]) if fixed == "int" else dt1_raw
+            body_lines.append(f"\t\tfor (size_t i = 0; i < {size_var}; i++)")
+            body_lines.append("\t\t{")
+            # the lanes skipped for the result are skipped for the output registers too (ARMv7: subnormal inputs)
+            body_lines.extend(self.engine.render_skip_condition(func_name, "inputs1[i]", dt_cstd=dt_cstd))
+            body_lines.append(f"\t\t\tREQUIRE({adapter.format_get(f'rout{k}', 'i', rt, lmul_suffix)} == {adapter.format_scalar_get(f'sout{k}', 'i', rt, s_lmul_suffix)});")
+            body_lines.append("\t\t}")
 
         body_lines.append("\t}")
         body_lines.append("}")
@@ -1851,7 +1912,15 @@ class TestsBuilderEngineCpp(TestsBuilderEngineCppBase):
         has_valout = not is_void_ret and self.engine.has_valout(func_name)
         if has_valout:
             # the scalar written through the pointer (argmin / argmax: the extremum)
-            lines.append("\t\tT rext = T(0), sext = T(0);")
+            lines.append(f"\t\t{self.engine.valout_ctype(func_name, 'T')} rext = 0, sext = 0;")
+        regouts = self.engine.regout_args(func_name)
+        for k, fixed in regouts:
+            # the output registers (frexp: the exponents)
+            rt = "typename mipp::details::int_of<T>::type" if fixed == "int" else "T"
+            lines.append(f"\t\tusing TO{k} = {rt};")
+            lines.append(f"\t\talignas(64) TO{k} zo{k}[size] = {{}};")
+            lines.append(f"\t\tauto rout{k} = mipp::load<TO{k}, LMUL>(zo{k});")
+            lines.append(f"\t\tauto sout{k} = mipp::load<TO{k}, LMUL, mipp::ISA::SCALAR>(zo{k});")
         lines.extend(self._render_op_lambda(
             func_name, r_var, is_void_ret, ret_prefix, supported_mkinds, adapter, n_masks, is_scalar=False,
         ))
@@ -1867,9 +1936,19 @@ class TestsBuilderEngineCpp(TestsBuilderEngineCppBase):
 
         val_lines = self.engine.render_cpp_validation_block(func_name, proto_ref, is_product, r_var=r_var, s_var=s_var, adapter=adapter)
         lines.extend(self.engine.indent_lines(val_lines, 2))
-        if has_valout:
+        if has_valout and self.engine.valout_is_count(func_name):
+            lines.append("\t\t(void)rres_def;")
+            lines.append("\t\tREQUIRE(rext >= 1);")
+            lines.append("\t\tREQUIRE(rext <= sext);")
+        elif has_valout:
             lines.append("\t\tREQUIRE(rres_def == rres);")
             lines.append("\t\tREQUIRE(rext == sext);")
+        for k, _ in regouts:
+            lines.append("\t\tfor (size_t i = 0; i < size; i++)")
+            lines.append("\t\t{")
+            lines.extend(self.engine.render_skip_condition(func_name, "inputs1[i]"))
+            lines.append(f"\t\t\tREQUIRE(mipp::get(rout{k}, i) == mipp::get(sout{k}, i));")
+            lines.append("\t\t}")
 
         lines.extend(self.engine._tpl("func_templates", "obj", "func_footer"))
 
@@ -1958,7 +2037,15 @@ class TestsBuilderEngineObj(TestsBuilderEngineCppBase):
         has_valout = not is_void_ret and self.engine.has_valout(func_name)
         if has_valout:
             # the scalar written through the pointer (argmin / argmax: the extremum)
-            lines.append("\t\tT rext = T(0), sext = T(0);")
+            lines.append(f"\t\t{self.engine.valout_ctype(func_name, 'T')} rext = 0, sext = 0;")
+        regouts = self.engine.regout_args(func_name)
+        for k, fixed in regouts:
+            # the output registers (frexp: the exponents)
+            rt = "typename mipp::details::int_of<T>::type" if fixed == "int" else "T"
+            lines.append(f"\t\tusing TO{k} = {rt};")
+            lines.append(f"\t\tmipp::Vd<TO{k}, LMUL> rout{k};")
+            lines.append(f"\t\talignas(64) TO{k} zo{k}[size] = {{}};")
+            lines.append(f"\t\tauto sout{k} = mipp::load<TO{k}, LMUL, mipp::ISA::SCALAR>(zo{k});")
         lines.extend(self._render_op_lambda(
             func_name, r_var, is_void_ret, ret_prefix, supported_mkinds, adapter, n_masks, is_scalar=False, dialect="obj"
         ))
@@ -1974,9 +2061,19 @@ class TestsBuilderEngineObj(TestsBuilderEngineCppBase):
 
         val_lines = self.engine.render_cpp_validation_block(func_name, proto_ref, is_product, r_var=r_var, s_var=s_var, adapter=adapter)
         lines.extend(self.engine.indent_lines(val_lines, 2))
-        if has_valout:
+        if has_valout and self.engine.valout_is_count(func_name):
+            lines.append("\t\t(void)rres_def;")
+            lines.append("\t\tREQUIRE(rext >= 1);")
+            lines.append("\t\tREQUIRE(rext <= sext);")
+        elif has_valout:
             lines.append("\t\tREQUIRE(rres_def == rres);")
             lines.append("\t\tREQUIRE(rext == sext);")
+        for k, _ in regouts:
+            lines.append("\t\tfor (size_t i = 0; i < size; i++)")
+            lines.append("\t\t{")
+            lines.extend(self.engine.render_skip_condition(func_name, "inputs1[i]"))
+            lines.append(f"\t\t\tREQUIRE(rout{k}[i] == mipp::get(sout{k}, i));")
+            lines.append("\t\t}")
 
         lines.extend(self.engine._tpl("func_templates", "obj", "func_footer"))
 

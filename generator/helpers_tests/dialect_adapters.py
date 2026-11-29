@@ -187,7 +187,7 @@ class CppDialectAdapter(DialectAdapter):
             return f"mipp::{fname}<mipp::Z, T, {coeff}>({args_str})"
         elif mkind == "masks":
             return f"mipp::{fname}<mipp::S, T, {coeff}>({args_str})"
-        if fname in ("cast", "cast_k", "cvt", "wcvt", "cvtceil", "cvtfloor", "cvtround", "cvtroundeven"):
+        if fname in ("cast", "cast_k", "cvt", "wcvt", "cvtceil", "cvtfloor", "cvtround", "cvtroundeven", "wpadd"):
             base_fname = "cast" if fname == "cast_k" else fname
             dt_dst = dt_ext.split(",")[-1].split("_")[-1]
             return f"mipp::{base_fname}_{dt_dst}({args_str})"
@@ -208,7 +208,7 @@ class CppDialectAdapter(DialectAdapter):
             return f"mipp::{fname}<mipp::Z, T, {coeff}, mipp::ISA::SCALAR>({args_str})"
         elif mkind == "masks":
             return f"mipp::{fname}<mipp::S, T, {coeff}, mipp::ISA::SCALAR>({args_str})"
-        if fname in ("cast", "cast_k", "cvt", "wcvt", "cvtceil", "cvtfloor", "cvtround", "cvtroundeven"):
+        if fname in ("cast", "cast_k", "cvt", "wcvt", "cvtceil", "cvtfloor", "cvtround", "cvtroundeven", "wpadd"):
             base_fname = "cast" if fname == "cast_k" else fname
             dt_dst = dt_ext.split(",")[-1].split("_")[-1]
             return f"mipp::{base_fname}_{dt_dst}({args_str})"

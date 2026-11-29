@@ -940,6 +940,20 @@
             ]
         }
     ],
+    "erf": [
+        {
+            "type": "element-wide",
+            "datatypes": "float64",
+            "variants": [],
+            "implem": ["// requires #include <math.h>", "res.vd[i] = %!pred_cond!% erf(vd0.vd[i]) %!pred_alt!%;"]
+        },
+        {
+            "type": "element-wide",
+            "datatypes": "float32",
+            "variants": [],
+            "implem": ["// requires #include <math.h>", "res.vd[i] = %!pred_cond!% erff(vd0.vd[i]) %!pred_alt!%;"]
+        }
+    ],
     "exp": [
         {
             "type": "element-wide",
@@ -1130,6 +1144,20 @@
             "implem": [
                 "res.vd[i] = %!pred_cond!% -(vd0.vd[i] * vd1.vd[i]) - vd2.vd[i] %!pred_alt!%;"
             ]
+        }
+    ],
+    "frexp": [
+        {
+            "type": "element-wide",
+            "datatypes": "float64",
+            "variants": [],
+            "implem": ["// requires #include <math.h>; the exponent of +-inf and NaN is 0 (unspecified in C)", "int e = 0;", "res.vd[i] = frexp(vd0.vd[i], &e);", "vd1->vd[i] = isfinite(vd0.vd[i]) ? (%s<c:int|b:tp>%)e : 0;"]
+        },
+        {
+            "type": "element-wide",
+            "datatypes": "float32",
+            "variants": [],
+            "implem": ["// requires #include <math.h>; the exponent of +-inf and NaN is 0 (unspecified in C)", "int e = 0;", "res.vd[i] = frexpf(vd0.vd[i], &e);", "vd1->vd[i] = isfinite(vd0.vd[i]) ? (%s<c:int|b:tp>%)e : 0;"]
         }
     ],
     "gather": [
@@ -1624,6 +1652,22 @@
                 "\tres.vd[i] = vm0.vm[i] ? p0[k++] : (%s<tr>%)0;",
                 "return res;"
             ]
+        }
+    ],
+    "loadu_ff": [
+        {
+            "type": "vector-wide",
+            "datatypes": "all_defs",
+            "variants": [],
+            "implem": ["// the scalar reference reads the N lanes (it cannot know where the memory ends)", "%vd<tp>% res;", "for (size_t i = 0; i < %N<tp>%; i++)", "\tres.vd[i] = p0[i];", "if (s0) *s0 = (int32_t)%N<tp>%;", "return res;"]
+        }
+    ],
+    "loadu_strided": [
+        {
+            "type": "element-wide",
+            "datatypes": "all_defs",
+            "variants": [],
+            "implem": ["// the lane i from the element i * s0 (s0 >= 0, in elements)", "res.vd[i] = p0[(int64_t)i * s0];"]
         }
     ],
     "loadu_unzip": [
@@ -2886,6 +2930,14 @@
             ]
         }
     ],
+    "storeu_strided": [
+        {
+            "type": "element-wide",
+            "datatypes": "all_defs",
+            "variants": [],
+            "implem": ["// the lane i to the element i * s0 (s0 >= 0, in elements)", "p0[(int64_t)i * s0] = vd0.vd[i];"]
+        }
+    ],
     "storeu_zip2": [
         {
             "type": "element-wide",
@@ -3355,6 +3407,14 @@
                 "}",
                 "return res;"
             ]
+        }
+    ],
+    "wpadd": [
+        {
+            "type": "vector-wide",
+            "datatypes": "all_int_uint_widenning",
+            "variants": [],
+            "implem": ["// the sum of the neighbors 2i and 2i + 1, in the type twice as wide", "%vd<tr>% res;", "for (size_t i = 0; i < %N<tr>%; i++)", "\tres.vd[i] = (%s<tr>%)vd0.vd[2 * i] + (%s<tr>%)vd0.vd[2 * i + 1];", "return res;"]
         }
     ],
     "xorb": [

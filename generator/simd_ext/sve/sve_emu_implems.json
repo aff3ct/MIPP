@@ -242,6 +242,13 @@
             "template": "load_s"
         }
     ],
+    "loadu_ff": [
+        {
+            "instr_name": "ldff1",
+            "datatypes": "all_datatypes",
+            "template": "load_ff"
+        }
+    ],
     "lshift_vs": [
         {
             "instr_name": "lsl",
@@ -467,6 +474,13 @@
             "template": "rea_compact_store"
         }
     ],
+    "storeu_strided": [
+        {
+            "instr_name": "st1_scatter",
+            "datatypes": ["float64", "float32", "int64", "int32", "uint64", "uint32"],
+            "template": "store_strided"
+        }
+    ],
     "sub": [
         {
             "instr_name": "sub",
@@ -491,6 +505,14 @@
             "instr_name": "dup",
             "datatypes": "all_datatypes",
             "template": "tovd_dup"
+        }
+    ],
+    "wpadd": [
+        {
+            "instr_name": "adalp",
+            "datatypes": "all_int_uint_widenning",
+            "template": "adalp",
+            "if": "defined(__ARM_FEATURE_SVE2)"
         }
     ],
     "xorb": [

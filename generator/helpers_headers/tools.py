@@ -88,6 +88,7 @@ DATATYPES_MAP = {
     "all_datatypes_widenning": all_datatypes_widenning,
     "all_datatypes_narrowing": all_datatypes_narrowing,
     "all_int_uint_narrowing": all_int_uint_narrowing,
+    "all_int_uint_widenning": all_int_uint_widenning,
     "float64": [float64],
     "float32": [float32],
     "int64": [int64],

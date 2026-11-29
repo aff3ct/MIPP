@@ -257,12 +257,18 @@ class _Ctx:
 
 
 def _wrapper_body(ctx, params):
-    """Lane-wise function: the LMUL 1 function on the same registers, re-wrapped."""
-    lines, args = [], []
+    """Lane-wise function: the LMUL 1 function on the same registers, re-wrapped. An output register (regout, the
+    exponents of frexp) is an LMUL 1 register given to the function, then copied to the d2 one."""
+    lines, args, outs = [], [], []
     for p in params:
         if p["kind"] in ("reg", "msk", "vindex"):
             lines.append(ctx.wrap(p["name"]))
             args.append("w_" + p["name"])
+        elif p["kind"] == "regout":
+            n = p["name"]
+            lines.append(f"{build_type('reg', p['dt'], ctx.isa, 0, True, False)} w_{n}; memset(&w_{n}, 0, sizeof(w_{n}));")
+            args.append("&w_" + n)
+            outs.append(f"{n}->vd = w_{n}.vd;")
         elif p["kind"] == "Nele":
             args.append("vals")
         else:
@@ -270,7 +276,13 @@ def _wrapper_body(ctx, params):
     call = build_func_name_internal(ctx.isa, ctx.dt, ctx.dt_par, ctx.dt_ret, ctx.f, masked_version=ctx.mask_kind, lmul=0)
     ctx.calls.add((ctx.f, _VARIANT_OF[ctx.mask_kind]))
     call += "(" + ", ".join(args) + ")"
-    if ctx.proto["ret"]["type"]:
+    if outs and ctx.proto["ret"]["type"] in ("reg", "msk"):
+        ret = ctx.proto["ret"]
+        m1 = build_type(ret["type"], resolve_param_datatype(ret, ctx.dt_par, ctx.dt_ret, is_ret=True), ctx.isa, 0, True, False)
+        lines.append(f"{m1} w_res = {call};")
+        lines.extend(outs)
+        lines.append(ctx.ret_d2("w_res"))
+    elif ctx.proto["ret"]["type"]:
         lines.append(ctx.ret_d2(call))
     else:
         lines.append(call + ";")
@@ -282,13 +294,19 @@ def _wrapper_body_memcpy(ctx, params):
     Level 3 version of `_wrapper_body`, for the targets where the d2 types are not the same kind of object as
     the LMUL 1 ones (e.g. float64 on ARMv7, where they are arrays): the registers are copied with memcpy.
     """
-    lines, args = [], []
+    lines, args, outs = [], [], []
     for p in params:
         if p["kind"] in ("reg", "msk", "vindex"):
             m1 = build_type(p["kind"] if p["kind"] != "vindex" else "reg", p["dt"], ctx.isa, 0, True, False)
             n = p["name"]
             lines.append(f"{m1} w_{n}; memset(&w_{n}, 0, sizeof(w_{n})); memcpy(&w_{n}, &{n}, sizeof({n}));")
             args.append("w_" + n)
+        elif p["kind"] == "regout":
+            # an output register (frexp): an LMUL 1 register given to the function, then copied to the d2 one
+            n = p["name"]
+            lines.append(f"{build_type('reg', p['dt'], ctx.isa, 0, True, False)} w_{n}; memset(&w_{n}, 0, sizeof(w_{n}));")
+            args.append("&w_" + n)
+            outs.append(f"memcpy({n}, &w_{n}, sizeof(*{n}));")
         elif p["kind"] == "Nele":
             args.append("vals")
         else:
@@ -300,6 +318,7 @@ def _wrapper_body_memcpy(ctx, params):
     if ret["type"] in ("reg", "msk"):
         lines.append(f"{ctx.ret_type()} res; memset(&res, 0, sizeof(res));")
         lines.append(f"__typeof__({call}) w_res = {call};")
+        lines.extend(outs)
         lines.append("memcpy(&res, &w_res, sizeof(res));")
         lines.append("return res;")
     elif ret["type"]:

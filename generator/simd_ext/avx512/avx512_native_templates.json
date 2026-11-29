@@ -1038,6 +1038,18 @@
         "format": "short",
         "code": "{{ isa.prefix }}_maskz_{{ instr_name }}_{{ isa_dt_par.data_ext }}(vm0.vm, vd0.vd, _MM_FROUND_TO_ZERO | _MM_FROUND_NO_EXC, _MM_EXPADJ_NONE);"
     },
+    "wpadd_madd": {
+        "format": "short",
+        "code": "{{ isa.prefix }}_madd_epi16(vd0.vd, {{ isa.prefix }}_set1_epi16(1));"
+    },
+    "wpadd_maddubs_s": {
+        "format": "short",
+        "code": "{{ isa.prefix }}_maddubs_epi16({{ isa.prefix }}_set1_epi8(1), vd0.vd);"
+    },
+    "wpadd_maddubs_u": {
+        "format": "short",
+        "code": "{{ isa.prefix }}_maddubs_epi16(vd0.vd, {{ isa.prefix }}_set1_epi8(1));"
+    },
     "xorsign_ternlog_m": {
         "format": "long",
         "code": [

@@ -356,6 +356,16 @@
             "{{ isa.prefix }}_vle{{ isa_dt_par.width }}_v_{{ isa_dt_par.data_ext }}(({{ isa_dt_par.to_ptr }}*) p0, %N<tp>%);"
         ]
     },
+    "load_ff": {
+        "format": "long",
+        "code": [
+            "size_t vl = %N<tp>%;",
+            "%vd<tp>% res;",
+            "res.vd = {{ isa.prefix }}_vle{{ isa_dt_par.width }}ff_v_{{ isa_dt_par.data_ext }}(({{ isa_dt_par.to_ptr }}*) p0, &vl, %N<tp>%);",
+            "if (s0) *s0 = (int32_t)vl;",
+            "return res;"
+        ]
+    },
     "load_msks": {
         "format": "short",
         "code": [
@@ -370,6 +380,18 @@
             "res = %set0<tp>%();",
             "res.vd = {{ isa.prefix }}_vle{{ isa_dt_par.width }}_v_{{ isa_dt_par.data_ext }}_mu(vm0.vm, res.vd, ({{ isa_dt_par.to_ptr }}*) p0, %N<tp>%);",
             "return res;"
+        ]
+    },
+    "load_strided": {
+        "format": "short",
+        "code": [
+            "{{ isa.prefix }}_vlse{{ isa_dt_par.width }}_v_{{ isa_dt_par.data_ext }}(({{ isa_dt_par.to_ptr }}*) p0, (int64_t)s0 * {{ dt_par.n_bits // 8 }}, %N<tp>%);"
+        ]
+    },
+    "store_strided": {
+        "format": "short",
+        "code": [
+            "{{ isa.prefix }}_vsse{{ isa_dt_par.width }}_v_{{ isa_dt_par.data_ext }}(({{ isa_dt_par.to_ptr }}*) p0, (int64_t)s0 * {{ dt_par.n_bits // 8 }}, vd0.vd, %N<tp>%);"
         ]
     },
     "loadu_unzipn": {

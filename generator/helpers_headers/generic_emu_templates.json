@@ -1347,6 +1347,81 @@
             "return %rshift_vs<tp>%(vd0, 2);"
         ]
     },
+    "erf": {
+        "format": "long",
+        "code": [
+            "{% if dt_par.n_bits == 32 %}// erf(x) = x P(x^2) for |x| <= 1.0; erf(x) = 1 - exp(-x^2) Q(1/|x| - c) beyond, with the sign of x; +-1 from 3.92:",
+            "// P and Q are weighted least-squares polynomials (max relative error measured with the rounding of the type)",
+            "%vd<tp>% ax = %abs<tp>%(vd0);",
+            "%vd<tp>% x2 = %mul<tp>%(vd0, vd0);",
+            "%vd<tp>% p = %set1<tp>%(-0.0005625393823720515f);",
+            "p = %fmadd<tp>%(p, x2, %set1<tp>%(0.004916022531688213f));",
+            "p = %fmadd<tp>%(p, x2, %set1<tp>%(-0.02670994959771633f));",
+            "p = %fmadd<tp>%(p, x2, %set1<tp>%(0.11280130594968796f));",
+            "p = %fmadd<tp>%(p, x2, %set1<tp>%(-0.37612318992614746f));",
+            "p = %fmadd<tp>%(p, x2, %set1<tp>%(1.1283791065216064f));",
+            "p = %mul<tp>%(p, vd0);",
+            "%vd<tp>% s = %sub<tp>%(%div<tp>%(%set1<tp>%(1.0f), ax), %set1<tp>%(0.6275510204081632f));",
+            "%vd<tp>% q = %set1<tp>%(-0.009123478084802628f);",
+            "q = %fmadd<tp>%(q, s, %set1<tp>%(-0.01900162361562252f));",
+            "q = %fmadd<tp>%(q, s, %set1<tp>%(0.044915564358234406f));",
+            "q = %fmadd<tp>%(q, s, %set1<tp>%(-0.04709393158555031f));",
+            "q = %fmadd<tp>%(q, s, %set1<tp>%(0.022599371150135994f));",
+            "q = %fmadd<tp>%(q, s, %set1<tp>%(0.04403289034962654f));",
+            "q = %fmadd<tp>%(q, s, %set1<tp>%(-0.17205584049224854f));",
+            "q = %fmadd<tp>%(q, s, %set1<tp>%(0.3814047574996948f));",
+            "q = %fmadd<tp>%(q, s, %set1<tp>%(0.3069270849227905f));",
+            "%vd<tp>% r = %sub<tp>%(%set1<tp>%(1.0f), %mul<tp>%(%exp<tp>%(%neg<tp>%(x2)), q));",
+            "r = %select<tp>%(%cmpge<tp>%(ax, %set1<tp>%(3.92f)), %set1<tp>%(1.0f), r);",
+            "r = %copysign<tp>%(r, vd0);",
+            "return %select<tp>%(%cmple<tp>%(ax, %set1<tp>%(1.0f)), p, r);{% else %}// erf(x) = x P(x^2) for |x| <= 2.0; erf(x) = 1 - exp(-x^2) Q(1/|x| - c) beyond, with the sign of x; +-1 from 5.93:",
+            "// P and Q are weighted least-squares polynomials (max relative error measured with the rounding of the type)",
+            "%vd<tp>% ax = %abs<tp>%(vd0);",
+            "%vd<tp>% x2 = %mul<tp>%(vd0, vd0);",
+            "%vd<tp>% p = %set1<tp>%(2.5773003341720743e-16);",
+            "p = %fmadd<tp>%(p, x2, %set1<tp>%(-1.2768725460642456e-14));",
+            "p = %fmadd<tp>%(p, x2, %set1<tp>%(3.285956046492604e-13));",
+            "p = %fmadd<tp>%(p, x2, %set1<tp>%(-6.042700573104025e-12));",
+            "p = %fmadd<tp>%(p, x2, %set1<tp>%(9.141469665138157e-11));",
+            "p = %fmadd<tp>%(p, x2, %set1<tp>%(-1.220176748567706e-09));",
+            "p = %fmadd<tp>%(p, x2, %set1<tp>%(1.4786030321013239e-08));",
+            "p = %fmadd<tp>%(p, x2, %set1<tp>%(-1.636203658567496e-07));",
+            "p = %fmadd<tp>%(p, x2, %set1<tp>%(1.646160054616148e-06));",
+            "p = %fmadd<tp>%(p, x2, %set1<tp>%(-1.4925599105924965e-05));",
+            "p = %fmadd<tp>%(p, x2, %set1<tp>%(0.00012055329288916427));",
+            "p = %fmadd<tp>%(p, x2, %set1<tp>%(-0.0008548326837919793));",
+            "p = %fmadd<tp>%(p, x2, %set1<tp>%(0.005223977619282498));",
+            "p = %fmadd<tp>%(p, x2, %set1<tp>%(-0.026866170643889874));",
+            "p = %fmadd<tp>%(p, x2, %set1<tp>%(0.11283791670942005));",
+            "p = %fmadd<tp>%(p, x2, %set1<tp>%(-0.37612638903183193));",
+            "p = %fmadd<tp>%(p, x2, %set1<tp>%(1.1283791670955123));",
+            "p = %mul<tp>%(p, vd0);",
+            "%vd<tp>% s = %sub<tp>%(%div<tp>%(%set1<tp>%(1.0), ax), %set1<tp>%(0.3343170320404722));",
+            "%vd<tp>% q = %set1<tp>%(-45.093391889420644);",
+            "q = %fmadd<tp>%(q, s, %set1<tp>%(-0.49962094557136627));",
+            "q = %fmadd<tp>%(q, s, %set1<tp>%(0.525404538711572));",
+            "q = %fmadd<tp>%(q, s, %set1<tp>%(3.5897711744606955));",
+            "q = %fmadd<tp>%(q, s, %set1<tp>%(-0.9996508849888688));",
+            "q = %fmadd<tp>%(q, s, %set1<tp>%(-0.6840457585385944));",
+            "q = %fmadd<tp>%(q, s, %set1<tp>%(0.9728154596146201));",
+            "q = %fmadd<tp>%(q, s, %set1<tp>%(-0.6392456256057307));",
+            "q = %fmadd<tp>%(q, s, %set1<tp>%(0.15673985622489858));",
+            "q = %fmadd<tp>%(q, s, %set1<tp>%(0.18149024291329133));",
+            "q = %fmadd<tp>%(q, s, %set1<tp>%(-0.2768766733314959));",
+            "q = %fmadd<tp>%(q, s, %set1<tp>%(0.17889124070084894));",
+            "q = %fmadd<tp>%(q, s, %set1<tp>%(-0.0034183433635463964));",
+            "q = %fmadd<tp>%(q, s, %set1<tp>%(-0.13486511274633953));",
+            "q = %fmadd<tp>%(q, s, %set1<tp>%(0.16080957841115515));",
+            "q = %fmadd<tp>%(q, s, %set1<tp>%(-0.04951205305588641));",
+            "q = %fmadd<tp>%(q, s, %set1<tp>%(-0.18156400601254102));",
+            "q = %fmadd<tp>%(q, s, %set1<tp>%(0.4889932758544901));",
+            "q = %fmadd<tp>%(q, s, %set1<tp>%(0.17948234888016426));",
+            "%vd<tp>% r = %sub<tp>%(%set1<tp>%(1.0), %mul<tp>%(%exp<tp>%(%neg<tp>%(x2)), q));",
+            "r = %select<tp>%(%cmpge<tp>%(ax, %set1<tp>%(5.93)), %set1<tp>%(1.0), r);",
+            "r = %copysign<tp>%(r, vd0);",
+            "return %select<tp>%(%cmple<tp>%(ax, %set1<tp>%(2.0)), p, r);{% endif %}"
+        ]
+    },
     "exp_f32": {
         "format": "long",
         "code": [
@@ -1570,6 +1645,23 @@
             "return res;"
         ]
     },
+    "frexp": {
+        "format": "long",
+        "code": [
+            "// x = m * 2^e with m in [0.5, 1) and the sign of x: m gets the exponent field of 0.5, e is the exponent field",
+            "// minus (bias - 1); a subnormal is scaled by 2^s first, and s is subtracted from e",
+            "%vm<tp>% sub = %cmplt<tp>%(%abs<tp>%(vd0), %set1<tp>%({{ '1.17549435082228751e-38f' if dt_par.n_bits == 32 else '2.2250738585072014e-308' }}));",
+            "%vd<tp>% sx = %select<tp>%(sub, %mul<tp>%(vd0, %set1<tp>%({{ '4294967296.0f' if dt_par.n_bits == 32 else '18446744073709551616.0' }})), vd0);",
+            "%vd<c:int|b:tp>% bits = %cast<tp,c:int|b:tp>%(sx);",
+            "%vd<c:int|b:tp>% e = %sub<c:int|b:tp>%(%andb<c:int|b:tp>%(%rshiftl_vs<c:int|b:tp>%(bits, {{ '23' if dt_par.n_bits == 32 else '52' }}), %set1<c:int|b:tp>%({{ '255' if dt_par.n_bits == 32 else '2047' }})), %set1<c:int|b:tp>%({{ '126' if dt_par.n_bits == 32 else '1022' }}));",
+            "e = %select<c:int|b:tp>%(%cast_k<tp,c:int|b:tp>%(sub), %sub<c:int|b:tp>%(e, %set1<c:int|b:tp>%({{ '32' if dt_par.n_bits == 32 else '64' }})), e);",
+            "%vd<tp>% m = %cast<c:int|b:tp,tp>%(%orb<c:int|b:tp>%(%andb<c:int|b:tp>%(bits, %set1<c:int|b:tp>%({{ '(int32_t)0x807FFFFF' if dt_par.n_bits == 32 else '(int64_t)0x800FFFFFFFFFFFFFLL' }})), %set1<c:int|b:tp>%({{ '0x3F000000' if dt_par.n_bits == 32 else '0x3FE0000000000000LL' }})));",
+            "// +-0, +-inf and NaN: m = x, e = 0",
+            "%vm<tp>% same = %orb_k<tp>%(%cmpeq<tp>%(vd0, %set0<tp>%()), %notb_k<tp>%(%isfinite<tp>%(vd0)));",
+            "*vd1 = %select<c:int|b:tp>%(%cast_k<tp,c:int|b:tp>%(same), %set0<c:int|b:tp>%(), e);",
+            "return %select<tp>%(same, vd0, m);"
+        ]
+    },
     "get": {
         "format": "long",
         "code": [
@@ -1686,6 +1778,50 @@
         "code": [
             "// lower halves of vd0 and of vd0 slid down by N/2 (its upper half), interleaved",
             "return %ziplo<tp>%(vd0, %slidedown<tp>%(vd0, (int32_t)(%N<tp>% / 2)));"
+        ]
+    },
+    "loadu_ff": {
+        "format": "long",
+        "code": [
+            "// the lanes up to the end of the 4 KiB page of p0 cannot fault (p0 is accessible, and 4 KiB is the smallest page",
+            "// of the targets): the elements after this page are not read; *s0 (when not NULL): the number of lanes read",
+            "size_t room = (size_t)(4096 - ((uintptr_t)p0 & 4095)) / sizeof(%s<tp>%);",
+            "if (room >= (size_t)%N<tp>%) {",
+            "\tif (s0) *s0 = (int32_t)%N<tp>%;",
+            "\treturn %loadu<tp>%(p0);",
+            "}",
+            "%s<tp>% buf[%N<tp>%];",
+            "for (size_t i = 0; i < (size_t)%N<tp>%; i++)",
+            "\tbuf[i] = i < room ? p0[i] : (%s<tp>%)0;",
+            "if (s0) *s0 = (int32_t)room;",
+            "return %loadu<tp>%(buf);"
+        ]
+    },
+    "loadu_strided": {
+        "format": "long",
+        "code": [
+            "// s0 = 1: a contiguous load. s0 = 2, 3, 4: the field 0 of loadu_unzip2 / 3 / 4 (contiguous loads, then the lanes of",
+            "// the field), when the s0 - 1 elements read after the last lane are in its 4 KiB page: they cannot fault. Otherwise,",
+            "// and for the other strides: a gather at the indices i * s0 (32-bit and 64-bit elements), or a copy element by element",
+            "if (s0 == 1)",
+            "\treturn %loadu<tp>%(p0);",
+            "if (s0 >= 2 && s0 <= 4 && ((uintptr_t)(p0 + (int64_t)(%N<tp>% - 1) * s0) >> 12) == (((uintptr_t)(p0 + (int64_t)%N<tp>% * s0) - 1) >> 12)) {",
+            "\t%vd<tp>% f0, f1, f2, f3;",
+            "\tif (s0 == 2) {",
+            "\t\t%loadu_unzip2<tp>%(p0, &f0, &f1);",
+            "\t\treturn f0;",
+            "\t}",
+            "\tif (s0 == 3) {",
+            "\t\t%loadu_unzip3<tp>%(p0, &f0, &f1, &f2);",
+            "\t\treturn f0;",
+            "\t}",
+            "\t%loadu_unzip4<tp>%(p0, &f0, &f1, &f2, &f3);",
+            "\treturn f0;",
+            "}",
+            "{% if dt_par.n_bits >= 32 %}return %gather<tp,c:uint|b:tp>%(p0, %mul<c:uint|b:tp>%(%iota<c:uint|b:tp>%(0), %set1<c:uint|b:tp>%((%s<c:uint|b:tp>%)s0)));{% else %}%s<tp>% buf[%N<tp>%];",
+            "for (size_t i = 0; i < (size_t)%N<tp>%; i++)",
+            "\tbuf[i] = p0[(int64_t)i * s0];",
+            "return %loadu<tp>%(buf);{% endif %}"
         ]
     },
     "loadu_unzip": {
@@ -2581,6 +2717,13 @@
             "return %slide<tp>%(%set0<tp>%(), vd0, (int32_t)%N<tp>% - s0);"
         ]
     },
+    "storeu_strided": {
+        "format": "long",
+        "code": [
+            "// a scatter at the indices i * s0 (32-bit and 64-bit elements: their indices cannot overflow)",
+            "%scatter<tp,c:uint|b:tp>%(p0, %mul<c:uint|b:tp>%(%iota<c:uint|b:tp>%(0), %set1<c:uint|b:tp>%((%s<c:uint|b:tp>%)s0)), vd0);"
+        ]
+    },
     "storeu_zip": {
         "format": "long",
         "code": [
@@ -2857,6 +3000,17 @@
             "t = %sub<tp>%(t, %andb<tp>%(%tovd<tp>%(%cmpgt<tp>%(t, ax)), %set1<tp>%(1.0)));",
             "t = %select<tp>%(%cmplt<tp>%(ax, magic), t, ax);",
             "return %orb<tp>%(t, sign);"
+        ]
+    },
+    "wpadd": {
+        "format": "long",
+        "code": [
+            "// each lane of the type twice as wide holds a pair of neighbors (the lane 2i in its lower half): the lower",
+            "// half, sign or zero extended, plus the upper half shifted down (arithmetic shift for the signed types)",
+            "%vd<tr>% w = %cast<tp,tr>%(vd0);",
+            "{% if dt_par.category == 'uint' %}%vd<tr>% lo = %andb<tr>%(w, %set1<tr>%(({{ dt_ret.name }}_t){{ (2 ** dt_par.n_bits) - 1 }}{{ 'ULL' if dt_ret.n_bits == 64 else 'U' }}));",
+            "return %add<tr>%(lo, %rshift_vs<tr>%(w, {{ dt_par.n_bits }}));{% else %}%vd<tr>% lo = %rshift_vs<tr>%(%lshift_vs<tr>%(w, {{ dt_par.n_bits }}), {{ dt_par.n_bits }});",
+            "return %add<tr>%(lo, %rshift_vs<tr>%(w, {{ dt_par.n_bits }}));{% endif %}"
         ]
     },
     "xorb_k_emu": {

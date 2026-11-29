@@ -1386,6 +1386,26 @@
             "if": "defined(__SSE2__)"
         }
     ],
+    "wpadd": [
+        {
+            "instr_name": "madd_epi16",
+            "datatypes": ["int16,int32"],
+            "template": "wpadd_madd",
+            "if": "defined(__SSE2__)"
+        },
+        {
+            "instr_name": "maddubs_epi16",
+            "datatypes": ["int8,int16"],
+            "template": "wpadd_maddubs_s",
+            "if": "defined(__SSSE3__)"
+        },
+        {
+            "instr_name": "maddubs_epi16",
+            "datatypes": ["uint8,uint16"],
+            "template": "wpadd_maddubs_u",
+            "if": "defined(__SSSE3__)"
+        }
+    ],
     "xorb": [
         {
             "instr_name": "xor",

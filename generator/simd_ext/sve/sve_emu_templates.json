@@ -1,4 +1,8 @@
 {
+    "adalp": {
+        "format": "short",
+        "code": "{{ isa.prefix }}adalp_{{ isa.datatypes[dt_ret.name].data_ext }}_x(svptrue_{{ isa.datatypes[dt_ret.name].data_ext_logi }}(), {{ isa.prefix }}dup_n_{{ isa.datatypes[dt_ret.name].data_ext }}(0), vd0.vd);"
+    },
     "all_ptest": {
         "format": "long",
         "code": [
@@ -88,6 +92,16 @@
             "return res;"
         ]
     },
+    "load_ff": {
+        "format": "long",
+        "code": [
+            "svsetffr();",
+            "%vd<tp>% res;",
+            "res.vd = {{ isa.prefix }}ldff1_{{ isa_dt_par.data_ext }}(svptrue_{{ isa_dt_par.data_ext_logi }}(), p0);",
+            "if (s0) *s0 = (int32_t)svcntp_{{ isa_dt_par.data_ext_logi }}(svptrue_{{ isa_dt_par.data_ext_logi }}(), svrdffr());",
+            "return res;"
+        ]
+    },
     "load_s": {
         "format": "long",
         "code": [
@@ -95,6 +109,10 @@
             "res.vd = {{ isa.prefix }}sel_{{ isa_dt_par.data_ext }}(vm0.vm, {{ isa.prefix }}ld1_{{ isa_dt_par.data_ext }}(vm0.vm, ({{ isa_dt_par.to_ptr }}*) p0), vdsrc.vd);",
             "return res;"
         ]
+    },
+    "store_strided": {
+        "format": "short",
+        "code": "{{ isa.prefix }}st1_scatter_s{{ dt_par.n_bits }}index_{{ isa_dt_par.data_ext }}(svptrue_{{ isa_dt_par.data_ext_logi }}(), p0, {{ isa.prefix }}index_s{{ dt_par.n_bits }}(0, s0), vd0.vd);"
     },
     "logic_2_z": {
         "format": "long",

@@ -1299,6 +1299,69 @@
         "dupodd": {
             "support_obj": true
         },
+        "erf": {
+            "comparison": "tolerance",
+            "nan_inf_skip": true,
+            "domain": {
+                "min": -7.0,
+                "max": 7.0
+            },
+            "skip_condition": {
+                "type": "subnormal_on_armv7"
+            },
+            "special_values": {
+                "by_datatype": {
+                    "float32": [
+                        0.0,
+                        -0.0,
+                        "inf",
+                        "-inf",
+                        1e-30,
+                        -1e-30,
+                        0.5,
+                        1.0,
+                        -1.0,
+                        1.0000001,
+                        2.0,
+                        3.9,
+                        3.92,
+                        -3.95,
+                        6.0
+                    ],
+                    "float64": [
+                        0.0,
+                        -0.0,
+                        "inf",
+                        "-inf",
+                        1e-300,
+                        -1e-300,
+                        0.5,
+                        1.0,
+                        2.0,
+                        2.0000000000000004,
+                        -2.0,
+                        3.0,
+                        5.9,
+                        5.93,
+                        -6.5
+                    ]
+                }
+            },
+            "tolerance": {
+                "by_datatype": {
+                    "float32": {
+                        "type": "hybrid",
+                        "abs_value": 2e-07,
+                        "rel_value": 5e-07
+                    },
+                    "float64": {
+                        "type": "hybrid",
+                        "abs_value": 2e-14,
+                        "rel_value": 2e-14
+                    }
+                }
+            }
+        },
         "exp": {
             "domain": {
                 "default": {
@@ -1471,6 +1534,45 @@
                 }
             }
         },
+        "frexp": {
+            "skip_condition": {
+                "type": "subnormal_on_armv7"
+            },
+            "special_values": {
+                "by_datatype": {
+                    "float32": [
+                        0.0,
+                        -0.0,
+                        "inf",
+                        "-inf",
+                        1.0,
+                        -1.0,
+                        0.5,
+                        8.0,
+                        0.75,
+                        1e-40,
+                        -1e-45,
+                        1.17549435e-38,
+                        3.4e+38
+                    ],
+                    "float64": [
+                        0.0,
+                        -0.0,
+                        "inf",
+                        "-inf",
+                        1.0,
+                        -1.0,
+                        0.5,
+                        8.0,
+                        0.75,
+                        1e-310,
+                        -5e-324,
+                        2.2250738585072014e-308,
+                        1.7e+308
+                    ]
+                }
+            }
+        },
         "get_k": {
             "comparison": "logical"
         },
@@ -1629,6 +1731,12 @@
         },
         "zip": {
             "support_obj": true
+        },
+        "loadu_ff": {
+            "valout_count": true,
+            "skip_condition": {
+                "type": "lanes_read"
+            }
         },
         "loadu_unzip": {
             "support_obj": true

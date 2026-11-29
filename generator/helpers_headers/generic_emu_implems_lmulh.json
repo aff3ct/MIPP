@@ -199,6 +199,14 @@
             "template_ref": "tpl_horiz_lmul_generic_emu.loadu_expand"
         }
     ],
+    "loadu_ff": [
+        {
+            "instr_name": "loadu_ff",
+            "datatypes": "all_datatypes",
+            "mode": "horiz_lmul",
+            "template_ref": "tpl_horiz_lmul_generic_emu.loadu_ff"
+        }
+    ],
     "loadu_unzip": [
         {
             "instr_name": "loadu_unzip",

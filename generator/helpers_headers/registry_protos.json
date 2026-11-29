@@ -491,6 +491,46 @@
             }
         ]
     },
+    "ret_reg_2args_ptr_val_strided": {
+        "ret": {
+            "type": "reg",
+            "fixeddatatype": false,
+            "charac": "WO"
+        },
+        "args": [
+            {
+                "type": "ptr",
+                "fixeddatatype": false,
+                "charac": "RO",
+                "offset_lmul": "stride"
+            },
+            {
+                "type": "val",
+                "fixeddatatype": "int32",
+                "charac": "RO"
+            }
+        ]
+    },
+    "ret_reg_2args_ptr_valout_i32": {
+        "ret": {
+            "type": "reg",
+            "fixeddatatype": false,
+            "charac": "WO"
+        },
+        "args": [
+            {
+                "type": "ptr",
+                "fixeddatatype": false,
+                "charac": "RO",
+                "offset_lmul": false
+            },
+            {
+                "type": "valout",
+                "fixeddatatype": "int32",
+                "charac": "WO"
+            }
+        ]
+    },
     "ret_reg_2args_reg": {
         "ret": {
             "type": "reg",
@@ -626,6 +666,25 @@
             }
         ],
         "ldiv": false
+    },
+    "ret_reg_2args_reg_regout_int": {
+        "ret": {
+            "type": "reg",
+            "fixeddatatype": false,
+            "charac": "WO"
+        },
+        "args": [
+            {
+                "type": "reg",
+                "fixeddatatype": false,
+                "charac": "RO"
+            },
+            {
+                "type": "regout",
+                "fixeddatatype": "int",
+                "charac": "WO"
+            }
+        ]
     },
     "ret_reg_2args_reg_val": {
         "ret": {
@@ -981,6 +1040,31 @@
             {
                 "type": "reg",
                 "fixeddatatype": false,
+                "charac": "RO"
+            }
+        ]
+    },
+    "ret_void_3args_ptr_reg_val_strided": {
+        "ret": {
+            "type": false,
+            "fixeddatatype": false,
+            "charac": "WO"
+        },
+        "args": [
+            {
+                "type": "ptr",
+                "fixeddatatype": false,
+                "charac": "WO",
+                "offset_lmul": "stride"
+            },
+            {
+                "type": "reg",
+                "fixeddatatype": false,
+                "charac": "RO"
+            },
+            {
+                "type": "val",
+                "fixeddatatype": "int32",
                 "charac": "RO"
             }
         ]

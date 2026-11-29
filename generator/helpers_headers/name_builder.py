@@ -11,7 +11,8 @@ import tools
 
 # Functions that only take a pointer and return a register: the C++ functions are specializations of a template
 # <T, LMUL, ISA> (the LMUL cannot be deduced from the arguments), like the set functions.
-LOAD_FUNCS = ("load", "loadu", "loadu_unzip")
+# loadu_strided: a load whose second argument is the stride
+LOAD_FUNCS = ("load", "loadu", "loadu_unzip", "loadu_strided", "loadu_ff")
 
 
 def lmul_suffix(lmul, isa_name=True):
@@ -494,6 +495,10 @@ def build_proto_load(dt_ret, isa, func_name, lmul=0, isa_name=True, cpp=False, m
             exit(-1)
     else :
         ret = f"template <>\ninline {reg_type}<{dt_ret}_t, {lmul}, {isa_type}> {func_name}{template}(const {dt_par}* p0"
+    if func_name == "loadu_strided":
+        ret += ", const int32_t s0"
+    elif func_name == "loadu_ff":
+        ret += ", int32_t* s0"
     return  ret
 
 def _idx_lmul_str(dt_par, dt_ret, lmul):
@@ -553,7 +558,8 @@ def gen_set_func_error(func_name, file):
     if func_name == "firstn":
         print(f"template <typename T, int LMUL=1, ISA ISA_TYPE=DEFAULT_ISA> inline vm<T, LMUL, ISA_TYPE> {func_name}(const int32_t s0);", file=file)
     if func_name in LOAD_FUNCS:
-        print(f"template <typename T, int LMUL=1, ISA ISA_TYPE=DEFAULT_ISA> inline vd<T, LMUL, ISA_TYPE> {func_name}(const T* p0);", file=file)
+        stride = {"loadu_strided": ", const int32_t s0", "loadu_ff": ", int32_t* s0 = nullptr"}.get(func_name, "")
+        print(f"template <typename T, int LMUL=1, ISA ISA_TYPE=DEFAULT_ISA> inline vd<T, LMUL, ISA_TYPE> {func_name}(const T* p0{stride});", file=file)
 
 def build_proto(proto, dt_par, dt_ret, isa, func_name, lmul=0, isa_name=True, cpp=False, masked_version=False,
                 defaults=False):
@@ -785,6 +791,9 @@ def _build_call_lmul(proto, dt_par, dt_ret, isa, func_name, lmul, part, masked_v
                 p += "p" + str(cnt_ptr) + " + " + str(int(part-1)) + "*MIPP_LMUL_STRIDE(sizeof(*p" + str(cnt_ptr) + "), " + str(int(lmul)) +")"
             elif "offset_lmul" in arg and arg["offset_lmul"] == False:
                 p += "p" + str(cnt_ptr)
+            elif arg.get("offset_lmul") == "stride":
+                # loadu_strided / storeu_strided: the lanes of the second half start s0 elements per lane further
+                p += "p" + str(cnt_ptr) + " + " + str(int(part-1)) + "*MIPP_LMUL_STRIDE(sizeof(*p" + str(cnt_ptr) + "), " + str(int(lmul)) + ") * (int64_t)s0"
             cnt_ptr = cnt_ptr + 1
         elif arg["type"] == "Nele":
             p += "vals"

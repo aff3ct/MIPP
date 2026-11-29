@@ -482,12 +482,16 @@
                         "type": "string"
                     }
                 },
+                "valout_count": {
+                    "description": "The scalar written through the pointer (`valout`) is a number of lanes read (`loadu_ff`): the tests require it between 1 and the one of the scalar reference, and compare only these lanes (with `skip_condition` `lanes_read`).",
+                    "type": "boolean"
+                },
                 "nan_inf_skip": {
                     "description": "With a tolerance: skip the lanes where the difference with the reference is NaN or infinite.",
                     "type": "boolean"
                 },
                 "skip_condition": {
-                    "description": "Lanes to skip. `{\"type\": \"fractional_part\", \"value\": 0.5, \"tol\": 1e-05}` skips the lanes whose reference has a fractional part within `tol` of `value` (rounding ties of `round`). `{\"type\": \"subnormal_on_armv7\"}` skips, on NEON of ARMv7 only (`MIPP_NEON_V1`, which flushes the subnormals to zero), the lanes whose input or reference is subnormal.",
+                    "description": "Lanes to skip. `{\"type\": \"fractional_part\", \"value\": 0.5, \"tol\": 1e-05}` skips the lanes whose reference has a fractional part within `tol` of `value` (rounding ties of `round`). `{\"type\": \"subnormal_on_armv7\"}` skips, on NEON of ARMv7 only (`MIPP_NEON_V1`, which flushes the subnormals to zero), the lanes whose input or reference is subnormal. `{\"type\": \"lanes_read\"}` skips the lanes after the number of lanes read (`loadu_ff`).",
                     "anyOf": [
                         {
                             "type": [
@@ -519,7 +523,10 @@
                             "type": "object",
                             "properties": {
                                 "type": {
-                                    "const": "subnormal_on_armv7"
+                                    "enum": [
+                                        "subnormal_on_armv7",
+                                        "lanes_read"
+                                    ]
                                 }
                             },
                             "required": [

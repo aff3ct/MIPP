@@ -394,6 +394,12 @@
         "lane_crossing": true,
         "variants": ["u", "m", "z", "s"]
     },
+    "erf": {
+        "proto_ref": "ret_reg_1arg_reg",
+        "datatypes": "all_float",
+        "horizontal": false,
+        "variants": ["u", "m", "z", "s"]
+    },
     "exp": {
         "proto_ref": "ret_reg_1arg_reg",
         "datatypes": "all_float",
@@ -477,6 +483,12 @@
         "horizontal": false,
         "variants": ["u", "m", "z", "s"],
         "forms": ["vsv", "vvs"]
+    },
+    "frexp": {
+        "proto_ref": "ret_reg_2args_reg_regout_int",
+        "datatypes": "all_float",
+        "horizontal": false,
+        "variants": ["u"]
     },
     "gather": {
         "proto_ref": "ret_reg_2args_ptr_reg",
@@ -631,6 +643,20 @@
         "datatypes": "all_datatypes",
         "horizontal": false,
         "lane_crossing": true,
+        "variants": ["u"]
+    },
+    "loadu_ff": {
+        "proto_ref": "ret_reg_2args_ptr_valout_i32",
+        "datatypes": "all_datatypes",
+        "horizontal": false,
+        "lane_crossing": true,
+        "variants": ["u"]
+    },
+    "loadu_strided": {
+        "main_category": "load",
+        "proto_ref": "ret_reg_2args_ptr_val_strided",
+        "datatypes": "all_datatypes",
+        "horizontal": false,
         "variants": ["u"]
     },
     "loadu_unzip": {
@@ -1122,6 +1148,13 @@
         "lane_crossing": true,
         "variants": ["u"]
     },
+    "storeu_strided": {
+        "main_category": "store",
+        "proto_ref": "ret_void_3args_ptr_reg_val_strided",
+        "datatypes": "all_datatypes",
+        "horizontal": false,
+        "variants": ["u"]
+    },
     "storeu_zip": {
         "main_category": "rearrangement",
         "proto_ref": "ret_void_2args_ptr_reg",
@@ -1297,6 +1330,12 @@
     "wmul": {
         "proto_ref": "ret_reg_2args_reg_lmul_up_conv",
         "datatypes": "all_datatypes_widenning",
+        "horizontal": false,
+        "variants": ["u"]
+    },
+    "wpadd": {
+        "proto_ref": "ret_reg_1arg_reg",
+        "datatypes": "all_int_uint_widenning",
         "horizontal": false,
         "variants": ["u"]
     },

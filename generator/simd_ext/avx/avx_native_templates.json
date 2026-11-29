@@ -476,5 +476,17 @@
     "dot_acc3": {
         "format": "short",
         "code": "{{ isa.prefix }}_{{ instr_name }}(vd0.vd, vd1.vd, vd2.vd);"
+    },
+    "wpadd_madd": {
+        "format": "short",
+        "code": "{{ isa.prefix }}_madd_epi16(vd0.vd, {{ isa.prefix }}_set1_epi16(1));"
+    },
+    "wpadd_maddubs_s": {
+        "format": "short",
+        "code": "{{ isa.prefix }}_maddubs_epi16({{ isa.prefix }}_set1_epi8(1), vd0.vd);"
+    },
+    "wpadd_maddubs_u": {
+        "format": "short",
+        "code": "{{ isa.prefix }}_maddubs_epi16(vd0.vd, {{ isa.prefix }}_set1_epi8(1));"
     }
 }
