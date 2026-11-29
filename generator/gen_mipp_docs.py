@@ -193,9 +193,24 @@ def is_pair_function(func_name):
 
 def is_indexed_function(func_name):
     """True for gather / scatter: their datatypes are (data,index) pairs, and the index register
-    ("fixeddatatype": "ret" in the registry) has a type of its own, T_IDX in C++."""
-    return any(arg.get("type") == "reg" and arg.get("fixeddatatype") == "ret"
+    ("fixeddatatype": "ret" and "lmul": "ratio" in the registry) has a type and an LMUL of its own, T_IDX in C++.
+    The accumulator of dot2 / dot4 has the type of the result too, but the LMUL of the other registers."""
+    return any(arg.get("type") == "reg" and arg.get("fixeddatatype") == "ret" and arg.get("lmul") == "ratio"
                for arg in interfaces[func_name]["proto"]["args"])
+
+
+def pair_arg_datatype(arg, dt_par, dt_ret):
+    """Datatype of a register argument of a function on datatype pairs: the first type of the pair, the second one
+    ("ret": the accumulator of dot4), a category of the width of the first one ("int": the signed operand of
+    dot4us) or a fixed datatype."""
+    fd = arg.get("fixeddatatype", False)
+    if fd is False or fd == "par":
+        return dt_par
+    if fd == "ret":
+        return dt_ret
+    if fd in ("int", "uint", "float"):
+        return fd + "".join(c for c in dt_par if c.isdigit())
+    return fd
 
 
 def index_reg_type_cpp(reg, fixed_dtype, lmul):
@@ -788,9 +803,15 @@ class SpecFuncInfo:
             rl = ret_lmul_of(self.func_name, lmul)
             ret_lmul_arg = f", {rl}" if rl != 1 else ""
             lines = []
+            regs = [a for a in self.args if a["type"] in ("reg", "msk")]
             for dt in self.dttypes:
                 dt_par, dt_ret = dt.split(",")
-                lines.append(f"{type_name}<{dt_ret}_t{ret_lmul_arg}> {cpp_name}_{dt_ret}(const {type_name}<{dt_par}_t{lmul_arg}> {arg_name});")
+                if len(regs) > 1:  # wmul, dot2, dot4...: every register with its own type
+                    args = ", ".join(f"const {type_name}<{pair_arg_datatype(a, dt_par, dt_ret)}_t{lmul_arg}> vd{k}"
+                                     for k, a in enumerate(regs))
+                else:
+                    args = f"const {type_name}<{dt_par}_t{lmul_arg}> {arg_name}"
+                lines.append(f"{type_name}<{dt_ret}_t{ret_lmul_arg}> {cpp_name}_{dt_ret}({args});")
             return "\n".join(lines)
 
         cnt_reg = 0
@@ -889,6 +910,16 @@ class SpecFuncInfo:
             arg_name = "vm0" if type_name == "Vm" else "vd0"
             rl = ret_lmul_of(self.func_name, lmul)
             ret_lmul_arg = f", {rl}" if rl != 1 else ""
+            regs = [a for a in self.args if a["type"] in ("reg", "msk")]
+            if len(regs) > 1:
+                # wmul, dot2, dot4...: one overload per pair, the types deduced from the registers
+                lines = []
+                for dt in self.dttypes:
+                    dt_par, dt_ret = dt.split(",")
+                    args = ", ".join(f"const {type_name}<{pair_arg_datatype(a, dt_par, dt_ret)}_t{lmul_arg}>& vd{k}"
+                                     for k, a in enumerate(regs))
+                    lines.append(f"{type_name}<{dt_ret}_t{ret_lmul_arg}> {cpp_name}({args});")
+                return "\n".join(lines)
             return f"{tmpl_str}{type_name}<T_DST{ret_lmul_arg}> {cpp_name}(const {type_name}<T_SRC{lmul_arg}>& {arg_name});"
 
         has_simd_arg = any(arg["type"] in ("reg", "regout", "msk") for arg in self.args)
