@@ -82,7 +82,7 @@ Add a prototype only if none fits. The names follow the pattern `ret_<return>_<n
 
 ## Step 2: Assign a Category
 
-In `helpers_headers/registry_categories.json`, add the function to exactly one of the categories:
+In `helpers_headers/registry_categories.json`, add the function to one of the categories (or more, see below):
 
 --8<-- "docs/includes/generated/categories.md"
 
@@ -94,7 +94,9 @@ In `helpers_headers/registry_categories.json`, add the function to exactly one o
 ]
 ```
 
-The category sets the location of the generated headers (`mipp/internal/.../functions/arithmetic/absdiff.h`), the test files (`tests/src/obj/arithmetic/absdiff.cpp`) and the grouping in the Function Support pages. A function in two categories stops the generator; a function in none gets a `dead-code` warning.
+The category sets the location of the generated headers (`mipp/internal/.../functions/arithmetic/absdiff.h`), the test files (`tests/src/obj/arithmetic/absdiff.cpp`) and the grouping in the Function Support pages. A function in none gets a `dead-code` warning.
+
+A function may be listed in several categories: `loadu_unzip2` is a rearrangement and a load. Its main category, which sets the location of its headers, tests and page, is then given in `registry_interfaces.json` (`"main_category": "rearrangement"`; without it, the generator stops); the other categories include it in their headers (`#include <mipp/cpp/cat/load.hpp>` gives `loadu_unzip2`) and list it in the documentation and the API Explorer.
 
 ---
 

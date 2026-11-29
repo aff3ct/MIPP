@@ -295,7 +295,8 @@ def generate_public_headers(output_dir="../include", granularity="coarse"):
                 f.write("#pragma once\n\n")
                 f.write(f'#include "mipp/internal/interfaces/{w_name}/common.{ext}"\n')
                 for fn in funcs:
-                    f.write(f'#include "mipp/internal/interfaces/{w_name}/functions/{cat}/{fn}.{ext}"\n')
+                    # a function listed in several categories: its headers are in its home category
+                    f.write(f'#include "mipp/internal/interfaces/{w_name}/functions/{_match_category(fn)}/{fn}.{ext}"\n')
 
         if granularity == "fine":
             cat_variants = sorted(list(set(v for fn in funcs for v in _get_supported_variants(fn))))
@@ -313,7 +314,7 @@ def generate_public_headers(output_dir="../include", granularity="coarse"):
                             f.write(f'#include "mipp/internal/interfaces/{w_name}/common.{ext}"\n')
                             for fn in funcs_in_v:
                                 if l in _lmuls_of(fn):
-                                    f.write(f'#include "mipp/internal/interfaces/{w_name}/functions/{cat}/{v}/{l}/{fn}.{ext}"\n')
+                                    f.write(f'#include "mipp/internal/interfaces/{w_name}/functions/{_match_category(fn)}/{v}/{l}/{fn}.{ext}"\n')
 
                 # 1b. Variant umbrella: cat/<v>/<cat>.{ext}
                 for v in cat_variants:
@@ -324,7 +325,7 @@ def generate_public_headers(output_dir="../include", granularity="coarse"):
                         f.write("#pragma once\n\n")
                         f.write(f'#include "mipp/internal/interfaces/{w_name}/common.{ext}"\n')
                         for fn in funcs_in_v:
-                            f.write(f'#include "mipp/internal/interfaces/{w_name}/functions/{cat}/{v}/{fn}.{ext}"\n')
+                            f.write(f'#include "mipp/internal/interfaces/{w_name}/functions/{_match_category(fn)}/{v}/{fn}.{ext}"\n')
 
                 # 1c. LMUL umbrella: cat/<l>/<cat>.{ext}
                 for l in cat_lmuls:
@@ -335,7 +336,7 @@ def generate_public_headers(output_dir="../include", granularity="coarse"):
                         f.write(f'#include "mipp/internal/interfaces/{w_name}/common.{ext}"\n')
                         for fn in funcs:
                             if l in _lmuls_of(fn):
-                                f.write(f'#include "mipp/internal/interfaces/{w_name}/functions/{cat}/{l}/{fn}.{ext}"\n')
+                                f.write(f'#include "mipp/internal/interfaces/{w_name}/functions/{_match_category(fn)}/{l}/{fn}.{ext}"\n')
 
     # 2. Per-function headers: mipp/{c, cpp, obj}/fun/<fn>.{h, hpp}
     for fn in interfaces:

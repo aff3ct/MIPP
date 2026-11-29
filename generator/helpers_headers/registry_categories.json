@@ -67,7 +67,11 @@
         "set0",
         "set0_k",
         "gather",
-        "loadu_expand"
+        "loadu_expand",
+        "loadu_unzip",
+        "loadu_unzip2",
+        "loadu_unzip3",
+        "loadu_unzip4"
     ],
     "logic": [
         "andb",
@@ -211,6 +215,10 @@
         "getfirst",
         "scatter",
         "storeu_compress",
-        "storeuf_compress"
+        "storeuf_compress",
+        "storeu_zip",
+        "storeu_zip2",
+        "storeu_zip3",
+        "storeu_zip4"
     ]
 }

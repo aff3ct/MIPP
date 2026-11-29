@@ -178,8 +178,8 @@ export function matchesQuery(entry, qClean, field = "all") {
     }
   }
 
-  // Category match
-  if (entry.category && entry.category.toLowerCase().includes(qClean)) {
+  // Category match (all the categories of the function)
+  if ((entry.categories || [entry.category]).some((c) => c && c.toLowerCase().includes(qClean))) {
     return { matches: true, matchedIntrinsic: null, matchedC99: null };
   }
 
@@ -213,8 +213,8 @@ export function filterEntries(data, state) {
   const results = [];
 
   for (const entry of data) {
-    // A. Category Filter
-    if (!state.selectedCategories.includes(entry.category)) {
+    // A. Category Filter: one of the categories of the function (a function may be listed in several)
+    if (!(entry.categories || [entry.category]).some((c) => state.selectedCategories.includes(c))) {
       continue;
     }
 

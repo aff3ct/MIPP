@@ -258,7 +258,7 @@ export function initApiDataIndexes(data, metadata = null) {
   if (metadata && metadata.categories && Array.isArray(metadata.categories) && metadata.categories.length > 0) {
     ALL_CATEGORIES = [...metadata.categories];
   } else if (data && Array.isArray(data)) {
-    ALL_CATEGORIES = Array.from(new Set(data.map((e) => e.category).filter(Boolean))).sort();
+    ALL_CATEGORIES = Array.from(new Set(data.flatMap((e) => e.categories || [e.category]).filter(Boolean))).sort();
   }
 
   if (!data || !Array.isArray(data)) return;

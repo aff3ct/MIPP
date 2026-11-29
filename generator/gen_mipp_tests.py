@@ -20,7 +20,7 @@ if os.path.exists(simd_ext_dir):
         if os.path.isdir(isa_path):
             sys.path.insert(1, isa_path)
 
-from registry import interfaces, categories
+from registry import interfaces, categories, main_category
 from helpers_tests import TestsBuilderEngine
 
 engine = None
@@ -32,12 +32,8 @@ objpath = tmp_path + "obj/"
 
 
 def _match_category(func: str) -> str:
-    for category in categories:
-        if func in categories[category]:
-            if category == "a_trier":
-                return "miscellaneous"
-            return category
-    return "miscellaneous"
+    """Main category of a function: the subdirectory of its tests, even when it is listed in several categories."""
+    return main_category(func)
 
 
 def clean_folder(folder_path: str) -> None:

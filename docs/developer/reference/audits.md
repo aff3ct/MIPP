@@ -16,7 +16,7 @@ The header-generator checks live in `generator/helpers_headers/input_validation.
 | All inputs | Valid against its JSON Schema (`generator/helpers_headers/schemas/`, `generator/helpers_tests/schemas/`, documented in [Registries](registries/index.md)): registries, ISA descriptors, templates and implementation files, `tests_specs.json`, `tests_templates.json`. The `<isa>_explorer.json` files are only validated by `gen_mipp_docs.py`. |
 | `registry_protos.json` | An argument may only have `"lmul": "ratio"` (the other `lmul` values are for `ret`). |
 | `registry_interfaces.json` | Every `proto_ref` exists in `registry_protos.json`. |
-| `registry_categories.json` | A function belongs to at most one category.<br>Every categorized function is declared. |
+| `registry_categories.json` | A function is listed at most once per category; a function listed in several categories gives its main category (`"main_category"` of `registry_interfaces.json`), one of them.<br>Every categorized function is declared. |
 | `registry_scalar_implems.json` | Every declared function has a scalar implementation, for exactly its declared datatypes.<br>Every function of the file is declared.<br>Every mask variant of a function is covered by an entry (`check_mipp_funcs_scalar_implems` in `gen_mipp_headers.py`). |
 | `<isa>_native_implems.json`<br>`<isa>_emu_implems.json` | Every implemented function and emulation dependency is declared.<br>The implemented datatypes are supported by the interface and by the ISA descriptor. |
 | `*_implems.json` | Every `template` / `template_ref` resolves to an existing template. |

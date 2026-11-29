@@ -52,6 +52,10 @@
                 "description": "`true` for the functions that move lanes across the register (reverse, slide, ziplo...), on the whole register and the whole LMUL group: the LMUL > 1 versions of the ISAs with a software LMUL are not two calls on the halves but the templates of `generic_emu_implems_lmulh.json` (a missing one is an error), and the half-vector of the ISAs whose d2 is a masked register goes through the scalar d2 function. Default `false`.",
                 "type": "boolean"
             },
+            "main_category": {
+                "description": "Main category of a function listed in several categories of `registry_categories.json` (required then, and one of them): the location of its headers (`mipp/internal/.../functions/<category>/`), of its tests and of its documentation page. The other categories only list it: their headers (`mipp/<api>/cat/<category>.h`) include it, and the documentation and the API Explorer show it in each of them. `loadu_unzip2` is a rearrangement listed with the loads.",
+                "type": "string"
+            },
             "cpp_name": {
                 "description": "Name of the function in the C++ APIs when it differs from the C name: `get_k` is `mipp::get`.",
                 "type": "string"

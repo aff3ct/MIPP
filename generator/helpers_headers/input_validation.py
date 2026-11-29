@@ -703,15 +703,28 @@ def validate_categories_config(categories_dict):
     validate_json_data(categories_dict, "categories_schema.json", label="registry_categories.json")
 
 def validate_categories_logical_integrity(categories_dict, interfaces_dict):
-    # 1. Check uniqueness (a function should not be in multiple categories)
+    # 1. A function listed in several categories gives its main category (`"main_category"` of registry_interfaces.json),
+    # which must be one of them; a function is listed once per category
     seen_funcs = {}
     for cat, funcs in categories_dict.items():
         for f in funcs:
-            if f in seen_funcs:
+            if cat in seen_funcs.get(f, []):
                 print(f"Error: Logical integrity check failed for registry_categories.json:", file=sys.stderr)
-                print(f"  - Function '{f}' is declared in multiple categories: '{seen_funcs[f]}' and '{cat}'.", file=sys.stderr)
+                print(f"  - Function '{f}' is listed twice in the category '{cat}'.", file=sys.stderr)
                 sys.exit(1)
-            seen_funcs[f] = cat
+            seen_funcs.setdefault(f, []).append(cat)
+    for f, cats in seen_funcs.items():
+        main = interfaces_dict.get(f, {}).get("main_category")
+        if len(cats) > 1 and main is None:
+            print(f"Error: Logical integrity check failed for registry_categories.json:", file=sys.stderr)
+            print(f"  - Function '{f}' is listed in several categories ({', '.join(cats)}): give its main category "
+                  f"with \"main_category\" in registry_interfaces.json.", file=sys.stderr)
+            sys.exit(1)
+        if main is not None and main not in cats:
+            print(f"Error: Logical integrity check failed for registry_interfaces.json:", file=sys.stderr)
+            print(f"  - The main category '{main}' of '{f}' is not one of its categories in registry_categories.json "
+                  f"({', '.join(cats)}).", file=sys.stderr)
+            sys.exit(1)
 
     # 2. Check for missing categorizations (audit warning)
     if "dead-code" in ACTIVE_AUDITS:

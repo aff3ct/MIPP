@@ -142,13 +142,12 @@ def expand_interfaces(raw_protos, raw_interfaces):
 
 
 def expand_categories(categories, derived):
-    """Adds the functions of the forms to the category of their base (in place), right after it."""
+    """Adds the functions of the forms to the categories of their base (in place), right after it."""
     for name, base in derived.items():
         for funcs in categories.values():
             if base in funcs and name not in funcs:
                 funcs.insert(funcs.index(base) + 1 + sum(1 for f in funcs if f.startswith(base + "_")
                                                            and derived.get(f) == base), name)
-                break
 
 
 def expand_scalar_implems(raw_scalar_implems, raw_interfaces, derived):

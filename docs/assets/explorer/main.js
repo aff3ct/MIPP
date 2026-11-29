@@ -112,8 +112,9 @@ function mountAppShell(appEl) {
   for (const c of ALL_CATEGORIES) catCounts[c] = 0;
   for (const e of apiData) {
     if (e.form_of) continue; // the forms of a function are in its card
-    if (e.category && catCounts[e.category] !== undefined) {
-      catCounts[e.category]++;
+    // a function listed in several categories counts in each of them
+    for (const c of e.categories || [e.category]) {
+      if (c && catCounts[c] !== undefined) catCounts[c]++;
     }
   }
 

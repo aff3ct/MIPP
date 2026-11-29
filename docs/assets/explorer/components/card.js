@@ -274,7 +274,7 @@ export function renderCard(entry, matchedIntrinsic = null, matchedC99 = null) {
               <input type="checkbox" data-compare="${escapeHtml(entry.name)}" data-compare-name="${escapeHtml(entry.name)}" ${isCompared ? "checked" : ""} title="Add to comparison">
             </label>`}
             <span class="mipp-card-name">${escapeHtml(entry.label || entry.form_of || entry.name)}</span>
-            <span class="mipp-cat-badge">${escapeHtml(entry.category)}</span>
+            ${(entry.categories || [entry.category]).map((c) => `<span class="mipp-cat-badge">${escapeHtml(c)}</span>`).join("")}
             ${renderFormSelector(entry, "data-card-form")}
             ${variantBadgesHtml}
             ${entry.imm

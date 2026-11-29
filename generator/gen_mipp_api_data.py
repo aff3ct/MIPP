@@ -831,12 +831,9 @@ def generate_mipp_api_data(project_root=None):
     api_entries = []
 
     for func, func_def in interfaces.items():
-        # Identify category
-        cat_name = "arithmetic"
-        for cat, flist in categories.items():
-            if func in flist:
-                cat_name = cat
-                break
+        # Main category (the page of the function) and all its categories (the filters of the Explorer)
+        cat_name = func_def.get("main_category", "arithmetic")
+        cat_names = func_def.get("categories") or [cat_name]
 
         doc_meta = funcs_docs.get(func, {})
         description = doc_meta.get("description", f"MIPP vector primitive {func}.")
@@ -1114,6 +1111,7 @@ def generate_mipp_api_data(project_root=None):
         entry = {
             "name": func,
             "category": cat_name,
+            "categories": cat_names,
             "traits": traits,
             "description": description,
             "latex": latex,

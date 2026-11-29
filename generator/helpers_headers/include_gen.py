@@ -89,21 +89,12 @@ def _get_include_path(func, layer):
         return f"functions/{category}/{include_name}"
 
 
-#copied from gen_mipp_tests, should prolly move all to tools.py
 def _match_category(func):
     """
-    helper to match a func to an entry in categories.
-    This is used to write files in the relevant subdir for their category.
+    Main category of a function (registry.main_category): the subdirectory of its headers, even when it is listed in
+    several categories.
     """
-    if func == "common":
-        return "common"
-    
-    for category in categories:
-        if func in categories[category]:
-            if category == "a_trier":
-                return "miscellaneous"
-            return category
-    return "miscellaneous"
+    return main_category(func)
 
 def _get_implem_status_requirements_all_dt_keys(funcs, f):
     """

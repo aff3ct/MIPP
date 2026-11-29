@@ -1,7 +1,7 @@
 {
     "$schema": "http://json-schema.org/draft-07/schema#",
     "title": "Categories",
-    "description": "Functional categories of the MIPP functions. Each function of `registry_interfaces.json` belongs to exactly one category. The category sets the location of the generated headers (`mipp/internal/.../functions/<category>/`) and of the test sources (`tests/src/<api>/<category>/`), and the grouping of the Function Support pages.\n\nChecked when the file is loaded: a function is in at most one category, and every listed function is declared in `registry_interfaces.json`. A declared function that is in no category gets a `dead-code` warning.",
+    "description": "Functional categories of the MIPP functions. Each function of `registry_interfaces.json` is listed in one category or more. Its main category sets the location of the generated headers (`mipp/internal/.../functions/<category>/`), of the test sources (`tests/src/<api>/<category>/`) and of its Function Support page: the only category of the function, or, for a function listed in several categories, the one given by `\"main_category\"` in `registry_interfaces.json`. Every category of the function includes it in its headers (`mipp/<api>/cat/<category>.h`) and lists it in the documentation and the API Explorer (`loadu_unzip2` is a rearrangement listed with the loads).\n\nChecked when the file is loaded: a function is listed at most once per category, a function listed in several categories has a main category among them, and every listed function is declared in `registry_interfaces.json`. A declared function that is in no category gets a `dead-code` warning.",
     "examples": [
         {
             "arithmetic": [

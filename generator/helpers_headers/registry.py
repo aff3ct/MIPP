@@ -59,6 +59,19 @@ class VariantSet:
 # `variants` values of registry_scalar_implems.json -> internal names of the scalar generator.
 _SCALAR_VARIANT_TO_INTERNAL = {"u": "no_mask", "m": "mask", "z": "maskz", "s": "masks"}
 
+# Main category of each function and all its categories (main first), filled by _load_funcs_registry
+main_categories = {}
+all_categories = {}
+
+
+def main_category(func):
+    """Main category of `func`: the directory of its headers, tests and documentation page ("common" for the common
+    header, "miscellaneous" for a function in no category)."""
+    if func == "common":
+        return "common"
+    return main_categories.get(func, "miscellaneous")
+
+
 def _load_funcs_registry():
     current_dir = os.path.dirname(os.path.abspath(__file__))
 
@@ -92,6 +105,19 @@ def _load_funcs_registry():
 
     validate_categories_logical_integrity(categories, raw_interfaces)
     validate_scalar_implems_logical_integrity(raw_scalar_implems, raw_interfaces)
+
+    # Categories of each function, in the order of registry_categories.json. A function may be listed in several
+    # categories (loadu_unzip2: rearrangement and load); its main category, which sets the location of its headers,
+    # tests and documentation page, is then given by `"main_category"` in registry_interfaces.json (a scalar form inherits
+    # the one of its base). The other categories only list it (category headers, documentation, API Explorer).
+    memberships = {}
+    for cat, funcs in categories.items():
+        for f in funcs:
+            memberships.setdefault(f, []).append(cat)
+    for f, cats in memberships.items():
+        main = raw_interfaces.get(f, {}).get("main_category", cats[0])
+        main_categories[f] = main
+        all_categories[f] = [main] + [c for c in cats if c != main]
 
     def resolve_fixed_datatype(fd):
         if fd is False:
@@ -146,7 +172,10 @@ def _load_funcs_registry():
             "imm": v.get("imm"),
             # values of the lanes outside of which the function is undefined (scalar simulator of the docs)
             "domain": v.get("domain"),
-            "variants": VariantSet.from_variants(v["variants"])
+            "variants": VariantSet.from_variants(v["variants"]),
+            # main category (headers, tests, documentation page) and all the categories of the function
+            "main_category": main_categories.get(k, "miscellaneous"),
+            "categories": all_categories.get(k, []),
         }
         if "cpp_name" in v:
             interfaces[k]["cpp_name"] = v["cpp_name"]

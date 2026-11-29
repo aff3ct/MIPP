@@ -525,7 +525,7 @@ def write_mipp_infos(mipp_infos, base_dir):
                 print("| :--- | " + " | ".join([":---:"] * len(dttypes)) + " |", file=f)
                 for func in single_type_funcs:
                     func_info = isa_info.get_func_info(func)
-                    line = f"| [{func}](../funcs_support/{category}/{page_of(func)}.md) | "
+                    line = f"| [{func}](../funcs_support/{interfaces[func]['main_category']}/{page_of(func)}.md) | "
                     for dtype in dttypes:
                         dtype_check = f"{dtype},{dtype}" if func in ("gather", "scatter") else dtype
                         if dtype_check in interfaces[func]["datatypes"]:
@@ -627,7 +627,7 @@ def write_mipp_infos_masked(mipp_infos, base_dir):
                         if not exists_msk_in_func(func, mkind) or is_pair_function(func):
                             continue
                         func_info = isa_info.get_func_info(func)
-                        line = f"| [{func}](../funcs_support/{category}/{page_of(func)}.md) | "
+                        line = f"| [{func}](../funcs_support/{interfaces[func]['main_category']}/{page_of(func)}.md) | "
                         for dtype in dttypes:
                             dtype_check = f"{dtype},{dtype}" if func in ("gather", "scatter") else dtype
                             if dtype_check in interfaces[func]["datatypes"] and interfaces[func]["variants"].is_supported(mkind):
@@ -752,10 +752,9 @@ class SpecFuncInfo:
         self.dttypes = interfaces[func]["datatypes"]
         self.variant_set = interfaces[func].get("variants", None)
 
-        for category, funcs in categories.items():
-            if func in funcs:
-                self.category = category
-                break
+        # main category (the directory of the page), and all the categories of the function
+        self.category = interfaces[func].get("main_category", "miscellaneous")
+        self.categories = interfaces[func].get("categories", [self.category])
 
     def get_cpp_func_name(self):
         # name in the C++ APIs given by the registry: the scalar forms are overloads of their base (`sub_sv` is
@@ -1192,6 +1191,11 @@ class SpecFuncInfo:
                     f"{pad(f'#include <mipp/{flavor_dir}/cat/{example_var}/{self.category}.{ext}>')}// 1D: {var_desc}",
                     f"{pad(f'#include <mipp/{flavor_dir}/cat/m2/{self.category}.{ext}>')}// 1D: LMUL=2 only (*)",
                     f"{pad(f'#include <mipp/{flavor_dir}/cat/{example_var}/m2/{self.category}.{ext}>')}// 2D: {var_lmul_desc}",
+                ]
+                # the other categories of the function include it too
+                headers += [f"{pad(f'#include <mipp/{flavor_dir}/cat/{c}.{ext}>')}// also in the category '{c}'"
+                            for c in self.categories if c != self.category]
+                headers += [
                     "",
                     "// Option 3: Function level (recommended for minimal dependencies)",
                     f"{pad(f'#include <mipp/{flavor_dir}/fun/{self.func_name}.{ext}>')}// all variants & LMULs",
@@ -1480,7 +1484,7 @@ Explore hardware acceleration matrices by instruction set architecture:
 
 def write_funcs_support_index(base_dir, categories):
     file_path = os.path.join(base_dir, "index.md")
-    n_funcs = sum(1 for funcs in categories.values() for func in funcs if func not in FORM_BASE)
+    n_funcs = len({func for funcs in categories.values() for func in funcs if func not in FORM_BASE})
     with open(file_path, "w", encoding="utf-8") as f:
         print(f"""# Function Reference & Implementation Directory
 
@@ -1531,7 +1535,7 @@ Each function reference page provides:
                 forms_note = ""
                 if func in FORM_GROUPS:
                     forms_note = " Scalar forms: " + ", ".join(f"`{letters}`" for letters, _ in FORM_GROUPS[func][1:]) + "."
-                print(f"- [`{func}`]({cat}/{func}.md): {desc}{forms_note}", file=f)
+                print(f"- [`{func}`]({interfaces[func]['main_category']}/{func}.md): {desc}{forms_note}", file=f)
             print("", file=f)
 
 
