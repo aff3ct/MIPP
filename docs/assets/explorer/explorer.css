@@ -4403,6 +4403,17 @@ html:has(.mipp-modal-backdrop.active) {
   padding: 0.6rem 0.7rem 0.7rem;
 }
 
+/* the result and the output scalars (`*s0` of argmin / argmax): the spacing of the operands */
+.mipp-sim-output {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.mipp-sim-output:empty {
+  display: none;
+}
+
 .mipp-sim-arg-head {
   display: flex;
   align-items: baseline;
