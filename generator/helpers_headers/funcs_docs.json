@@ -395,7 +395,7 @@
     "latex": "\\text{res}_i = \\sqrt{vd0_i^2 + vd1_i^2}"
   },
   "insert": {
-    "description": "Returns the register with its lane `s1` replaced by the scalar `s0` (the inverse of `get`); `s1` must be in $[0, N)$, a value out of the range is undefined behavior. It goes through memory (a store, the scalar, a load), which GCC and Clang turn into an insertion instruction (`pinsrd`, `insertps`, `ins`...) when `s1` is a constant.",
+    "description": "Returns the register with its lane `s1` replaced by the scalar `s0` (the inverse of `get`); `s1` must be in $[0, N)$, a value out of the range is undefined behavior. With a variable `s1`: a broadcast of `s0` under the mask of the lane on AVX-512 (2 instructions), a merging `dup` on SVE, `vmv.s.x` then a `vslideup` of `vl = s1 + 1` lanes on RVV, and elsewhere a `select` of the broadcast `s0` where the indices of the lanes equal `s1` (no round trip through memory). With a constant `s1` (`insert<S>(v, x)`, or a constant argument once inlined): the insertion instructions `pinsrb` / `pinsrw` / `pinsrd` / `pinsrq` / `insertps` on SSE, `vpinsr` or a blend on AVX, `ins` (`vsetq_lane`) on NEON.",
     "latex": "\\text{res}_i = \\begin{cases} s0 & \\text{if } i = s1 \\\\ vd0_i & \\text{otherwise} \\end{cases}"
   },
   "zip": {

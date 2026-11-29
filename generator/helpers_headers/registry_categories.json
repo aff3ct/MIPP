@@ -98,7 +98,11 @@
         "rshift",
         "rshift_vs",
         "rshiftl",
-        "rshiftl_vs"
+        "rshiftl_vs",
+        "all",
+        "none",
+        "any",
+        "testz"
     ],
     "math": [
         "abs",

@@ -895,7 +895,7 @@
                 "int16,int32"
             ],
             "template": "dot2_madd",
-            "if": "defined(__AVX512BW__)"
+            "if": "defined(__AVX512BW__) && !(defined(__AVX512VNNI__))"
         }
     ],
     "dot4": [
@@ -916,7 +916,17 @@
                 "uint8,int32"
             ],
             "template": "dot4_madd",
-            "if": "defined(__AVX512BW__)"
+            "if": "defined(__AVX512BW__) && !(defined(__AVX512VNNI__))"
+        }
+    ],
+    "insert": [
+        {
+            "instr_name": "vbroadcastss / vbroadcastsd (masked)",
+            "datatypes": [
+                "float32",
+                "float64"
+            ],
+            "template": "insert_mask_broadcast"
         }
     ]
 }

@@ -38,5 +38,14 @@
             "res.vd = {% if dt_par.category == 'float' %}_mm256_permute4x64_pd(vd0.vd, {{ imm * 85 }}){% else %}_mm256_permute4x64_epi64(vd0.vd, {{ imm * 85 }}){% endif %};",
             "return res;"
         ]
+    },
+    "insert_avx": {
+        "format": "long",
+        "code": [
+            "{% set c = dt_par.category %}{% set b = dt_par.n_bits %}%vd<tp>% res;",
+            "{% if c == 'float' %}res.vd = _mm256_blend_{{ isa_dt_par.data_ext }}(vd0.vd, _mm256_set1_{{ isa_dt_par.data_ext }}(s0), {{ 2 ** imm }});",
+            "{% else %}res.vd = _mm256_insert_epi{{ b }}(vd0.vd, ({{ 'long long' if b == 64 else 'int' }})s0, {{ imm }});{% endif %}",
+            "return res;"
+        ]
     }
 }

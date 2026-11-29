@@ -51,5 +51,38 @@
             "template": "slide_b128_alignr",
             "if": "defined(__AVX2__)"
         }
+    ],
+    "insert": [
+        {
+            "instr_name": "vblendps / vblendpd",
+            "datatypes": [
+                "float32",
+                "float64"
+            ],
+            "template": "insert_avx",
+            "if": "defined(__AVX__)"
+        },
+        {
+            "instr_name": "vpinsr + vinsertf128",
+            "datatypes": [
+                "int8",
+                "uint8",
+                "int16",
+                "uint16",
+                "int32",
+                "uint32"
+            ],
+            "template": "insert_avx",
+            "if": "defined(__AVX__)"
+        },
+        {
+            "instr_name": "vpinsrq + vinsertf128",
+            "datatypes": [
+                "int64",
+                "uint64"
+            ],
+            "template": "insert_avx",
+            "if": "defined(__AVX__) && defined(__x86_64__)"
+        }
     ]
 }

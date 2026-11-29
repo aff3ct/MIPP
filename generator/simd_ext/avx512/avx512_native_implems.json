@@ -5072,5 +5072,28 @@
             "template": "dot_acc3",
             "if": "defined(__AVX512VNNI__)"
         }
+    ],
+    "insert": [
+        {
+            "instr_name": "vpbroadcastd / vpbroadcastq (masked)",
+            "datatypes": [
+                "int32",
+                "uint32",
+                "int64",
+                "uint64"
+            ],
+            "template": "insert_mask_set1"
+        },
+        {
+            "instr_name": "vpbroadcastb / vpbroadcastw (masked)",
+            "datatypes": [
+                "int8",
+                "uint8",
+                "int16",
+                "uint16"
+            ],
+            "template": "insert_mask_set1",
+            "if": "defined(__AVX512BW__)"
+        }
     ]
 }

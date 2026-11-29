@@ -1052,5 +1052,12 @@
             ],
             "template": "rea_ziplo"
         }
+    ],
+    "insert": [
+        {
+            "instr_name": "vmv.s.x + vslideup",
+            "datatypes": "all_datatypes",
+            "template": "insert_slideup"
+        }
     ]
 }

@@ -1053,5 +1053,13 @@
     "dot_acc3": {
         "format": "short",
         "code": "{{ isa.prefix }}_{{ instr_name }}(vd0.vd, vd1.vd, vd2.vd);"
+    },
+    "insert_mask_set1": {
+        "format": "long",
+        "code": [
+            "{% set b = dt_par.n_bits %}{% set k = '__mmask' ~ (512 // dt_par.n_bits) %}%vd<tp>% res;",
+            "res.vd = _mm512_mask_set1_epi{{ b }}(vd0.vd, ({{ k }})((uint64_t)1 << s1), ({{ 'long long' if b == 64 else 'int' }})s0);",
+            "return res;"
+        ]
     }
 }

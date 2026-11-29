@@ -83,6 +83,10 @@ void check_value()
 		REQUIRE(mipp::get(a, S) == mipp::get(a, (uint32_t)v));
 		REQUIRE(mipp::get<S>(a) == mipp::get(a, (uint32_t)v));
 		REQUIRE(mipp::get<S>(oa) == mipp::get(a, (uint32_t)v));
+		const T x = static_cast<T>(42);
+		MIPP_CHECK_IMM(insert, a, x);
+		INFO("obj insert: S = " << S << ", LMUL = " << LMUL);
+		require_same<T, LMUL>(mipp::insert(oa, x, S).vd, mipp::insert(a, x, v));
 	}
 	if constexpr (S <= nb)
 	{

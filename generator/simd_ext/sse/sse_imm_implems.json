@@ -45,5 +45,45 @@
             "template": "slide_bsrli",
             "if": "defined(__SSE2__)"
         }
+    ],
+    "insert": [
+        {
+            "instr_name": "pinsrw",
+            "datatypes": [
+                "int16",
+                "uint16"
+            ],
+            "template": "insert_sse",
+            "if": "defined(__SSE2__)"
+        },
+        {
+            "instr_name": "movsd / unpcklpd",
+            "datatypes": [
+                "float64"
+            ],
+            "template": "insert_sse",
+            "if": "defined(__SSE2__)"
+        },
+        {
+            "instr_name": "pinsrb / pinsrd / insertps",
+            "datatypes": [
+                "int8",
+                "uint8",
+                "int32",
+                "uint32",
+                "float32"
+            ],
+            "template": "insert_sse",
+            "if": "defined(__SSE4_1__)"
+        },
+        {
+            "instr_name": "pinsrq",
+            "datatypes": [
+                "int64",
+                "uint64"
+            ],
+            "template": "insert_sse",
+            "if": "defined(__SSE4_1__) && defined(__x86_64__)"
+        }
     ]
 }

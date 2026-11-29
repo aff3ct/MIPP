@@ -38,5 +38,15 @@
             "res.vd = _mm_shuffle_epi8(vd0.vd, _mm_set1_epi8({{ imm }}));",
             "return res;"
         ]
+    },
+    "insert_sse": {
+        "format": "long",
+        "code": [
+            "{% set c = dt_par.category %}{% set b = dt_par.n_bits %}%vd<tp>% res;",
+            "{% if c == 'float' and b == 32 %}res.vd = _mm_insert_ps(vd0.vd, _mm_set_ss(s0), {{ imm * 16 }});",
+            "{% elif c == 'float' %}res.vd = {% if imm == 0 %}_mm_move_sd(vd0.vd, _mm_set_sd(s0)){% else %}_mm_unpacklo_pd(vd0.vd, _mm_set_sd(s0)){% endif %};",
+            "{% else %}res.vd = _mm_insert_epi{{ b }}(vd0.vd, ({{ 'long long' if b == 64 else 'int' }})s0, {{ imm }});{% endif %}",
+            "return res;"
+        ]
     }
 }

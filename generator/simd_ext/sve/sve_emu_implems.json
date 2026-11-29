@@ -503,5 +503,12 @@
             "variant": "z",
             "template": "mask_xorsign_z"
         }
+    ],
+    "insert": [
+        {
+            "instr_name": "dup (merging)",
+            "datatypes": "all_datatypes",
+            "template": "insert_dup_m"
+        }
     ]
 }

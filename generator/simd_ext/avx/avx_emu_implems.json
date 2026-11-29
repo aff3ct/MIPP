@@ -1002,7 +1002,7 @@
                 "int16,int32"
             ],
             "template": "dot2_madd",
-            "if": "defined(__AVX2__)"
+            "if": "defined(__AVX2__) && !(defined(__AVX512VNNI__) && defined(__AVX512VL__))"
         }
     ],
     "dot4": [
@@ -1023,7 +1023,7 @@
                 "uint8,int32"
             ],
             "template": "dot4_madd",
-            "if": "defined(__AVX2__)"
+            "if": "defined(__AVX2__) && !(defined(__AVX512VNNI__) && defined(__AVX512VL__))"
         }
     ]
 }

@@ -347,7 +347,7 @@
         "code": [
             "{% set de = isa_dt_par.data_ext %}{% set dr = isa_dt_ret.data_ext %}// the 32-bit products of the low and of the high halves, then the sums of the pairs",
             "%vd<tr>% res;",
-            "res.vd = vaddq_{{ dr }}(vd0.vd, vpaddq_{{ dr }}(vmull_{{ de }}(vget_low_{{ de }}(vd1.vd), vget_low_{{ de }}(vd2.vd)), vmull_high_{{ de }}(vd1.vd, vd2.vd)));",
+            "res.vd = {{ isa.prefix }}addq_{{ dr }}(vd0.vd, {{ isa.prefix }}paddq_{{ dr }}({{ isa.prefix }}mull_{{ de }}({{ isa.prefix }}get_low_{{ de }}(vd1.vd), {{ isa.prefix }}get_low_{{ de }}(vd2.vd)), {{ isa.prefix }}mull_high_{{ de }}(vd1.vd, vd2.vd)));",
             "return res;"
         ]
     }

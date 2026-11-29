@@ -260,11 +260,18 @@
     "insert": {
         "format": "long",
         "code": [
-            "// through memory: the group, its lane s1 replaced by s0",
-            "%s<tp>% t[%N<tp>%];",
-            "%storeu<tp>%(t, vd0);",
-            "t[s1] = s0;",
-            "return %loadu<tp>%(t);"
+            "{% if lmul == 1 %}",
+            "return %insert<tp>%(vd0, s0, s1);",
+            "{% else %}",
+            "// the half of the group that holds the lane s1 (an index of int32_t: the lanes of a group may exceed the",
+            "// range of the elements, 512 int8 lanes for an AVX-512 group of LMUL 8)",
+            "%vd<tp>% res = vd0;",
+            "if (s1 < (int32_t)(%N<tp>% / 2))",
+            "\tres.lo = %insert<c:tp|b:tp|m:tp/2>%(vd0.lo, s0, s1);",
+            "else",
+            "\tres.hi = %insert<c:tp|b:tp|m:tp/2>%(vd0.hi, s0, s1 - (int32_t)(%N<tp>% / 2));",
+            "return res;",
+            "{% endif %}"
         ]
     },
     "iota": {

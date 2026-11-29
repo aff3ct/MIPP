@@ -318,5 +318,14 @@
             "res.vd = {% if dt_par.category == 'uint' %}svdup_n_u{{ dt_par.n_bits }}_z(vm0.vm, (uint{{ dt_par.n_bits }}_t)-1){% else %}svreinterpret_{{ isa_dt_par.data_ext }}_u{{ dt_par.n_bits }}(svdup_n_u{{ dt_par.n_bits }}_z(vm0.vm, (uint{{ dt_par.n_bits }}_t)-1)){% endif %};",
             "return res;"
         ]
+    },
+    "insert_dup_m": {
+        "format": "long",
+        "code": [
+            "{% set b = dt_par.n_bits %}{% set u = 'u' ~ b %}// s0 broadcast in the lane whose index is s1 (merging dup)",
+            "%vd<tp>% res;",
+            "res.vd = svdup_n_{{ isa_dt_par.data_ext }}_m(vd0.vd, svcmpeq_n_{{ u }}(svptrue_b{{ b }}(), svindex_{{ u }}(0, 1), (uint{{ b }}_t)s1), s0);",
+            "return res;"
+        ]
     }
 }

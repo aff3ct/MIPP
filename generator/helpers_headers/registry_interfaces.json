@@ -39,6 +39,7 @@
         "forms": ["vs"]
     },
     "all": {
+        "main_category": "reduction",
         "cpp_ret": "bool",
         "proto_ref": "ret_i32_1arg_msk",
         "datatypes": "all_datatypes",
@@ -74,6 +75,7 @@
         "cpp_name": "andnb"
     },
     "any": {
+        "main_category": "reduction",
         "cpp_ret": "bool",
         "proto_ref": "ret_i32_1arg_msk",
         "datatypes": "all_datatypes",
@@ -717,6 +719,7 @@
         "variants": ["u", "m", "z", "s"]
     },
     "none": {
+        "main_category": "reduction",
         "cpp_ret": "bool",
         "proto_ref": "ret_i32_1arg_msk",
         "datatypes": "all_datatypes",
@@ -1131,6 +1134,7 @@
       "variants": ["u", "m", "z", "s"]
     },
     "testz": {
+        "main_category": "reduction",
         "cpp_ret": "bool",
         "proto_ref": "ret_i32_2args_msk",
         "datatypes": "all_datatypes",

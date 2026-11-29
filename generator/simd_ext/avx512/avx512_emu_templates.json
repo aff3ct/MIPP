@@ -460,5 +460,15 @@
             "res.vd = _mm512_add_epi32(vd0.vd, _mm512_madd_epi16(vd1.vd, vd2.vd));",
             "return res;"
         ]
+    },
+    "insert_mask_broadcast": {
+        "format": "long",
+        "code": [
+            "// s0 broadcast under the mask of the lane s1",
+            "%vd<tp>% res;",
+            "{% if dt_par.n_bits == 32 %}res.vd = _mm512_mask_broadcastss_ps(vd0.vd, (__mmask16)(1u << s1), _mm_set_ss(s0));",
+            "{% else %}res.vd = _mm512_mask_broadcastsd_pd(vd0.vd, (__mmask8)(1u << s1), _mm_set_sd(s0));{% endif %}",
+            "return res;"
+        ]
     }
 }
