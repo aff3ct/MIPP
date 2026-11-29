@@ -213,6 +213,10 @@
             "return {{ isa.prefix }}{{ instr_name }}_{{ isa_dt_par.data_ext }}(vm0.vm, vd0.vd);"
         ]
     },
+    "scale": {
+        "format": "short",
+        "code": "{{ isa.prefix }}scale_{{ isa_dt_par.data_ext }}_x(svptrue_{{ isa_dt_par.data_ext_logi }}(), vd0.vd, vd1.vd);"
+    },
     "scatter": {
         "format": "short",
         "code": "{{ isa.prefix }}st1_scatter_u{{ dt_par.n_bits }}index_{{ isa_dt_par.data_ext }}(svptrue_{{ isa_dt_par.data_ext_logi }}(), p0, vd0.vd, vd1.vd);"

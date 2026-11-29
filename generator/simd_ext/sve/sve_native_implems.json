@@ -923,6 +923,13 @@
             "template": "isnan_float"
         }
     ],
+    "ldexp": [
+        {
+            "instr_name": "scale",
+            "datatypes": "all_float",
+            "template": "scale"
+        }
+    ],
     "load": [
         {
             "instr_name": "ld1",

@@ -69,6 +69,10 @@
             "return res;"
         ]
     },
+    "ldexp_scalef": {
+        "format": "short",
+        "code": "{{ isa.prefix }}_scalef_{{ isa_dt_par.data_ext }}(vd0.vd, {% if dt_par.n_bits == 32 %}{{ isa.prefix }}_cvtepi32_ps(vd1.vd){% else %}{{ isa.prefix }}_cvtepi64_pd(vd1.vd){% endif %});"
+    },
     "lshift8": {
         "format": "long",
         "code": [

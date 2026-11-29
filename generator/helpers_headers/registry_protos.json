@@ -529,6 +529,25 @@
             }
         ]
     },
+    "ret_reg_2args_reg_ireg": {
+        "ret": {
+            "type": "reg",
+            "fixeddatatype": false,
+            "charac": "WO"
+        },
+        "args": [
+            {
+                "type": "reg",
+                "fixeddatatype": false,
+                "charac": "RO"
+            },
+            {
+                "type": "reg",
+                "fixeddatatype": "int",
+                "charac": "RO"
+            }
+        ]
+    },
     "ret_reg_2args_reg_lmul_up": {
         "ret": {
             "type": "reg",

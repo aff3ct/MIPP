@@ -223,6 +223,8 @@ def index_reg_type_cpp(reg, fixed_dtype, lmul):
     are written without their `details::` namespace, as the ISA parameter is left out."""
     if fixed_dtype == "uint":  # permute: unsigned integers of the width of T
         return f"{reg}<uint_of<T>" + ("" if lmul == 1 else f", {lmul}") + ">"
+    if fixed_dtype == "int":  # ldexp: signed integers of the width of T
+        return f"{reg}<int_of<T>" + ("" if lmul == 1 else f", {lmul}") + ">"
     if fixed_dtype == "ret":  # gather / scatter: one index per lane, so an LMUL of its own
         return f"{reg}<T_IDX, idx_lmul<T, T_IDX>({lmul})>"
     return None

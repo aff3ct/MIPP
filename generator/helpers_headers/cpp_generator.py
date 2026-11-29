@@ -83,6 +83,7 @@ namespace mipp
     print("{ return lmul_idx > 0 ? idx_lmul_frac(lmul_idx * (int)sizeof(T), (int)sizeof(U)) : idx_lmul_frac((int)sizeof(T), -lmul_idx * (int)sizeof(U)); }", file=file_common_enum)
     # unsigned type of the width of T: indices of permute (`"fixeddatatype": "uint"`)
     print("template <typename T> struct uint_of { typedef typename std::conditional<sizeof(T) == 1, uint8_t, typename std::conditional<sizeof(T) == 2, uint16_t, typename std::conditional<sizeof(T) == 4, uint32_t, uint64_t>::type>::type>::type type; };", file=file_common_enum)
+    print("template <typename T> struct int_of { typedef typename std::conditional<sizeof(T) == 1, int8_t, typename std::conditional<sizeof(T) == 2, int16_t, typename std::conditional<sizeof(T) == 4, int32_t, int64_t>::type>::type>::type type; };", file=file_common_enum)
     # a lane of a mask (or the int32_t of a test of masks) as a bool: its bits, not its value (the active lane of a
     # float mask is a NaN, an inactive one could be -0.0 on some targets)
     print("template <typename T> inline bool mask_lane(const T v) { typename uint_of<T>::type b; std::memcpy(&b, &v, sizeof(b)); return b != 0; }", file=file_common_enum)
@@ -343,6 +344,9 @@ def _tpl_scalar_for_arg(arg):
         if arg["fixeddatatype"] == "uint":
             # unsigned integers of the width of T (indices of permute)
             return "typename details::uint_of<T>::type"
+        if arg["fixeddatatype"] == "int":
+            # signed integers of the width of T (exponents of ldexp)
+            return "typename details::int_of<T>::type"
         if arg["fixeddatatype"] not in datatypes and arg["fixeddatatype"] in all_categories:
                 return "U"
         elif arg["fixeddatatype"] in datatypes:

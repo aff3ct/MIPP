@@ -1500,6 +1500,31 @@
             "return %select<tp>%(tiny, vd0, %select<tp>%(small, r, d));"
         ]
     },
+    "ldexp": {
+        "format": "long",
+        "code": [
+            "// x * 2^n with a single rounding: the exponent field is replaced when the result is normal; a subnormal result is",
+            "// m * 2^(e + off) * 2^-off with m in [1, 2): the first product is exact, only the last one rounds",
+            "%vd<c:int|b:tp>% n = %min<c:int|b:tp>%(%max<c:int|b:tp>%(vd1, %set1<c:int|b:tp>%(-{{ '400' if dt_par.n_bits == 32 else '2500' }})), %set1<c:int|b:tp>%({{ '400' if dt_par.n_bits == 32 else '2500' }}));",
+            "// a subnormal x is scaled by 2^s first, and s is subtracted from its exponent",
+            "%vm<tp>% sub = %cmplt<tp>%(%abs<tp>%(vd0), %set1<tp>%({{ '1.17549435082228751e-38f' if dt_par.n_bits == 32 else '2.2250738585072014e-308' }}));",
+            "%vd<tp>% sx = %select<tp>%(sub, %mul<tp>%(vd0, %set1<tp>%({{ '4294967296.0f' if dt_par.n_bits == 32 else '18446744073709551616.0' }})), vd0);",
+            "%vd<c:int|b:tp>% bits = %cast<tp,c:int|b:tp>%(sx);",
+            "%vd<c:int|b:tp>% k = %add<c:int|b:tp>%(%andb<c:int|b:tp>%(%rshiftl_vs<c:int|b:tp>%(bits, {{ '23' if dt_par.n_bits == 32 else '52' }}), %set1<c:int|b:tp>%({{ '255' if dt_par.n_bits == 32 else '2047' }})), n);",
+            "k = %select<c:int|b:tp>%(%cast_k<tp,c:int|b:tp>%(sub), %sub<c:int|b:tp>%(k, %set1<c:int|b:tp>%({{ '32' if dt_par.n_bits == 32 else '64' }})), k);",
+            "// k: the biased exponent of the result; keep: the sign and the mantissa of x",
+            "%vd<c:int|b:tp>% keep = %andb<c:int|b:tp>%(bits, %set1<c:int|b:tp>%({{ '(int32_t)0x807FFFFF' if dt_par.n_bits == 32 else '(int64_t)0x800FFFFFFFFFFFFFLL' }}));",
+            "%vd<c:int|b:tp>% normal = %orb<c:int|b:tp>%(keep, %lshift_vs<c:int|b:tp>%(k, {{ '23' if dt_par.n_bits == 32 else '52' }}));",
+            "%vd<c:int|b:tp>% inf = %orb<c:int|b:tp>%(%andb<c:int|b:tp>%(bits, %set1<c:int|b:tp>%({{ '(int32_t)0x80000000' if dt_par.n_bits == 32 else '(int64_t)0x8000000000000000LL' }})), %set1<c:int|b:tp>%({{ '0x7F800000' if dt_par.n_bits == 32 else '0x7FF0000000000000LL' }}));",
+            "%vd<tp>% m = %cast<c:int|b:tp,tp>%(%orb<c:int|b:tp>%(keep, %set1<c:int|b:tp>%({{ '0x3F800000' if dt_par.n_bits == 32 else '0x3FF0000000000000LL' }})));",
+            "%vd<c:int|b:tp>% kc = %max<c:int|b:tp>%(k, %set1<c:int|b:tp>%({{ '-63' if dt_par.n_bits == 32 else '-127' }}));",
+            "%vd<tp>% tiny = %mul<tp>%(%mul<tp>%(m, %cast<c:int|b:tp,tp>%(%lshift_vs<c:int|b:tp>%(%add<c:int|b:tp>%(kc, %set1<c:int|b:tp>%({{ '64' if dt_par.n_bits == 32 else '128' }})), {{ '23' if dt_par.n_bits == 32 else '52' }}))), %set1<tp>%({{ '5.42101086242752217e-20f' if dt_par.n_bits == 32 else '2.9387358770557188e-39' }}));",
+            "%vd<c:int|b:tp>% r = %select<c:int|b:tp>%(%cmpgt<c:int|b:tp>%(k, %set1<c:int|b:tp>%({{ '254' if dt_par.n_bits == 32 else '2046' }})), inf, %select<c:int|b:tp>%(%cmplt<c:int|b:tp>%(k, %set1<c:int|b:tp>%(1)), %cast<tp,c:int|b:tp>%(tiny), normal));",
+            "// +-0, +-inf and NaN: unchanged",
+            "%vm<tp>% same = %orb_k<tp>%(%cmpeq<tp>%(vd0, %set0<tp>%()), %notb_k<tp>%(%isfinite<tp>%(vd0)));",
+            "return %select<tp>%(same, vd0, %cast<c:int|b:tp,tp>%(r));"
+        ]
+    },
     "loadu_expand_buf": {
         "format": "long",
         "code": [
@@ -1556,6 +1581,21 @@
     "get_k": {
         "format": "long",
         "code": "return %get<tp>%(%tovd<tp>%(vm0), s0);"
+    },
+    "getexp": {
+        "format": "long",
+        "code": [
+            "// floor(log2|x|): the exponent field minus the bias; a subnormal is scaled by 2^p first, then p is subtracted",
+            "%vd<tp>% ax = %abs<tp>%(vd0);",
+            "%vm<tp>% sub = %cmplt<tp>%(ax, %set1<tp>%({{ '1.17549435082228751e-38f' if dt_par.n_bits == 32 else '2.2250738585072014e-308' }}));",
+            "%vd<tp>% sx = %select<tp>%(sub, %mul<tp>%(ax, %set1<tp>%({{ '16777216.0f' if dt_par.n_bits == 32 else '18014398509481984.0' }})), ax);",
+            "%vd<c:int|b:tp>% e = %sub<c:int|b:tp>%(%rshiftl_vs<c:int|b:tp>%(%cast<tp,c:int|b:tp>%(sx), {{ 23 if dt_par.n_bits == 32 else 52 }}), %set1<c:int|b:tp>%({{ 127 if dt_par.n_bits == 32 else 1023 }}));",
+            "%vd<tp>% r = %cvt<c:int|b:tp,tp>%(e);",
+            "r = %select<tp>%(sub, %sub<tp>%(r, %set1<tp>%({{ '24.0f' if dt_par.n_bits == 32 else '54.0' }})), r);",
+            "// getexp(+-0) = -inf (the bits of -inf), getexp(+-inf) = +inf and getexp(NaN) = NaN (x * x)",
+            "r = %select<tp>%(%cmpeq<tp>%(ax, %set0<tp>%()), %cast<c:int|b:tp,tp>%(%set1<c:int|b:tp>%({{ '-8388608' if dt_par.n_bits == 32 else '-4503599627370496LL' }})), r);",
+            "return %select<tp>%(%isfinite<tp>%(vd0), r, %mul<tp>%(vd0, vd0));"
+        ]
     },
     "getfirst": {
         "format": "long",

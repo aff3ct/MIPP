@@ -181,6 +181,20 @@ class TestsBuilderEngine:
                 raise ValueError(f"'{func_name}': argument {arg['type']} of a scalar form is not supported by the tests")
         return args
 
+    def int_reg_arg2(self, func_name: str) -> bool:
+        """True when the second register argument holds signed integers of the width of the data (`ldexp`: the
+        exponents): the tests draw it in `inputs2` as the data, then convert it to `inputs2i`."""
+        args = self.get_proto_args_info(func_name)
+        return len(args) >= 2 and args[1].get("type") == "reg" and args[1].get("fixeddatatype") == "int"
+
+    @staticmethod
+    def int_reg_conversion(int_t: str, size: str, indent: str = "\t\t") -> List[str]:
+        """`inputs2i`: the integers of `inputs2` (0 for a value out of [-1e6, 1e6], a NaN or an infinity, as the
+        special values of the data also go to inputs2)."""
+        return [f"{indent}[[maybe_unused]] alignas(64) {int_t} inputs2i[{size}];",
+                f"{indent}for (size_t i = 0; i < {size}; i++)",
+                f"{indent}\tinputs2i[i] = (inputs2[i] >= -1e6 && inputs2[i] <= 1e6) ? ({int_t})inputs2[i] : ({int_t})0;"]
+
     def has_valout(self, func_name: str) -> bool:
         """True for the functions that write a scalar through an optional pointer (argmin / argmax: the extremum)."""
         return any(arg.get("type") == "valout" for arg in self.get_proto_args_info(func_name))
@@ -547,6 +561,23 @@ class TestsBuilderEngine:
         if not skip or not isinstance(skip, dict):
             return []
         skip_type = skip.get("type")
+        if skip_type == "subnormal_on_armv7":
+            # NEON of ARMv7 flushes the subnormals to zero (inputs and results): the lanes whose input or reference
+            # is subnormal are skipped there, and only there
+            if dt_cstd is not None:
+                if dt_cstd not in ("float32_t", "float64_t"):
+                    return []
+                return [
+                    "#if defined(MIPP_NEON_V1)",
+                    f"{indent}if (fpclassify(({dt_cstd})({ref_var})) == FP_SUBNORMAL || fpclassify(inputs1[i]) == FP_SUBNORMAL) continue;",
+                    "#endif",
+                ]
+            return [
+                "#if defined(MIPP_NEON_V1)",
+                f"{indent}if constexpr (std::is_floating_point_v<T>)",
+                f"{indent}\tif (std::fpclassify({ref_var}) == FP_SUBNORMAL || std::fpclassify(inputs1[i]) == FP_SUBNORMAL) continue;",
+                "#endif",
+            ]
         if skip_type == "fractional_part":
             value = skip["value"]
             tol = skip["tol"]
@@ -1388,7 +1419,13 @@ class TestsBuilderEngineC:
 
         body_lines.append(f"\t\t[[maybe_unused]] {reg_type1} vd1 = {adapter.format_load(dt1_raw, 'inputs1', lmul_suffix)};")
         body_lines.append(f"\t\t[[maybe_unused]] {scalar_reg_type1} s1 = {adapter.format_scalar_load(dt1_raw, 'inputs1', s_lmul_suffix)};")
-        if not is_1arg:
+        if not is_1arg and self.engine.int_reg_arg2(func_name):
+            # ldexp: the exponents, integers of the width of the data
+            int_raw = "int" + dt1_raw[-2:]
+            body_lines.extend(self.engine.int_reg_conversion(f"{int_raw}_t", size_var))
+            body_lines.append(f"\t\t[[maybe_unused]] {adapter.format_reg_type(int_raw, lmul_suffix)} vd2 = {adapter.format_load(int_raw, 'inputs2i', lmul_suffix)};")
+            body_lines.append(f"\t\t[[maybe_unused]] {adapter.format_scalar_reg_type(int_raw, s_lmul_suffix)} s2 = {adapter.format_scalar_load(int_raw, 'inputs2i', s_lmul_suffix)};")
+        elif not is_1arg:
             body_lines.append(f"\t\t[[maybe_unused]] {reg_type1} vd2 = {adapter.format_load(dt1_raw, 'inputs2', lmul_suffix)};")
             body_lines.append(f"\t\t[[maybe_unused]] {scalar_reg_type1} s2 = {adapter.format_scalar_load(dt1_raw, 'inputs2', s_lmul_suffix)};")
         if is_3arg:
@@ -1786,7 +1823,13 @@ class TestsBuilderEngineCpp(TestsBuilderEngineCppBase):
 
         lines.append(f"\t\t[[maybe_unused]] auto vd1 = {adapter.format_load('T', 'inputs1', 'LMUL')};")
         lines.append(f"\t\t[[maybe_unused]] auto s1 = {adapter.format_scalar_load('T', 'inputs1', 'LMUL')};")
-        if not is_1arg or is_reg_val:
+        if not is_1arg and self.engine.int_reg_arg2(func_name):
+            # ldexp: the exponents, integers of the width of T
+            lines.append("\t\tusing TI = typename mipp::details::int_of<T>::type;")
+            lines.extend(self.engine.int_reg_conversion("TI", "size"))
+            lines.append(f"\t\t[[maybe_unused]] auto vd2 = {adapter.format_load('T', 'inputs2i', 'LMUL').replace('<T', '<TI', 1)};")
+            lines.append(f"\t\t[[maybe_unused]] auto s2 = {adapter.format_scalar_load('T', 'inputs2i', 'LMUL').replace('<T', '<TI', 1)};")
+        elif not is_1arg or is_reg_val:
             lines.append(f"\t\t[[maybe_unused]] auto vd2 = {adapter.format_load('T', 'inputs2', 'LMUL')};")
             lines.append(f"\t\t[[maybe_unused]] auto s2 = {adapter.format_scalar_load('T', 'inputs2', 'LMUL')};")
         if is_3arg:
@@ -1887,7 +1930,13 @@ class TestsBuilderEngineObj(TestsBuilderEngineCppBase):
 
         lines.append(f"\t\t[[maybe_unused]] auto vd1 = {adapter.format_load('T', 'inputs1', 'LMUL')};")
         lines.append(f"\t\t[[maybe_unused]] auto s1 = {adapter.format_scalar_load('T', 'inputs1', 'LMUL')};")
-        if not is_1arg or is_reg_val:
+        if not is_1arg and self.engine.int_reg_arg2(func_name):
+            # ldexp: the exponents, integers of the width of T
+            lines.append("\t\tusing TI = typename mipp::details::int_of<T>::type;")
+            lines.extend(self.engine.int_reg_conversion("TI", "size"))
+            lines.append(f"\t\t[[maybe_unused]] auto vd2 = {adapter.format_load('T', 'inputs2i', 'LMUL').replace('<T', '<TI', 1)};")
+            lines.append(f"\t\t[[maybe_unused]] auto s2 = {adapter.format_scalar_load('T', 'inputs2i', 'LMUL').replace('<T', '<TI', 1)};")
+        elif not is_1arg or is_reg_val:
             lines.append(f"\t\t[[maybe_unused]] auto vd2 = {adapter.format_load('T', 'inputs2', 'LMUL')};")
             lines.append(f"\t\t[[maybe_unused]] auto s2 = {adapter.format_scalar_load('T', 'inputs2', 'LMUL')};")
         if is_3arg:

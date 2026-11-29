@@ -1045,6 +1045,12 @@
             "template_ref": "tpl_generic_emu.get_k"
         }
     ],
+    "getexp": [
+        {
+            "datatypes": "all_float",
+            "template_ref": "tpl_generic_emu.getexp"
+        }
+    ],
     "getfirst": [
         {
             "datatypes": "all_datatypes",
@@ -1130,6 +1136,12 @@
         {
             "datatypes": "all_float",
             "template_ref": "tpl_generic_emu.isnan_cmpneq"
+        }
+    ],
+    "ldexp": [
+        {
+            "datatypes": "all_float",
+            "template_ref": "tpl_generic_emu.ldexp"
         }
     ],
     "loadu_expand": [

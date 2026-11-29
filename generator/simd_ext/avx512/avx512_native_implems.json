@@ -1897,6 +1897,31 @@
             "if": "defined(__AVX512F__)"
         }
     ],
+    "getexp": [
+        {
+            "instr_name": "getexp",
+            "datatypes": "all_float",
+            "template": "arith_1arg"
+        },
+        {
+            "instr_name": "getexp",
+            "datatypes": "all_float",
+            "template": "arith_1arg_mask",
+            "variant": "m"
+        },
+        {
+            "instr_name": "getexp",
+            "datatypes": "all_float",
+            "template": "arith_1arg_maskz",
+            "variant": "z"
+        },
+        {
+            "instr_name": "getexp",
+            "datatypes": "all_float",
+            "template": "arith_1arg_masks",
+            "variant": "s"
+        }
+    ],
     "getfirst": [
         {
             "instr_name": "cvtsd_f64",

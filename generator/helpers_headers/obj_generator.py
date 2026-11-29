@@ -135,8 +135,9 @@ def generate_obj_func_file(fn, output_dir="../include", fine=False):
             lines.append("")
 
     # Category 1c: lanes moved by a register of indices (unsigned, of the width of T) and by a mask (compress...)
-    elif fn in ("permute", "permute_b128", "permute2"):
-        idx_t = "Vd<typename details::uint_of<T>::type, LMUL>"
+    elif fn in ("permute", "permute_b128", "permute2", "ldexp"):
+        # ldexp: the exponents, signed integers of the width of T
+        idx_t = f"Vd<typename details::{'int_of' if fn == 'ldexp' else 'uint_of'}<T>::type, LMUL>"
         regs = ["vd0"] if fn != "permute2" else ["vd0", "vd1"]
         idx = "vd1" if fn != "permute2" else "vd2"
         typed = ", ".join([f"const Vd<T, LMUL>& {r}" for r in regs] + [f"const {idx_t}& {idx}"])

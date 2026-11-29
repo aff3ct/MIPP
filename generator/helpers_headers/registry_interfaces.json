@@ -500,6 +500,12 @@
         "variants": ["u"],
         "cpp_name": "get"
     },
+    "getexp": {
+        "proto_ref": "ret_reg_1arg_reg",
+        "datatypes": "all_float",
+        "horizontal": false,
+        "variants": ["u", "m", "z", "s"]
+    },
     "getfirst": {
         "proto_ref": "ret_val_1arg_reg",
         "datatypes": "all_datatypes",
@@ -588,6 +594,12 @@
         "datatypes": "all_float",
         "horizontal": false,
         "variants": ["u"]
+    },
+    "ldexp": {
+        "proto_ref": "ret_reg_2args_reg_ireg",
+        "datatypes": "all_float",
+        "horizontal": false,
+        "variants": ["u", "m", "z", "s"]
     },
     "lo": {
         "proto_ref": "ret_reg_1arg_reg_lmul_down",

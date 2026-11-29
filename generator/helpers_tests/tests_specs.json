@@ -1338,6 +1338,56 @@
             },
             "comparison": "tolerance"
         },
+        "ldexp": {
+            "skip_condition": {
+                "type": "subnormal_on_armv7"
+            },
+            "input_domain": [
+                {},
+                {
+                    "by_datatype": {
+                        "float32": {
+                            "min": -300,
+                            "max": 300
+                        },
+                        "float64": {
+                            "min": -2200,
+                            "max": 2200
+                        }
+                    }
+                }
+            ],
+            "special_values": {
+                "by_datatype": {
+                    "float32": [
+                        0.0,
+                        -0.0,
+                        "inf",
+                        "-inf",
+                        1.0,
+                        -1.5,
+                        1e-40,
+                        -1e-45,
+                        1.17549435e-38,
+                        3.4e+38,
+                        0.75
+                    ],
+                    "float64": [
+                        0.0,
+                        -0.0,
+                        "inf",
+                        "-inf",
+                        1.0,
+                        -1.5,
+                        1e-310,
+                        -5e-324,
+                        2.2250738585072014e-308,
+                        1.7e+308,
+                        0.75
+                    ]
+                }
+            }
+        },
         "loadu_expand": {
             "support_obj": true
         },
@@ -1423,6 +1473,49 @@
         },
         "get_k": {
             "comparison": "logical"
+        },
+        "getexp": {
+            "skip_condition": {
+                "type": "subnormal_on_armv7"
+            },
+            "special_values": {
+                "by_datatype": {
+                    "float32": [
+                        0.0,
+                        -0.0,
+                        "inf",
+                        "-inf",
+                        1.0,
+                        -1.0,
+                        0.75,
+                        10.0,
+                        2.0,
+                        0.5,
+                        1e-40,
+                        -1e-45,
+                        1.17549435e-38,
+                        3.4e+38,
+                        16777216.0
+                    ],
+                    "float64": [
+                        0.0,
+                        -0.0,
+                        "inf",
+                        "-inf",
+                        1.0,
+                        -1.0,
+                        0.75,
+                        10.0,
+                        2.0,
+                        0.5,
+                        1e-310,
+                        -5e-324,
+                        2.2250738585072014e-308,
+                        1.7e+308,
+                        9007199254740992.0
+                    ]
+                }
+            }
         },
         "hadd": {
             "overflow_check": "accumulate_add",

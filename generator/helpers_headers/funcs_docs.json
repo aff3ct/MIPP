@@ -365,6 +365,10 @@
     "description": "Returns the lane `s0` of a mask register. In C, a value of the element type: all bits set for an active lane (`-1` for the signed integers, the maximum for the unsigned ones, NaN for the floating-point types), 0 for an inactive lane, on every target; test it with `!= 0`, and do not convert a floating-point result to an integer. In the C++ APIs (`mipp::get(vm, idx)`), a `bool`.",
     "latex": "\\text{res} = vm0_{s0}\\ ?\\ (\\sim 0) : 0"
   },
+  "getexp": {
+    "description": "Returns the exponent of each element as a floating-point value: $\\lfloor \\log_2 |x| \\rfloor$, as `logb` in C (`getexp(10.0)` gives `3.0`, `getexp(0.75)` gives `-1.0`). The subnormals give their true exponent (down to `-149` in `float32`). `getexp(+-0)` is `-inf`, `getexp(+-inf)` is `+inf` and `getexp(NaN)` is a NaN. Native on AVX-512 (`vgetexp`); elsewhere, the exponent field of the bits minus the bias. With `ldexp`, it scales a value by a power of 2 without a division, and it gives the range reduction of `log` and `exp`. On NEON of ARMv7, which flushes the subnormals to zero, a subnormal input counts as 0 and a subnormal result is 0.",
+    "latex": "\\text{res}_i = \\left\\lfloor \\log_2 |vd0_i| \\right\\rfloor"
+  },
   "getfirst": {
     "description": "Extracts the first scalar element (element 0) from a vector register with minimal latency.",
     "latex": "\\text{res} = vd0[0]"
@@ -463,6 +467,10 @@
   "log2": {
     "description": "Computes the base-2 logarithm of each floating-point element, as $\\ln x / \\ln 2$. On the SIMD targets (measured on SSE, AVX, AVX-512, NEON, SVE and RVV), the relative error is below 2e-7 in `float32` and 4e-9 in `float64`; the special values follow `log`: `log2(0)` and the negative elements give NaN, $+\\infty$ gives `128` in `float32` and a NaN gives a number. The scalar target calls the C library.",
     "latex": "\\text{res}_i = \\log_2(vd0_i)"
+  },
+  "ldexp": {
+    "description": "Multiplies each element by 2 to the power of the same lane of the second register, signed integers of the same size (`int32` for `float32`, `int64` for `float64`): $x \\cdot 2^n$ as `ldexp` in C, with a single rounding when the result is subnormal, `+-inf` beyond the largest value, `+-0` below the smallest one. `+-0`, `+-inf` and NaN are returned unchanged. Native on SVE (`fscale`), two instructions on AVX-512 (the conversion of `n`, then `vscalef`); elsewhere, the exponent field is replaced. With `getexp`, it scales a value by a power of 2 without a multiplication by a constant computed at run time. On NEON of ARMv7, which flushes the subnormals to zero, a subnormal input counts as 0 and a subnormal result is 0.",
+    "latex": "\\text{res}_i = vd0_i \\cdot 2^{vd1_i}"
   },
   "lo": {
     "description": "Returns the lower half of a vector register as a register of the LMUL below (`m2` to `m1`, `m1` to `d2`, ...).",

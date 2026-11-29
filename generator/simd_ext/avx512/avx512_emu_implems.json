@@ -351,6 +351,19 @@
             "if": "defined(__AVX512BW__)"
         }
     ],
+    "ldexp": [
+        {
+            "instr_name": "scalef",
+            "datatypes": ["float32"],
+            "template": "ldexp_scalef"
+        },
+        {
+            "instr_name": "scalef",
+            "datatypes": ["float64"],
+            "template": "ldexp_scalef",
+            "if": "defined(__AVX512DQ__)"
+        }
+    ],
     "lshift_vs": [
         {
             "instr_name": "lshift_vs",

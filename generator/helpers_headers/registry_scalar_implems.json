@@ -1164,6 +1164,20 @@
             ]
         }
     ],
+    "getexp": [
+        {
+            "type": "element-wide",
+            "datatypes": "float64",
+            "variants": [],
+            "implem": ["// requires #include <math.h>: logb(0) = -inf, logb(+-inf) = +inf, logb(NaN) = NaN", "res.vd[i] = %!pred_cond!% logb(vd0.vd[i]) %!pred_alt!%;"]
+        },
+        {
+            "type": "element-wide",
+            "datatypes": "float32",
+            "variants": [],
+            "implem": ["// requires #include <math.h>: logbf(0) = -inf, logbf(+-inf) = +inf, logbf(NaN) = NaN", "res.vd[i] = %!pred_cond!% logbf(vd0.vd[i]) %!pred_alt!%;"]
+        }
+    ],
     "getfirst": [
         {
             "type": "vector-wide",
@@ -1534,6 +1548,20 @@
                 "MIPP_BIT_CAST_1(&r0i, &vd0.vd[i]);",
                 "res.vm[i] = ((r0i & 0x7FFFFFFFu) > 0x7F800000u) ? (%s<c:uint|b:tr>%)-1 : 0;"
             ]
+        }
+    ],
+    "ldexp": [
+        {
+            "type": "element-wide",
+            "datatypes": "float64",
+            "variants": [],
+            "implem": ["// requires #include <math.h>", "res.vd[i] = %!pred_cond!% ldexp(vd0.vd[i], (int)vd1.vd[i]) %!pred_alt!%;"]
+        },
+        {
+            "type": "element-wide",
+            "datatypes": "float32",
+            "variants": [],
+            "implem": ["// requires #include <math.h>", "res.vd[i] = %!pred_cond!% ldexpf(vd0.vd[i], (int)vd1.vd[i]) %!pred_alt!%;"]
         }
     ],
     "lo": [
