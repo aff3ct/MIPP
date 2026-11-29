@@ -929,6 +929,13 @@
             "return %cast<c:uint|b:tp,tp>%(%popcount<c:uint|b:tp>%(%andnb<c:uint|b:tp>%(x, %sub<c:uint|b:tp>%(x, %set1<c:uint|b:tp>%(1)))));"
         ]
     },
+    "cvt_rounding": {
+        "format": "long",
+        "code": [
+            "// the rounding of the floating-point register, then the conversion (exact: an integer)",
+            "return %cvt<tp,tr>%(%{{ func_name[3:] }}<tp>%(vd0));"
+        ]
+    },
     "findfirst_hmin": {
         "format": "long",
         "code": [

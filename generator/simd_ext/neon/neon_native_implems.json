@@ -379,6 +379,62 @@
             "template": "cast_cvt"
         }
     ],
+    "cvtceil": [
+        {
+            "instr_name": "cvtpq",
+            "datatypes": ["float64,int64", "float64,uint64"],
+            "template": "cast",
+            "if": "defined(__aarch64__)"
+        },
+        {
+            "instr_name": "cvtpq",
+            "datatypes": ["float32,int32", "float32,uint32"],
+            "template": "cast",
+            "if": "defined(__aarch64__) || (defined(__ARM_ARCH) && __ARM_ARCH >= 8)"
+        }
+    ],
+    "cvtfloor": [
+        {
+            "instr_name": "cvtmq",
+            "datatypes": ["float64,int64", "float64,uint64"],
+            "template": "cast",
+            "if": "defined(__aarch64__)"
+        },
+        {
+            "instr_name": "cvtmq",
+            "datatypes": ["float32,int32", "float32,uint32"],
+            "template": "cast",
+            "if": "defined(__aarch64__) || (defined(__ARM_ARCH) && __ARM_ARCH >= 8)"
+        }
+    ],
+    "cvtround": [
+        {
+            "instr_name": "cvtaq",
+            "datatypes": ["float64,int64", "float64,uint64"],
+            "template": "cast",
+            "if": "defined(__aarch64__)"
+        },
+        {
+            "instr_name": "cvtaq",
+            "datatypes": ["float32,int32", "float32,uint32"],
+            "template": "cast",
+            "if": "defined(__aarch64__) || (defined(__ARM_ARCH) && __ARM_ARCH >= 8)"
+        }
+    ],
+    "cvtroundeven": [
+        {
+            "instr_name": "cvtnq",
+            "datatypes": ["float64,int64", "float64,uint64"],
+            "template": "cast",
+            "if": "defined(__aarch64__)"
+        },
+        {
+            "instr_name": "cvtnq",
+            "datatypes": ["float32,int32", "float32,uint32"],
+            "template": "cast",
+            "if": "defined(__aarch64__) || (defined(__ARM_ARCH) && __ARM_ARCH >= 8)"
+        }
+    ],
     "div": [
         {
             "instr_name": "divq",

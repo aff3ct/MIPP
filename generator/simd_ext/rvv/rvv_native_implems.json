@@ -682,6 +682,54 @@
             "skip_audit_level_reason": "A single reinterpretation; with hybrid half-vectors (MIPP_RVV_LDIV_HYBRID) a 64-bit d2 is an LMUL 1 register and a narrower d2 a fractional one, so vlmul_ext / vlmul_trunc (no instruction) are added."
         }
     ],
+    "cvtceil": [
+        {
+            "instr_name": "vfcvt_x_f",
+            "datatypes": ["float64,int64", "float32,int32"],
+            "template": "fcvt_rm"
+        },
+        {
+            "instr_name": "vfcvt_xu_f",
+            "datatypes": ["float64,uint64", "float32,uint32"],
+            "template": "fcvt_rm"
+        }
+    ],
+    "cvtfloor": [
+        {
+            "instr_name": "vfcvt_x_f",
+            "datatypes": ["float64,int64", "float32,int32"],
+            "template": "fcvt_rm"
+        },
+        {
+            "instr_name": "vfcvt_xu_f",
+            "datatypes": ["float64,uint64", "float32,uint32"],
+            "template": "fcvt_rm"
+        }
+    ],
+    "cvtround": [
+        {
+            "instr_name": "vfcvt_x_f",
+            "datatypes": ["float64,int64", "float32,int32"],
+            "template": "fcvt_rm"
+        },
+        {
+            "instr_name": "vfcvt_xu_f",
+            "datatypes": ["float64,uint64", "float32,uint32"],
+            "template": "fcvt_rm"
+        }
+    ],
+    "cvtroundeven": [
+        {
+            "instr_name": "vfcvt_x_f",
+            "datatypes": ["float64,int64", "float32,int32"],
+            "template": "fcvt_rm"
+        },
+        {
+            "instr_name": "vfcvt_xu_f",
+            "datatypes": ["float64,uint64", "float32,uint32"],
+            "template": "fcvt_rm"
+        }
+    ],
     "div": [
         {
             "instr_name": "fdiv",

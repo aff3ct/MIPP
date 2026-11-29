@@ -84,6 +84,7 @@ DATATYPES_MAP = {
     "all_datatypes_same_size": all_datatypes_same_size,
     "all_datatypes_same_size_except_f64": all_datatypes_same_size_except_f64,
     "all_datatypes_same_size_inc_f64": all_datatypes_same_size_inc_f64,
+    "all_float_to_int_same_size": all_float_to_int_same_size,
     "all_datatypes_widenning": all_datatypes_widenning,
     "all_datatypes_narrowing": all_datatypes_narrowing,
     "all_int_uint_narrowing": all_int_uint_narrowing,

@@ -556,19 +556,20 @@ def write_mipp_infos(mipp_infos, base_dir):
                     print(line, file=f)
 
             # Type Conversions (cvt)
-            print(f"\n## Type Conversions (`cvt`){NO_SEARCH}\n", file=f)
+            print(f"\n## Type Conversions (`cvt`, `cvtceil`, `cvtfloor`, `cvtround`, `cvtroundeven`){NO_SEARCH}\n", file=f)
             print("| Function | " + " | ".join(all_datatypes_same_size_short) + " |", file=f)
             print("| :--- | " + " | ".join([":---:"] * len(all_datatypes_same_size)) + " |", file=f)
-            func = "cvt"
-            func_info = isa_info.get_func_info(func)
-            line = f"| [{func}](../funcs_support/convert/{func}.md) | "
-            for dtype in all_datatypes_same_size:
-                if dtype in interfaces[func]["datatypes"]:
-                    lvl = func_info.get_level(dtype, None) if func_info else 3
-                    line += f"{level_to_badge(lvl)} | "
-                else:
-                    line += f"{badge_na} | "
-            print(line, file=f)
+            # cvt, and the conversions with a rounding (floating-point -> integer of the same size)
+            for func in [fn for fn in ("cvt", "cvtceil", "cvtfloor", "cvtround", "cvtroundeven") if fn in interfaces]:
+                func_info = isa_info.get_func_info(func)
+                line = f"| [{func}](../funcs_support/convert/{func}.md) | "
+                for dtype in all_datatypes_same_size:
+                    if dtype in interfaces[func]["datatypes"]:
+                        lvl = func_info.get_level(dtype, None) if func_info else 3
+                        line += f"{level_to_badge(lvl)} | "
+                    else:
+                        line += f"{badge_na} | "
+                print(line, file=f)
 
             # Widening Conversions (wcvt)
             print(f"\n## Widening Conversions (`wcvt`){NO_SEARCH}\n", file=f)

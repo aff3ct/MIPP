@@ -414,6 +414,14 @@
             "if": "defined(__SSE2__)"
         }
     ],
+    "cvtroundeven": [
+        {
+            "instr_name": "cvtps_epi32",
+            "datatypes": ["float32,int32"],
+            "template": "cvt",
+            "if": "defined(__SSE2__)"
+        }
+    ],
     "div": [
         {
             "instr_name": "div",

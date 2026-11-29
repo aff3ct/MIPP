@@ -778,6 +778,34 @@
             "template_ref": "tpl_generic_emu.round_int"
         }
     ],
+    "cvtceil": [
+        {
+            "instr_name": "",
+            "datatypes": "all_float_to_int_same_size",
+            "template_ref": "tpl_generic_emu.cvt_rounding"
+        }
+    ],
+    "cvtfloor": [
+        {
+            "instr_name": "",
+            "datatypes": "all_float_to_int_same_size",
+            "template_ref": "tpl_generic_emu.cvt_rounding"
+        }
+    ],
+    "cvtround": [
+        {
+            "instr_name": "",
+            "datatypes": "all_float_to_int_same_size",
+            "template_ref": "tpl_generic_emu.cvt_rounding"
+        }
+    ],
+    "cvtroundeven": [
+        {
+            "instr_name": "",
+            "datatypes": "all_float_to_int_same_size",
+            "template_ref": "tpl_generic_emu.cvt_rounding"
+        }
+    ],
     "div2": [
         {
             "instr_name": "div2",

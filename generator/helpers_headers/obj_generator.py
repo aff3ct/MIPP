@@ -523,11 +523,12 @@ def generate_obj_func_file(fn, output_dir="../include", fine=False):
         lines.append("inline Vm<T_DST, LMUL> cast(const Vm<T_SRC, LMUL>& vm0)")
         lines.append("{ return details::cast_vm_helper<T_DST>::apply(vm0); }")
         lines.append("")
-    elif fn == "cvt":
+    elif fn in ("cvt", "cvtceil", "cvtfloor", "cvtround", "cvtroundeven"):
+        # cvt<T_DST>(vd0), and the conversions with a rounding (floating-point -> integer of the same size only)
         lines.append("namespace details")
         lines.append("{")
         lines.append("template <typename T_DST>")
-        lines.append("struct cvt_vd_helper;")
+        lines.append(f"struct {fn}_vd_helper;")
         lines.append("")
         types_map = [
             ("double", "float64"),
@@ -541,17 +542,19 @@ def generate_obj_func_file(fn, output_dir="../include", fine=False):
             ("int8_t", "int8"),
             ("uint8_t", "uint8"),
         ]
+        if fn != "cvt":
+            types_map = [t for t in types_map if t[1] in ("int64", "uint64", "int32", "uint32")]
         for c_t, f_suffix in types_map:
-            lines.append(f"template <> struct cvt_vd_helper<{c_t}> {{")
+            lines.append(f"template <> struct {fn}_vd_helper<{c_t}> {{")
             lines.append(f"\ttemplate <typename T_SRC, int LMUL>")
             lines.append(f"\tstatic inline Vd<{c_t}, LMUL> apply(const Vd<T_SRC, LMUL>& vd0)")
-            lines.append(f"\t{{ return Vd<{c_t}, LMUL>(mipp::cvt_{f_suffix}(vd0.vd)); }}")
+            lines.append(f"\t{{ return Vd<{c_t}, LMUL>(mipp::{fn}_{f_suffix}(vd0.vd)); }}")
             lines.append("};")
         lines.append("} // namespace details")
         lines.append("")
         lines.append("template <typename T_DST, typename T_SRC, int LMUL = 1>")
-        lines.append("inline Vd<T_DST, LMUL> cvt(const Vd<T_SRC, LMUL>& vd0)")
-        lines.append("{ return details::cvt_vd_helper<T_DST>::apply(vd0); }")
+        lines.append(f"inline Vd<T_DST, LMUL> {fn}(const Vd<T_SRC, LMUL>& vd0)")
+        lines.append(f"{{ return details::{fn}_vd_helper<T_DST>::apply(vd0); }}")
         lines.append("")
     elif fn == "wcvt":
         lines.append("namespace details")

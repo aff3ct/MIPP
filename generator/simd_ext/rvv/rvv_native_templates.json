@@ -209,6 +209,12 @@
             "{{ isa.prefix }}_{{ instr_name }}_v_{{ isa_dt_ret.data_ext }}(vd0.vd, %N<tp>%);"
         ]
     },
+    "fcvt_rm": {
+        "format": "short",
+        "code": [
+            "{{ isa.prefix }}_{{ instr_name }}_v_{{ isa_dt_ret.data_ext }}_rm(vd0.vd, __RISCV_FRM_{{ {'cvtfloor': 'RDN', 'cvtceil': 'RUP', 'cvtround': 'RMM', 'cvtroundeven': 'RNE'}[func_name] }}, %N<tp>%);"
+        ]
+    },
     "findfirst": {
         "format": "long",
         "code": [

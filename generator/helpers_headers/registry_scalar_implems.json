@@ -813,6 +813,51 @@
             ]
         }
     ],
+    "cvtceil": [
+        {
+            "type": "element-wide",
+            "datatypes": "all_defs",
+            "variants": [],
+            "implem": [
+                "// requires #include <math.h>; rounded toward plus infinity, then converted",
+                "res.vd[i] = (%s<tr>%){{ 'ceilf' if dt_par.n_bits == 32 else 'ceil' }}(vd0.vd[i]);"
+            ]
+        }
+    ],
+    "cvtfloor": [
+        {
+            "type": "element-wide",
+            "datatypes": "all_defs",
+            "variants": [],
+            "implem": [
+                "// requires #include <math.h>; rounded toward minus infinity, then converted",
+                "res.vd[i] = (%s<tr>%){{ 'floorf' if dt_par.n_bits == 32 else 'floor' }}(vd0.vd[i]);"
+            ]
+        }
+    ],
+    "cvtround": [
+        {
+            "type": "element-wide",
+            "datatypes": "all_defs",
+            "variants": [],
+            "implem": [
+                "// requires #include <math.h>; rounded to the nearest integer, a tie away from zero (round), then converted",
+                "res.vd[i] = (%s<tr>%){{ 'roundf' if dt_par.n_bits == 32 else 'round' }}(vd0.vd[i]);"
+            ]
+        }
+    ],
+    "cvtroundeven": [
+        {
+            "type": "element-wide",
+            "datatypes": "all_defs",
+            "variants": [],
+            "implem": [
+                "// requires #include <math.h>; rounded to the nearest integer, a tie k + 0.5 to the even neighbor",
+                "// 2 * round((k + 0.5) / 2), whatever the rounding mode of the environment",
+                "{% if dt_par.n_bits == 32 %}res.vd[i] = (%s<tr>%)(fabsf(vd0.vd[i] - truncf(vd0.vd[i])) == 0.5f ? 2.0f * roundf(0.5f * vd0.vd[i]) : roundf(vd0.vd[i]));{% else %}res.vd[i] = (%s<tr>%)(fabs(vd0.vd[i] - trunc(vd0.vd[i])) == 0.5 ? 2.0 * round(0.5 * vd0.vd[i]) : round(vd0.vd[i]));{% endif %}"
+            ]
+        }
+    ],
     "div": [
         {
             "type": "element-wide",

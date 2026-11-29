@@ -179,13 +179,16 @@ class DomainResolver:
                               dt_cstd: str = "", lmul_suffix: str = "", lmul: str = "", mkind: str = "",
                               dt_pair: str = "") -> List[str]:
         lines = self._render_input_filling_base(func_spec, var_name, dialect, dt_cstd, lmul_suffix, lmul, mkind, dt_pair)
-        return lines + self._render_special_values(func_spec, var_name, dialect, dt_cstd)
+        return lines + self._render_special_values(func_spec, var_name, dialect, dt_cstd, dt_pair)
 
-    def _render_special_values(self, func_spec: dict, var_name: str, dialect: str, dt_cstd: str) -> List[str]:
+    def _render_special_values(self, func_spec: dict, var_name: str, dialect: str, dt_cstd: str,
+                               dt_pair: str = "") -> List[str]:
         """`special_values` (by_datatype): values mixed into the random inputs (every other iteration,
         at a position that changes with the iteration), e.g. the halves for round. The second and the third
         inputs take the next values of the list, so that a function of two registers is given pairs of
-        different values. "nan", "inf" and "-inf" are the macros of <cmath>."""
+        different values. "nan", "inf" and "-inf" are the macros of <cmath>. A key can also be a pair
+        "source,destination" (the conversions: negative values only toward a signed type), chosen before
+        the key of the source type."""
         sv = func_spec.get("special_values")
         if not isinstance(sv, dict) or var_name not in ("inputs1", "inputs2", "inputs3"):
             return []
@@ -205,12 +208,19 @@ class DomainResolver:
                     f"if (n % 2 == 0) {var_name}[i] = sv_[({pos}) % (sizeof(sv_) / sizeof(sv_[0]))]; }}")
         if dialect not in ("cpp", "obj"):
             raw_dt = dt_cstd.replace("_t", "")
+            if dt_pair and dt_pair in by_dt:
+                return [f"\t\t\t{_arr(dt_pair.split(',')[0], by_dt[dt_pair])}"]
             return [f"\t\t\t{_arr(raw_dt, by_dt[raw_dt])}"] if raw_dt in by_dt else []
         out, first = [], True
-        for dt, vals in by_dt.items():
+        # the pairs first (T_dst: the destination type of the tests of the conversions)
+        for dt, vals in sorted(by_dt.items(), key=lambda kv: "," not in kv[0]):
             kw = "if constexpr" if first else "else if constexpr"
             first = False
-            out.append(f"\t\t\t{kw} (std::is_same_v<T, {dt}_t>) {_arr(dt, vals)}")
+            if "," in dt:
+                src, dst = dt.split(",")
+                out.append(f"\t\t\t{kw} (std::is_same_v<T, {src}_t> && std::is_same_v<T_dst, {dst}_t>) {_arr(src, vals)}")
+            else:
+                out.append(f"\t\t\t{kw} (std::is_same_v<T, {dt}_t>) {_arr(dt, vals)}")
         return out
 
     def _render_input_filling_base(self, func_spec: dict, var_name: str = "inputs1", dialect: str = "c",

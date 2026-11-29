@@ -1103,6 +1103,78 @@
             "template": "cast"
         }
     ],
+    "cvtceil": [
+        {
+            "instr_name": "cvt_roundps_epi32",
+            "datatypes": ["float32,int32"],
+            "template": "cvt_round"
+        },
+        {
+            "instr_name": "cvt_roundps_epu32",
+            "datatypes": ["float32,uint32"],
+            "template": "cvt_round"
+        },
+        {
+            "instr_name": "cvt_roundpd_epi64",
+            "datatypes": ["float64,int64"],
+            "template": "cvt_round",
+            "if": "defined(__AVX512DQ__)"
+        },
+        {
+            "instr_name": "cvt_roundpd_epu64",
+            "datatypes": ["float64,uint64"],
+            "template": "cvt_round",
+            "if": "defined(__AVX512DQ__)"
+        }
+    ],
+    "cvtfloor": [
+        {
+            "instr_name": "cvt_roundps_epi32",
+            "datatypes": ["float32,int32"],
+            "template": "cvt_round"
+        },
+        {
+            "instr_name": "cvt_roundps_epu32",
+            "datatypes": ["float32,uint32"],
+            "template": "cvt_round"
+        },
+        {
+            "instr_name": "cvt_roundpd_epi64",
+            "datatypes": ["float64,int64"],
+            "template": "cvt_round",
+            "if": "defined(__AVX512DQ__)"
+        },
+        {
+            "instr_name": "cvt_roundpd_epu64",
+            "datatypes": ["float64,uint64"],
+            "template": "cvt_round",
+            "if": "defined(__AVX512DQ__)"
+        }
+    ],
+    "cvtroundeven": [
+        {
+            "instr_name": "cvt_roundps_epi32",
+            "datatypes": ["float32,int32"],
+            "template": "cvt_round"
+        },
+        {
+            "instr_name": "cvt_roundps_epu32",
+            "datatypes": ["float32,uint32"],
+            "template": "cvt_round"
+        },
+        {
+            "instr_name": "cvt_roundpd_epi64",
+            "datatypes": ["float64,int64"],
+            "template": "cvt_round",
+            "if": "defined(__AVX512DQ__)"
+        },
+        {
+            "instr_name": "cvt_roundpd_epu64",
+            "datatypes": ["float64,uint64"],
+            "template": "cvt_round",
+            "if": "defined(__AVX512DQ__)"
+        }
+    ],
     "div": [
         {
             "instr_name": "div",

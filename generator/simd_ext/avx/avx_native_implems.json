@@ -214,6 +214,13 @@
             "template": "cast"
         }
     ],
+    "cvtroundeven": [
+        {
+            "instr_name": "cvtps_epi32",
+            "datatypes": ["float32,int32"],
+            "template": "cvt"
+        }
+    ],
     "div": [
         {
             "instr_name": "div",

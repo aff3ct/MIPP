@@ -333,6 +333,34 @@
         "horizontal": false,
         "variants": ["u"]
     },
+    "cvtceil": {
+        "domain": {"vd0": "in_tr"},
+        "proto_ref": "ret_reg_1arg_reg",
+        "datatypes": "all_float_to_int_same_size",
+        "horizontal": false,
+        "variants": ["u"]
+    },
+    "cvtfloor": {
+        "domain": {"vd0": "in_tr"},
+        "proto_ref": "ret_reg_1arg_reg",
+        "datatypes": "all_float_to_int_same_size",
+        "horizontal": false,
+        "variants": ["u"]
+    },
+    "cvtround": {
+        "domain": {"vd0": "in_tr"},
+        "proto_ref": "ret_reg_1arg_reg",
+        "datatypes": "all_float_to_int_same_size",
+        "horizontal": false,
+        "variants": ["u"]
+    },
+    "cvtroundeven": {
+        "domain": {"vd0": "in_tr"},
+        "proto_ref": "ret_reg_1arg_reg",
+        "datatypes": "all_float_to_int_same_size",
+        "horizontal": false,
+        "variants": ["u"]
+    },
     "div": {
         "proto_ref": "ret_reg_2args_reg",
         "datatypes": "all_float",

@@ -578,7 +578,7 @@
                     "type": "object",
                     "properties": {
                         "by_datatype": {
-                            "description": "Values per datatype of the inputs (`float32`, `float64`, ...): numbers, or `\"nan\"`, `\"inf\"` and `\"-inf\"` for the floating-point types.",
+                            "description": "Values per datatype of the inputs (`float32`, `float64`, ...): numbers, or `\"nan\"`, `\"inf\"` and `\"-inf\"` for the floating-point types. A key can also be a pair `\"source,destination\"` of a conversion (`\"float32,uint32\"`: no negative value toward an unsigned type), chosen before the key of the source type.",
                             "type": "object",
                             "additionalProperties": {
                                 "type": "array",
