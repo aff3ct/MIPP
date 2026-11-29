@@ -124,6 +124,9 @@ export function getCompilerConfigForFlat(isa, defines = {}, scalarSize = 256) {
             if (defines.__aarch64__ !== false) {
               flags[0] = flags[0] + it.flag;
             }
+          } else if (it.flag.startsWith("_") && /-march=rv\d+[a-z]+/.test(flags[0])) {
+            // a RISC-V extension (_zvbb): after the base ISA of -march, before the other ones (rv64gcv_zvbb_zvl256b)
+            flags[0] = flags[0].replace(/(-march=rv\d+[a-z]+)/, "$1" + it.flag);
           } else if (it.flag.startsWith("-march=") && flags[0].includes("-march=")) {
             flags[0] = flags[0].replace(/-march=[^\s]+/, it.flag);
           } else {

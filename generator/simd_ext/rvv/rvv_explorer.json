@@ -12,7 +12,8 @@
     "features": {
         "mode": "flags",
         "items": [
-            { "id": "RVV", "label": "RVV 1.0", "define": "__riscv_v", "flag": "", "default": true, "locked": true, "description": "RISC-V Vector Extension 1.0" }
+            { "id": "RVV", "label": "RVV 1.0", "define": "__riscv_v", "flag": "", "default": true, "locked": true, "description": "RISC-V Vector Extension 1.0" },
+            { "id": "Zvbb", "label": "Zvbb", "define": "__riscv_zvbb", "flag": "_zvbb", "default": false, "locked": false, "description": "Vector Basic Bit-manipulation (RVA23): vrev8 (byteswap), vclz, vctz, vcpop (popcount), vrol, vror" }
         ]
     },
     "headers": ["<riscv_vector.h>"],

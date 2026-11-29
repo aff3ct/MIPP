@@ -292,6 +292,8 @@ export function targetMacros(isa, options, simdWidth = 256, overrides = {}) {
     const zvl = arch.match(/zvl(\d+)b/);
     set("__riscv_v_fixed_vlen", zvl ? zvl[1] : simdWidth);
     set("__riscv_v_elen", "64"); set("__riscv_v_elen_fp", "64");
+    if (/_zvbb/.test(arch)) set("__riscv_zvbb"); // vector bit-manipulation: vrev8, vclz, vcpop...
+    set("__clang__"); // the compiler of the Explorer for RVV is Clang (rvv_explorer.json)
   }
   for (const t of toks) {
     const d = t.match(/^-D(\w+)(?:=(.*))?$/);
