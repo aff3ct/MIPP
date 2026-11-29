@@ -36,10 +36,10 @@ The header-generator checks live in `generator/helpers_headers/input_validation.
 
 ### 2.1. `levels`: Implementation Level Placement
 
-For each ISA, the code of every template is inspected heuristically to infer its level:
+For each ISA, the code of every template is inspected heuristically to infer its level (the half-vector templates of `<isa>_ldiv_mask.json` once rendered by Jinja, for each datatype, LMUL and RVV half-vector representation: only the branch that applies counts):
 
 - a single intrinsic call and no call to other MIPP functions: <span class="mipp-isa-badge lvl-0">L0</span>;
-- the calls that materialize a constant do not count (`strip_negligible_calls` in `helpers_headers/input_validation.py`): a broadcast whose arguments are literals, macros or generation-time values (`%set1<tp>%(0.5)`, `%set0<tp>%()`, `_mm512_set1_epi32(INT32_MIN)`, `vdupq_n_*`, `svdup_n_*`, `__riscv_vmv_v_x_*`), and a constant predicate (`svptrue_*`, `svpfalse_*`, `__riscv_vmset_m_*`, `__riscv_vmclr_m_*`). A broadcast of an argument of the function (`%set1<tp>%(s0)`) still counts. The casts and reinterpretations of a register do not count either, since they generate no instruction (`_mm_castps_si128`, `vreinterpretq_*`, `svreinterpret_*`, `__riscv_vreinterpret_*`, the `cast` calls). The calls to `cast`, `cast_k`, `tovd` and `tovm` are not counted as MIPP functions; a call whose name is one Jinja expression (`{{ ci }}(x)`) is a cast;
+- the calls that materialize a constant do not count (`strip_negligible_calls` in `helpers_headers/input_validation.py`): a broadcast whose arguments are literals, macros or generation-time values (`%set1<tp>%(0.5)`, `%set0<tp>%()`, `_mm512_set1_epi32(INT32_MIN)`, `vdupq_n_*`, `svdup_n_*`, `__riscv_vmv_v_x_*`), and a constant predicate (`svptrue_*`, `svpfalse_*`, `__riscv_vmset_m_*`, `__riscv_vmclr_m_*`). A broadcast of an argument of the function (`%set1<tp>%(s0)`) still counts. The casts and reinterpretations of a register do not count either, since they generate no instruction (`_mm_castps_si128`, `vreinterpretq_*`, `svreinterpret_*`, `__riscv_vreinterpret_*`, the changes of LMUL of the RVV register groups `__riscv_vlmul_trunc_*` / `__riscv_vlmul_ext_*`, the `cast` calls). The calls to `cast`, `cast_k`, `tovd` and `tovm` are not counted as MIPP functions; a call whose name is one Jinja expression (`{{ ci }}(x)`) is a cast;
 - intrinsics combined with other intrinsics or MIPP functions: <span class="mipp-isa-badge lvl-1">L1</span>;
 - MIPP functions only: <span class="mipp-isa-badge lvl-2">L2</span>.
 

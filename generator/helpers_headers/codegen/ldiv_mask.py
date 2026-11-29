@@ -370,7 +370,7 @@ CHANGING_LEVELS = {}
 def _auto_level(isa, code, calls):
     """
     Level of a template of an ISA file without explicit "level": the rules of the level audit
-    (`input_validation.make_level_detector`) applied to the text of the template, where the
+    (`input_validation.make_level_detector`) applied to the template rendered by Jinja, where the
     `call1` calls (`calls`) are MIPP functions:
     - 0: a single intrinsic, no MIPP function (a template with neither intrinsic nor MIPP
          function, such as an identity, is also level 0);
@@ -411,18 +411,20 @@ def _emit_one(isa, file, funcs, templates, f, dt, mask_kind, record_call, lmul_i
         code = entry["code"]
         if isinstance(code, list):
             code = "\n".join(code)
-        body = Template(code, undefined=StrictUndefined).render(
+        rendered = Template(code, undefined=StrictUndefined).render(
             ctx=ctx, f=f, dt=datatypes[dt_par], dt_ret=datatypes[dt_ret], mask_kind=mask_kind,
             isa=isa, isa_dt=isa["datatypes"][dt_par],
             call1=ctx.call1, call_half=ctx.call_half, wrap=ctx.wrap, ret_d2=ctx.ret_d2, lanemask=ctx.lanemask, neutral=ctx.neutral,
             UI="uint" + str(datatypes[dt_par]["n_bits"]),
         )
         # mini-DSL (%vd<tp>%, %N<tp>%...) relative to the LMUL of the function: d2, or m1 for lo / hi
-        body = parse_placeholders(body, isa, funcs, f, dt_par, dt_ret, lmul=lmul_in, isa_name=True)["converted_ir"]
+        body = parse_placeholders(rendered, isa, funcs, f, dt_par, dt_ret, lmul=lmul_in, isa_name=True)["converted_ir"]
         if "level" in entry:
             lvl = entry["level"]
         else:
-            lvl = _auto_level(isa, code, calls) if entry.get("_dedicated") else 2
+            # the level of the rendered code: the branch of the template for these datatypes, LMULs and half-vector
+            # representation (RVV: a single vwmul from m1, vwmul then vlmul_trunc from a d2 by vl)
+            lvl = _auto_level(isa, rendered, calls) if entry.get("_dedicated") else 2
         return body, lvl
 
     # Candidates in order of priority (ISA file, then generic file). An entry with an "if" is only

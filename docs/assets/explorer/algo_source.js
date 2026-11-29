@@ -288,6 +288,10 @@ export function targetMacros(isa, options, simdWidth = 256, overrides = {}) {
     const d = t.match(/^-D(\w+)(?:=(.*))?$/);
     if (d) set(d[1], d[2] !== undefined ? d[2] : "1");
   }
+  // RVV half-vectors (d2): the representation chosen with -D, else the hardware one, the default of
+  // rvv/c/common.h (every d2 function is under one of these macros)
+  const rvvLdiv = ["MIPP_RVV_LDIV_HW", "MIPP_RVV_LDIV_VL", "MIPP_RVV_LDIV_HYBRID"];
+  if (isa === "rvv" && !rvvLdiv.some((k) => m.has(k))) set("MIPP_RVV_LDIV_HW");
   // defined by GCC and clang at any optimization level but -O0: guards the dispatch of the
   // immediate versions (see the views of applyImm)
   if (toks.some((t) => /^-O([1-9sgz]|fast)$/.test(t))) set("__OPTIMIZE__");
