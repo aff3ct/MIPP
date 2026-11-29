@@ -178,6 +178,8 @@
         "hmul",
         "hmin",
         "hmax",
+        "argmin",
+        "argmax",
         "testz",
         "none",
         "any",

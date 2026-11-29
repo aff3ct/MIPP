@@ -13,6 +13,20 @@
             }
         ]
     },
+    "ret_i32_1arg_reg": {
+        "ret": {
+            "type": "val",
+            "fixeddatatype": "int32",
+            "charac": "WO"
+        },
+        "args": [
+            {
+                "type": "reg",
+                "fixeddatatype": false,
+                "charac": "RO"
+            }
+        ]
+    },
     "ret_i32_2args_msk": {
         "ret": {
             "type": "val",

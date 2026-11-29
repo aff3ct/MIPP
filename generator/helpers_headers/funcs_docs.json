@@ -47,6 +47,14 @@
     "description": "Tests if at least one element of a mask register is active: 1 if any active, 0 otherwise (`int32_t` in C, `bool` in the C++ APIs).",
     "latex": "\\text{res} = \\begin{cases} 1 & \\text{if } \\exists i, \\, m_{0, i} \\neq 0 \\\\ 0 & \\text{otherwise} \\end{cases}"
   },
+  "argmax": {
+    "description": "Returns the index of the first lane holding the maximum of the register (the lane of `hmax`): with equal values, the lowest index. With a NaN, the result depends on the ISA (see `hmax`), and may be $-1$ when the NaN reaches `hmax` and no lane is equal to it.",
+    "latex": "\\text{res} = \\min \\{ i \\mid vd0_i = \\max_j vd0_j \\}"
+  },
+  "argmin": {
+    "description": "Returns the index of the first lane holding the minimum of the register (the lane of `hmin`): with equal values, the lowest index. With a NaN, the result depends on the ISA (see `hmin`), and may be $-1$ when the NaN reaches `hmin` and no lane is equal to it.",
+    "latex": "\\text{res} = \\min \\{ i \\mid vd0_i = \\min_j vd0_j \\}"
+  },
   "asin": {
     "description": "Computes the arc sine of each floating-point element in radians. On the SIMD targets (measured on SSE, AVX and NEON), the relative error is below 3e-7 in `float32` and 5e-16 in `float64`. The scalar target calls the C library.",
     "latex": "\\text{res}_i = \\arcsin(vd0_i)"

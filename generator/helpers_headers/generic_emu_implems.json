@@ -154,6 +154,18 @@
             "template_ref": "tpl_generic_emu.any"
         }
     ],
+    "argmax": [
+        {
+            "datatypes": "all_datatypes",
+            "template_ref": "tpl_generic_emu.argmax"
+        }
+    ],
+    "argmin": [
+        {
+            "datatypes": "all_datatypes",
+            "template_ref": "tpl_generic_emu.argmin"
+        }
+    ],
     "asin": [
         {
             "datatypes": [

@@ -1,4 +1,18 @@
 {
+    "argmax": {
+        "format": "long",
+        "code": [
+            "// the first lane equal to the maximum",
+            "return %findfirst<tp>%(%cmpeq<tp>%(vd0, %set1<tp>%(%hmax<tp>%(vd0))));"
+        ]
+    },
+    "argmin": {
+        "format": "long",
+        "code": [
+            "// the first lane equal to the minimum",
+            "return %findfirst<tp>%(%cmpeq<tp>%(vd0, %set1<tp>%(%hmin<tp>%(vd0))));"
+        ]
+    },
     "bcast": {
         "format": "long",
         "code": [

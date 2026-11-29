@@ -1456,6 +1456,12 @@
             "support_obj": true,
             "lane_index": "lt_n"
         },
+        "argmin": {
+            "support_obj": true
+        },
+        "argmax": {
+            "support_obj": true
+        },
         "zip": {
             "support_obj": true
         },

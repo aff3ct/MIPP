@@ -240,6 +240,34 @@
             ]
         }
     ],
+    "argmax": [
+        {
+            "type": "vector-wide",
+            "datatypes": "all_defs",
+            "variants": [],
+            "implem": [
+                "size_t k = 0;",
+                "for (size_t i = 1; i < %N<tp>%; i++)",
+                "\tif (vd0.vd[i] > vd0.vd[k])",
+                "\t\tk = i;",
+                "return (%s<c:int|b:32>%)k;"
+            ]
+        }
+    ],
+    "argmin": [
+        {
+            "type": "vector-wide",
+            "datatypes": "all_defs",
+            "variants": [],
+            "implem": [
+                "size_t k = 0;",
+                "for (size_t i = 1; i < %N<tp>%; i++)",
+                "\tif (vd0.vd[i] < vd0.vd[k])",
+                "\t\tk = i;",
+                "return (%s<c:int|b:32>%)k;"
+            ]
+        }
+    ],
     "asin": [
         {
           "type": "element-wide",

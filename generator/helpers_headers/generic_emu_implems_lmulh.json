@@ -15,6 +15,22 @@
             "template_ref": "tpl_horiz_lmul_generic_emu.tpl_any"
         }
     ],
+    "argmax": [
+        {
+            "instr_name": "argmax",
+            "datatypes": "all_datatypes",
+            "mode": "horiz_lmul",
+            "template_ref": "tpl_horiz_lmul_generic_emu.argmax"
+        }
+    ],
+    "argmin": [
+        {
+            "instr_name": "argmin",
+            "datatypes": "all_datatypes",
+            "mode": "horiz_lmul",
+            "template_ref": "tpl_horiz_lmul_generic_emu.argmin"
+        }
+    ],
     "bcast": [
         {
             "instr_name": "bcast",

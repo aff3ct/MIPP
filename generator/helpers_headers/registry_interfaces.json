@@ -80,6 +80,18 @@
         "horizontal": true,
         "variants": ["u"]
     },
+    "argmax": {
+        "proto_ref": "ret_i32_1arg_reg",
+        "datatypes": "all_datatypes",
+        "horizontal": true,
+        "variants": ["u"]
+    },
+    "argmin": {
+        "proto_ref": "ret_i32_1arg_reg",
+        "datatypes": "all_datatypes",
+        "horizontal": true,
+        "variants": ["u"]
+    },
     "asin": {
       "proto_ref": "ret_reg_1arg_reg",
       "datatypes": "all_float",
