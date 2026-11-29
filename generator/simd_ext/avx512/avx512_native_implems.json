@@ -5061,6 +5061,14 @@
             ],
             "template": "dot_acc3",
             "if": "defined(__AVX512VNNI__)"
+        },
+        {
+            "instr_name": "dpwuud_epi32",
+            "datatypes": [
+                "uint16,uint32"
+            ],
+            "template": "dot_acc3",
+            "if": "defined(__AVX10_2__)"
         }
     ],
     "dot4us": [
@@ -5094,6 +5102,24 @@
             ],
             "template": "insert_mask_set1",
             "if": "defined(__AVX512BW__)"
+        }
+    ],
+    "dot4": [
+        {
+            "instr_name": "dpbssd_epi32",
+            "datatypes": [
+                "int8,int32"
+            ],
+            "template": "dot_acc3",
+            "if": "defined(__AVX10_2__)"
+        },
+        {
+            "instr_name": "dpbuud_epi32",
+            "datatypes": [
+                "uint8,uint32"
+            ],
+            "template": "dot_acc3",
+            "if": "defined(__AVX10_2__)"
         }
     ]
 }

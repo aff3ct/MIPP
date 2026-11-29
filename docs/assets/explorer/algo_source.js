@@ -260,6 +260,13 @@ export function targetMacros(isa, options, simdWidth = 256, overrides = {}) {
       const a5 = t.match(/^-mavx512(\w+)$/);
       if (a5) { set("__AVX512F__"); set(`__AVX512${a5[1].toUpperCase()}__`); }
       if (/^-mavx512vbmi2?$/.test(t)) set("__AVX512BW__"); // VBMI and VBMI2 enable BW
+      if (t === "-mavxvnni") { set("__AVXVNNI__"); level = Math.max(level, 7); } // VEX encoded: implies AVX2
+      if (t === "-mavxvnniint8") { set("__AVXVNNIINT8__"); level = Math.max(level, 7); }
+      if (t === "-mavxvnniint16") { set("__AVXVNNIINT16__"); level = Math.max(level, 7); }
+      if (t === "-mavx10.2") { // AVX10.2 includes AVX-512 F, BW, DQ, VL and VNNI (as GCC and Clang define them)
+        ["__AVX10_2__", "__AVX512F__", "__AVX512BW__", "__AVX512DQ__", "__AVX512VL__", "__AVX512VNNI__"].forEach((k) => set(k));
+        set("__FMA__"); level = Math.max(level, 7);
+      }
     }
     for (let k = 0; k <= level; k++) set(X86_CHAIN[k]);
   } else if (isa === "neon" || isa === "sve") {

@@ -812,5 +812,24 @@
             "res.vd = _mm256_add_epi32(vd0.vd, _mm256_madd_epi16(vd1.vd, vd2.vd));",
             "return res;"
         ]
+    },
+    "dot4_vnni": {
+        "format": "long",
+        "code": [
+            "{% set P = isa.prefix %}{% set W = '512' if P == '_mm512' else '256' %}{% set signed = dt_par.category == 'int' %}// vpdpbusd multiplies unsigned bytes by signed bytes: {% if signed %}(a + 128) b, minus 128 times the sum of b{% else %}a (b - 128), plus 128 times the sum of a{% endif %}",
+            "const __m{{ W }}i x80 = {{ P }}_set1_epi8((char)0x80);",
+            "%vd<tr>% res;",
+            "{% if signed %}",
+            "// a ^ 0x80 is a + 128 as an unsigned byte; 0x80 as an unsigned byte is 128",
+            "const __m{{ W }}i t = {{ P }}_{{ instr_name }}(vd0.vd, {{ P }}_xor_si{{ W }}(vd1.vd, x80), vd2.vd);",
+            "const __m{{ W }}i s = {{ P }}_{{ instr_name }}({{ P }}_setzero_si{{ W }}(), x80, vd2.vd);",
+            "{% else %}",
+            "// b ^ 0x80 is b - 128 as a signed byte; 0x80 as a signed byte is -128",
+            "const __m{{ W }}i t = {{ P }}_{{ instr_name }}(vd0.vd, vd1.vd, {{ P }}_xor_si{{ W }}(vd2.vd, x80));",
+            "const __m{{ W }}i s = {{ P }}_{{ instr_name }}({{ P }}_setzero_si{{ W }}(), vd1.vd, x80);",
+            "{% endif %}",
+            "res.vd = {{ P }}_sub_epi32(t, s);",
+            "return res;"
+        ]
     }
 }

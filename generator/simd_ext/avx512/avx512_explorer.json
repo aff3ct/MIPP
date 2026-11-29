@@ -17,7 +17,9 @@
             { "id": "VL", "label": "VL", "define": "__AVX512VL__", "flag": "-mavx512vl", "default": true,  "locked": false, "description": "Vector Length Extensions (128-bit & 256-bit operations)" },
             { "id": "CD", "label": "CD", "define": "__AVX512CD__", "flag": "-mavx512cd", "default": false, "locked": false, "description": "Conflict Detection Instructions" },
             { "id": "VBMI",  "label": "VBMI",  "define": "__AVX512VBMI__",  "flag": "-mavx512vbmi",  "default": false, "locked": false, "description": "Vector Byte Manipulation Instructions (permutations of 8-bit elements)" },
-            { "id": "VBMI2", "label": "VBMI2", "define": "__AVX512VBMI2__", "flag": "-mavx512vbmi2", "default": false, "locked": false, "description": "Vector Byte Manipulation Instructions 2 (compress and expand of 8-bit and 16-bit elements)" }
+            { "id": "VBMI2", "label": "VBMI2", "define": "__AVX512VBMI2__", "flag": "-mavx512vbmi2", "default": false, "locked": false, "description": "Vector Byte Manipulation Instructions 2 (compress and expand of 8-bit and 16-bit elements)" },
+            { "id": "VNNI", "label": "VNNI", "define": "__AVX512VNNI__", "flag": "-mavx512vnni", "default": false, "locked": false, "description": "Vector Neural Network Instructions: dot products of bytes (vpdpbusd: dot4us, dot4) and of 16-bit words (vpdpwssd: dot2)" },
+            { "id": "AVX10_2", "label": "AVX10.2", "define": "__AVX10_2__", "flag": "-mavx10.2", "default": false, "locked": false, "description": "AVX10.2 (Diamond Rapids): among others, the dot products of signed bytes (vpdpbssd), of unsigned bytes (vpdpbuud) and of unsigned 16-bit words (vpdpwuud) on 512-bit registers" }
         ]
     },
     "headers": ["<immintrin.h>"],

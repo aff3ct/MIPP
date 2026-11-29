@@ -900,13 +900,22 @@
     ],
     "dot4": [
         {
+            "instr_name": "dpbusd_epi32",
+            "datatypes": [
+                "int8,int32",
+                "uint8,uint32"
+            ],
+            "template": "dot4_vnni",
+            "if": "defined(__AVX512VNNI__) && !defined(__AVX10_2__)"
+        },
+        {
             "instr_name": "dot4",
             "datatypes": [
                 "int8,int32",
                 "uint8,uint32"
             ],
             "template": "dot4_madd",
-            "if": "defined(__AVX512BW__)"
+            "if": "defined(__AVX512BW__) && !(defined(__AVX512VNNI__)) && !defined(__AVX10_2__)"
         }
     ],
     "dot4us": [
