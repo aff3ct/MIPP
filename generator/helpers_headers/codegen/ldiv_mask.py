@@ -365,6 +365,9 @@ _level_detectors = {}
 # (isa, function, "dt_par,dt_ret"): the level of the first template of the chain. Filled by _emit_one,
 # read by the documentation and the API Explorer (see compute_changing_levels).
 CHANGING_LEVELS = {}
+# Rendered bodies of these templates and their levels, per (isa, function, "dt_par,dt_ret"): [(level, body)], every
+# entry of the chain and every LMUL. Read by the API Explorer for the intrinsics of its reverse lookup.
+CHANGING_BODIES = {}
 
 
 def _auto_level(isa, code, calls):
@@ -470,6 +473,8 @@ def _emit_one(isa, file, funcs, templates, f, dt, mask_kind, record_call, lmul_i
         parts = []
         for k, entry in enumerate(chain):
             e_body, e_lvl = render(entry)
+            if changing and not sw_lmul:
+                CHANGING_BODIES.setdefault((isa["name"], f, dt_par + "," + dt_ret), []).append((e_lvl, e_body))
             if k == 0:
                 lvl = e_lvl
             parts.append((entry.get("if"), e_body))
@@ -561,6 +566,18 @@ def compute_changing_levels(isa, funcs):
         return {}
     gen_c_ldiv_mask(isa, _NullIncludeManager(), funcs, only_changing=True)
     return {(f, k): lvl for (n, f, k), lvl in CHANGING_LEVELS.items() if n == isa["name"]}
+
+
+def clear_changing_bodies(isa_name):
+    """Forgets the bodies of an ISA recorded by compute_changing_levels."""
+    for key in [k for k in CHANGING_BODIES if k[0] == isa_name]:
+        del CHANGING_BODIES[key]
+
+
+def changing_bodies(isa_name):
+    """Rendered bodies of the functions that change the LMUL of an ISA, filled by compute_changing_levels:
+    {(function, "dt_par,dt_ret"): [(level, body)]}."""
+    return {(f, k): bodies for (n, f, k), bodies in CHANGING_BODIES.items() if n == isa_name}
 
 
 def gen_c_ldiv_mask(isa, include_manager, funcs, only_changing=False, ldiv_pairs=True, other_pairs=True, outer_guard=None):

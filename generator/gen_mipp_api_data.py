@@ -737,7 +737,7 @@ def generate_mipp_api_data(project_root=None):
         project_root = os.path.dirname(base_generator_dir)
 
     from gen_mipp_docs import SpecFuncInfo, match_args_type_cpp, lmuls_of, imm_info, FORM_GROUPS, page_of
-    from codegen.ldiv_mask import compute_changing_levels
+    from codegen.ldiv_mask import compute_changing_levels, changing_bodies, clear_changing_bodies
 
     # 1. Discover all target ISAs
     isas_dict, implems_dict_raw, sorted_names = discover_and_sort_isas(base_generator_dir)
@@ -802,9 +802,15 @@ def generate_mipp_api_data(project_root=None):
     # Levels of the functions that change the LMUL (lo, hi, combine, wcvt, ncvt): given by the
     # half-vector templates of the ISA, which the candidates above do not know
     changing_levels_by_isa = {}
+    changing_bodies_by_isa = {}
     for isa_name in target_isas:
         base_isa = isa_solved_map[isa_name].get(1, list(isa_solved_map[isa_name].values())[0])[0]
         changing_levels_by_isa[isa_name] = compute_changing_levels(base_isa, interfaces)
+        # the bodies with the descriptor of the headers (the one of base_isa has the names of LMUL 1: the bodies from
+        # LMUL 1 to 2 of RVV would call the intrinsics of LMUL 1)
+        clear_changing_bodies(isa_name)
+        compute_changing_levels(isas_dict[isa_name], interfaces)
+        changing_bodies_by_isa[isa_name] = changing_bodies(isa_name)
 
     # Dynamically build regex to identify vendor intrinsic calls based on ISA prefixes
     all_prefixes = sorted({conf.get("prefix") for conf in isas_dict.values() if conf.get("prefix")}, key=len, reverse=True)
@@ -905,6 +911,23 @@ def generate_mipp_api_data(project_root=None):
                                         break
                             except Exception:
                                 pass
+
+            # the functions that change the LMUL (lo, hi, combine, wcvt, ncvt, wmul...): the intrinsics of their
+            # half-vector templates of level 0, which the candidates above do not know (reverse lookup)
+            for dt in func_def["datatypes"]:
+                dt_par, dt_ret = dt.split(",") if "," in dt else (dt, dt)
+                for b_lvl, body in changing_bodies_by_isa[isa_name].get((func, f"{dt_par},{dt_ret}"), []):
+                    if b_lvl != 0:
+                        continue
+                    body = re.sub(r'//.*', '', re.sub(r'/\*.*?\*/', '', body, flags=re.DOTALL))
+                    found = [m for m in intrinsic_call_regex.findall(body) if m not in ignored_intrinsics]
+                    # the reinterpretations (cast, reinterpret, vlmul_trunc / vlmul_ext of RVV) only when they are the
+                    # whole body (lo of AVX-512 is a cast): next to another intrinsic, they would only add noise
+                    free = re.compile(r"cast|reinterpret|vlmul_(trunc|ext)")
+                    useful = [m for m in found if not free.search(m)] or found
+                    for m in useful:
+                        vendor_intrinsics_reverse_index.add(m)
+                        native_instructions_by_lmul.setdefault("1", {}).setdefault(dt, m)
 
             # Default to LMUL 1 for native_instructions and rendered_code_snippets
             native_instructions = native_instructions_by_lmul.get("1", {})

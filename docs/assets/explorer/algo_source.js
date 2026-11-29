@@ -1266,13 +1266,15 @@ export function sourceOf(code, table, mask) {
     return { kind: "fallback", path: "generator/helpers_headers/codegen/emit_helpers.py", what: "scalar fallback: copies the registers and calls the scalar reference" };
   }
   const intrinsics = INTRINSIC_RE.test(body);
+  // the templates of the functions that change the LMUL: the generator writes the level of each rendered body
+  // (a single vwmul of RVV is Level 0, a sequence of intrinsics Level 1)
   if (/software LMUL specific/.test(text)) {
-    return { kind: "dedicated", path: `generator/simd_ext/${table}/${table}_sw_lmul.json`, what: "software LMUL template of the ISA" };
+    return { kind: "dedicated", level: lv.level, path: `generator/simd_ext/${table}/${table}_sw_lmul.json`, what: "software LMUL template of the ISA" };
   }
   if (/half-vector specific/.test(text)) {
     return intrinsics
-      ? { kind: "dedicated", path: `generator/simd_ext/${table}/${table}_ldiv_mask.json`, what: "half-vector template of the ISA" }
-      : { kind: "composition", path: "generator/helpers_headers/generic_ldiv_mask.json", what: "generic half-vector template" };
+      ? { kind: "dedicated", level: lv.level, path: `generator/simd_ext/${table}/${table}_ldiv_mask.json`, what: "half-vector template of the ISA" }
+      : { kind: "composition", level: lv.level, path: "generator/helpers_headers/generic_ldiv_mask.json", what: "generic half-vector template" };
   }
   if (!intrinsics && /\bmipp_\w+\s*\(/.test(body)) {
     return mask && mask !== "unmasked"
