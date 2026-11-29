@@ -635,6 +635,13 @@ def main(argv=None):
         generate_utils(output_dir=include_gen_path)
         print(f" Done (elapsed time: {time.perf_counter() - t0:.3f} sec)!")
 
+    # Inlining forced on the functions with an immediate dispatch (tools.force_inline_headers), once every header is
+    # written: the layers still open (C++ templates) are flushed first
+    for layer_name in list(include_manager.layers) + sorted({k[0] for k in include_manager.atomic_files}):
+        include_manager.close_layer_fds(layer_name)
+    from tools import force_inline_headers
+    force_inline_headers(os.path.join(include_gen_path, "mipp"), interfaces)
+
     # Print summary table at the end
     print_summary_table(include_gen_path, sorted_names)
 

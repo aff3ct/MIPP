@@ -485,6 +485,19 @@ def scalar_gen(include_manager):
 #include <stdint.h>
 #include <float.h> // FLT_MAX, DBL_MAX
 #include <limits.h>
+// Inlining forced on the functions whose integer argument can be an immediate (registry "imm": slide, get, insert,
+// the shifts...): the constant reaches the dispatch on its values only through the inlining of every function of the
+// chain, and the dispatch makes them too big for the inliner of GCC in large translation units. Define it as
+// `inline` before including MIPP to let the compiler choose.
+#ifndef MIPP_FORCE_INLINE
+	#if defined(_MSC_VER) && !defined(__clang__)
+		#define MIPP_FORCE_INLINE __forceinline
+	#elif defined(__GNUC__) || defined(__clang__)
+		#define MIPP_FORCE_INLINE inline __attribute__((always_inline))
+	#else
+		#define MIPP_FORCE_INLINE inline
+	#endif
+#endif
 #if !defined(MIPP_SCALAR_SIZE)
 	#if defined(__MIC__) || defined(__KNCNI__) || defined(__AVX512__) || defined(__AVX512F__)
 		#define MIPP_SCALAR_SIZE 512

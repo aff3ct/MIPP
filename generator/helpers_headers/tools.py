@@ -104,6 +104,49 @@ _JINJA_TAG = r"(\{%(?:(?!%\}).)*%\}|\{#(?:(?!#\}).)*#\})"
 _JINJA_TAG_LINE = re.compile(r"^[ \t]*" + _JINJA_TAG + r"([ \t]*" + _JINJA_TAG + r")*[ \t]*$")
 
 
+# Definition of MIPP_FORCE_INLINE, written in the common headers of the ISAs and of the interfaces
+FORCE_INLINE_DEFINE = """// Inlining forced on the functions whose integer argument can be an immediate (registry "imm": slide, get, insert,
+// the shifts...): the constant reaches the dispatch on its values only through the inlining of every function of the
+// chain, and the dispatch makes them too big for the inliner of GCC in large translation units. Define it as
+// `inline` before including MIPP to let the compiler choose.
+#ifndef MIPP_FORCE_INLINE
+	#if defined(_MSC_VER) && !defined(__clang__)
+		#define MIPP_FORCE_INLINE __forceinline
+	#elif defined(__GNUC__) || defined(__clang__)
+		#define MIPP_FORCE_INLINE inline __attribute__((always_inline))
+	#else
+		#define MIPP_FORCE_INLINE inline
+	#endif
+#endif"""
+
+
+def force_inline_headers(include_dir, funcs):
+    """
+    The functions marked "imm" in the registry (and their masked variants, LMUL > 1 groups, aliases and the
+    wrappers of the C, C++ and Object interfaces, in the headers of the function): `static inline` becomes
+    `static MIPP_FORCE_INLINE`, the `inline` of the C++ functions `MIPP_FORCE_INLINE`. The functions with
+    other attributes (the `noinline` scalar fallbacks of RVV) are not changed.
+    """
+    import os
+    names = {f for f, d in funcs.items() if d.get("imm")}
+    n = 0
+    for root, _, files in os.walk(include_dir):
+        for fn in files:
+            base, ext = os.path.splitext(fn)
+            if base not in names or ext not in (".h", ".hpp"):
+                continue
+            p = os.path.join(root, fn)
+            with open(p, encoding="utf-8") as f:
+                s = f.read()
+            t = re.sub(r"\bstatic inline\b", "static MIPP_FORCE_INLINE", s)
+            t = re.sub(r"(?m)^(\s*(?:template\s*<[^>\n]*>\s*)?)inline\b", r"\1MIPP_FORCE_INLINE", t)
+            if t != s:
+                with open(p, "w", encoding="utf-8") as f:
+                    f.write(t)
+                n += 1
+    return n
+
+
 def trim_jinja_tag_lines(code):
     """
     The code of a template where a line made only of Jinja tags (`{% if n > 1 %}`, `{% endif %}`, `{% set ... %}`,

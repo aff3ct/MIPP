@@ -577,6 +577,8 @@ def generate_c_layer(isa, include_manager, native_implems, emu_implems):
     tpl_header = Template(header_tpl_val, undefined=StrictUndefined).render(name=isa["name"], name_upper=isa["name"].upper())
     print(tpl_header, file=file_common)
     print("", file=file_common)
+    print(FORCE_INLINE_DEFINE, file=file_common)
+    print("", file=file_common)
 
     # 2. Emit the defines and structures
     gen_c_defines(isa, file_common)
