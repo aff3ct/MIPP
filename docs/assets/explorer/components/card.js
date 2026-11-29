@@ -50,7 +50,7 @@ export function getActivePrototype(entry) {
   if (state.flavor === "obj" || state.flavor === "cpp_obj") {
     let sample = (objSamples && (objSamples[lmulKey] || objSamples["1"])) || protoData.obj || protoData.cpp_obj || "";
     if (typeof sample === "object" && sample !== null) {
-      sample = sample[targetMask] || sample["unmasked"] || Object.values(sample)[0] || "";
+      sample = sample[state.maskVariant || "unmasked"] || sample["unmasked"] || Object.values(sample)[0] || "";
     } else if (Array.isArray(sample)) {
       sample = sample[0] || "";
     }
