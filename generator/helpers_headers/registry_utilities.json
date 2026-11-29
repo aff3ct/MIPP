@@ -13,16 +13,16 @@
           "int mipp_is_aligned(const void* p);"
         ],
         "cpp": [
-          "constexpr std::size_t mipp::required_alignment();",
-          "template <typename T> T* mipp::malloc(std::size_t n);",
-          "void mipp::free(void* p);",
-          "bool mipp::is_aligned(const void* p);"
+          "constexpr std::size_t required_alignment();",
+          "template <typename T> T* malloc(std::size_t n);",
+          "void free(void* p);",
+          "bool is_aligned(const void* p);"
         ],
         "obj": [
-          "constexpr std::size_t mipp::required_alignment();",
-          "template <typename T> T* mipp::malloc(std::size_t n);",
-          "void mipp::free(void* p);",
-          "bool mipp::is_aligned(const void* p);"
+          "constexpr std::size_t required_alignment();",
+          "template <typename T> T* malloc(std::size_t n);",
+          "void free(void* p);",
+          "bool is_aligned(const void* p);"
         ]
       },
       "headers": {"c99": "mipp/c/utils.h", "cpp": "mipp/cpp/utils.hpp", "obj": "mipp/obj/utils.hpp"},
@@ -35,12 +35,12 @@
       "apis": {
         "c99": [],
         "cpp": [
-          "template <typename T> struct mipp::allocator;",
-          "template <typename T> using mipp::vector = std::vector<T, mipp::allocator<T>>;"
+          "template <typename T> struct allocator;",
+          "template <typename T> using vector = std::vector<T, allocator<T>>;"
         ],
         "obj": [
-          "template <typename T> struct mipp::allocator;",
-          "template <typename T> using mipp::vector = std::vector<T, mipp::allocator<T>>;"
+          "template <typename T> struct allocator;",
+          "template <typename T> using vector = std::vector<T, allocator<T>>;"
         ]
       },
       "headers": {"cpp": "mipp/cpp/utils.hpp", "obj": "mipp/obj/utils.hpp"},
@@ -56,12 +56,12 @@
           "void mipp_prefetchw(const void* p);"
         ],
         "cpp": [
-          "void mipp::prefetch(const void* p);",
-          "void mipp::prefetchw(const void* p);"
+          "void prefetch(const void* p);",
+          "void prefetchw(const void* p);"
         ],
         "obj": [
-          "void mipp::prefetch(const void* p);",
-          "void mipp::prefetchw(const void* p);"
+          "void prefetch(const void* p);",
+          "void prefetchw(const void* p);"
         ]
       },
       "headers": {"c99": "mipp/c/utils.h", "cpp": "mipp/cpp/utils.hpp", "obj": "mipp/obj/utils.hpp"},
@@ -76,10 +76,10 @@
           "void mipp_storent_fence(void);"
         ],
         "cpp": [
-          "void mipp::storent_fence();"
+          "void storent_fence();"
         ],
         "obj": [
-          "void mipp::storent_fence();"
+          "void storent_fence();"
         ]
       },
       "headers": {"c99": "mipp/c/utils.h", "cpp": "mipp/cpp/utils.hpp", "obj": "mipp/obj/utils.hpp"},
@@ -97,8 +97,8 @@
           "void mipp_fdump_k_<type>[_<lmul>](FILE* f, vm_<type>[_<lmul>]_t m);"
         ],
         "cpp": [
-          "template <typename T, int LMUL = 1> std::ostream& mipp::dump(const vd<T, LMUL>& r, std::ostream& os = std::cout);",
-          "template <typename T, int LMUL = 1> std::ostream& mipp::dump_k(const vm<T, LMUL>& m, std::ostream& os = std::cout);"
+          "template <typename T, int LMUL = 1> std::ostream& dump(const vd<T, LMUL>& r, std::ostream& os = std::cout);",
+          "template <typename T, int LMUL = 1> std::ostream& dump_k(const vm<T, LMUL>& m, std::ostream& os = std::cout);"
         ],
         "obj": [
           "template <typename T, int LMUL> std::ostream& operator<<(std::ostream& os, const Vd<T, LMUL>& r);",
@@ -116,9 +116,9 @@
         "c99": [],
         "cpp": [],
         "obj": [
-          "template <typename T, int LMUL, typename OP> T mipp::reduce(const Vd<T, LMUL>& r, OP op);",
-          "template <typename T, int LMUL = 1, typename OP> T mipp::reduce(const T* data, std::size_t n, OP op);",
-          "struct mipp::op::add; // and mul, min, max, andb, orb, xorb"
+          "template <typename T, int LMUL, typename OP> T reduce(const Vd<T, LMUL>& r, OP op);",
+          "template <typename T, int LMUL = 1, typename OP> T reduce(const T* data, std::size_t n, OP op);",
+          "struct op::add; // and mul, min, max, andb, orb, xorb"
         ]
       },
       "headers": {"obj": "mipp/obj/utils.hpp"},
@@ -133,10 +133,10 @@
           "void mipp_transpose_<type>[_<lmul>](vd_<type>[_<lmul>]_t t[MIPP_N_<TYPE>[_<LMUL>]]);"
         ],
         "cpp": [
-          "template <typename T, int LMUL = 1> void mipp::transpose(vd<T, LMUL> (&t)[N<T, LMUL>()]);"
+          "template <typename T, int LMUL = 1> void transpose(vd<T, LMUL> (&t)[N<T, LMUL>()]);"
         ],
         "obj": [
-          "template <typename T, int LMUL> void mipp::transpose(Vd<T, LMUL> (&t)[Vd<T, LMUL>::N()]);"
+          "template <typename T, int LMUL> void transpose(Vd<T, LMUL> (&t)[Vd<T, LMUL>::N()]);"
         ]
       },
       "headers": {"c99": "mipp/c/transpose.h", "cpp": "mipp/cpp/transpose.hpp", "obj": "mipp/obj/transpose.hpp"},
@@ -151,10 +151,10 @@
           "void mipp_transpose_b128_<type>[_<lmul>](vd_<type>[_<lmul>]_t t[16 / sizeof(<type>)]);"
         ],
         "cpp": [
-          "template <typename T, int LMUL = 1> void mipp::transpose_b128(vd<T, LMUL> (&t)[16 / sizeof(T)]);"
+          "template <typename T, int LMUL = 1> void transpose_b128(vd<T, LMUL> (&t)[16 / sizeof(T)]);"
         ],
         "obj": [
-          "template <typename T, int LMUL> void mipp::transpose_b128(Vd<T, LMUL> (&t)[16 / sizeof(T)]);"
+          "template <typename T, int LMUL> void transpose_b128(Vd<T, LMUL> (&t)[16 / sizeof(T)]);"
         ]
       },
       "headers": {"c99": "mipp/c/transpose.h", "cpp": "mipp/cpp/transpose.hpp", "obj": "mipp/obj/transpose.hpp"},
@@ -167,12 +167,12 @@
       "apis": {
         "c99": [],
         "cpp": [
-          "template <typename P, typename R> R mipp::permute(const R& r);",
-          "template <typename P, typename R> R mipp::permute2(const R& vd0, const R& vd1);"
+          "template <typename P, typename R> R permute(const R& r);",
+          "template <typename P, typename R> R permute2(const R& vd0, const R& vd1);"
         ],
         "obj": [
-          "template <typename P, typename T, int LMUL> Vd<T, LMUL> mipp::permute(const Vd<T, LMUL>& r);",
-          "template <typename P, typename T, int LMUL> Vd<T, LMUL> mipp::permute2(const Vd<T, LMUL>& vd0, const Vd<T, LMUL>& vd1);"
+          "template <typename P, typename T, int LMUL> Vd<T, LMUL> permute(const Vd<T, LMUL>& r);",
+          "template <typename P, typename T, int LMUL> Vd<T, LMUL> permute2(const Vd<T, LMUL>& vd0, const Vd<T, LMUL>& vd1);"
         ]
       },
       "headers": {"cpp": "mipp/cpp/patterns.hpp", "obj": "mipp/obj/patterns.hpp"},
