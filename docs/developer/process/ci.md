@@ -14,7 +14,7 @@ Every push runs the whole pipeline.
 | :--- | :--- | :--- |
 | `generation` | `generation-headers` | `./gen_mipp_headers.py --simd-ext sse avx avx512 rvv neon scalar sve --granularity fine` (the granularity comes from the `MIPP_GRANULARITY` variable). |
 | | `generation-tests` | `./gen_mipp_tests.py obj --lmul 0 8 --ldiv 2 --mask-kind unmasked mask maskz masks`: the C++ Object tests, for the base registers, LMUL 8 and the half-vectors. |
-| | `generation-docs` | `./gen_mipp_headers.py --granularity fine`, then `./gen_mipp_docs.py` (the headers are read by the Algorithm modal of the API Explorer). |
+| | `generation-docs` | `./gen_mipp_headers.py --granularity fine`, then `./gen_mipp_docs.py` (the headers are read by the Algorithm modal of the API Explorer), with a wasi-sdk (cached, in `WASI_SDK_PATH`) for the scalar simulator of the API Explorer. |
 | `analysis` | `analysis-cppcheck` | `ci/analysis-cppcheck.sh` on the generated headers. |
 | `build` | `build-test-examples` | Compiles the programs of `examples/` with `-Werror`, for each target of the matrix. In fine granularity, also checks that `mipp_fine_grained.cpp` includes atomic headers only. Then compiles the code examples of the documentation (`scripts/check_doc_snippets.sh --build-only`, see [Code Examples of the User Guide](../setup.md#61-code-examples-of-the-user-guide)). |
 | | `build-test-unit` | Configures and builds the unit tests (`tests/`) for each target of the matrix, with `-Wall -Wno-unused-function -Werror -funroll-loops -finline-functions` and the flags of the target, linked with `-static -static-libgcc -static-libstdc++`. |
@@ -50,7 +50,7 @@ The workflow runs on pushes and pull requests to `develop`, on `v*` tags, and ma
 
 | Job | When | What it does |
 | :--- | :--- | :--- |
-| `generation` | always | Same generation as GitLab: headers (`--simd-ext sse avx avx512 rvv neon scalar sve --granularity fine`), C++ Object tests and documentation pages, with Python 3.14. The outputs are uploaded as artifacts (`mipp-headers`, `mipp-tests`, `mipp-docs`), kept 7 days. |
+| `generation` | always | Same generation as GitLab: headers (`--simd-ext sse avx avx512 rvv neon scalar sve --granularity fine`), C++ Object tests and documentation pages (with a cached wasi-sdk for the scalar simulator), with Python 3.14. The outputs are uploaded as artifacts (`mipp-headers`, `mipp-tests`, `mipp-docs`), kept 7 days. |
 | `deploy-docs` | `v*` tags | Downloads `mipp-docs`, runs `mkdocs build --clean --strict` and deploys the site to GitHub Pages. |
 | `release` | `v*` tags | Downloads `mipp-headers`, packs `include/` into `mipp-<tag>-headers.zip` and `.tar.gz`, and creates the GitHub release ([Release](release.md)). |
 

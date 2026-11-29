@@ -53,7 +53,7 @@ All the commands of this guide assume that you are in `generator/` with this env
 ./gen_mipp_headers.py --simd-ext neon        # only NEON (plus the scalar fallback)
 ```
 
-The script deletes and rewrites `../include/`. It prints the validation results, the audit warnings, then a summary table with the number of functions per implementation level and per ISA. Restricting the ISAs with `--simd-ext` makes the generation faster during development. The options are described in the [Command-Line Reference](reference/cli.md#gen_mipp_headers).
+The script deletes and rewrites `../include/` (`--no-clean` keeps it, to regenerate only some `--layers`). It prints the validation results, the audit warnings, then a summary table with the number of functions per implementation level and per ISA. Restricting the ISAs with `--simd-ext` makes the generation faster during development. The options are described in the [Command-Line Reference](reference/cli.md#gen_mipp_headers).
 
 ### 3.2. Unit Tests
 
@@ -64,7 +64,7 @@ The script deletes and rewrites `../include/`. It prints the validation results,
 
 The sources are written to `../tests/src/{c,cpp,obj}/`, one file per function (and per LMUL and mask variant for the C API). The options are described in the [Command-Line Reference](reference/cli.md#gen_mipp_tests).
 
-The other files of `tests/src/` are written by hand, and `gen_mipp_tests.py` keeps them: `main.cpp`, the helpers of `utils/` (random inputs, number of iterations, overflow checks) and the tests of `manual/`. A manual test covers what a generated test cannot compare with the scalar reference: special values that random inputs do not draw, the C++ templates and overloads (scalar forms, immediate versions, `permute<P>`), the transpositions and the utilities. The comment at the top of each file says what it covers. Add a file there, or a test case to an existing file, when a new feature is not a function of the registry.
+The other files of `tests/src/` are written by hand, and `gen_mipp_tests.py` keeps them: `main.cpp`, the helpers of `utils/` (random inputs, number of iterations, overflow checks, comparisons within a tolerance) and the tests of `manual/`. A manual test covers what a generated test cannot compare with the scalar reference: special values that the generated tests do not draw (the generated tests mix in the `special_values` of `tests_specs.json`, when a function has some), the C++ templates and overloads (scalar forms, immediate versions, `permute<P>`), the transpositions and the utilities. The comment at the top of each file says what it covers. Add a file there, or a test case to an existing file, when a new feature is not a function of the registry.
 
 !!! warning "Generating one API leaves the others in place"
     `./gen_mipp_tests.py obj` only cleans and rewrites `tests/src/obj/`. The `c/` and `cpp/` directories of a previous run stay, and CMake compiles every file under `tests/src/`. Delete them if you only want the Object tests: `rm -rf ../tests/src/c ../tests/src/cpp`.

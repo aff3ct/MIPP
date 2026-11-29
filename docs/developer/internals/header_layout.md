@@ -56,8 +56,9 @@ For these layers, the generators do not open the function headers themselves: th
 
 With `--granularity coarse` (default), each layer has one header per function, `functions/<category>/<function>.h` (`.hpp` for the C++ layers). This header contains every datatype, mask variant and LMUL of the function. Its includes are computed after the layer is generated, from the dependencies recorded during the resolution (`resolve_all_dependencies()`), plus:
 
-- the scalar header of the function, for the <span class="mipp-isa-badge lvl-3">L3</span> fallbacks;
-- the header of the `sub_isa` for the ISAs whose half-vectors are built on it (`"sw_ldiv_type": "sub_isa"`).
+- the scalar header of the function, for the <span class="mipp-isa-badge lvl-3">L3</span> fallbacks (and the scalar `tovd` / `tovm` headers when the fallback converts hardware masks);
+- the header of the `sub_isa` for the ISAs whose half-vectors are built on it (`"sw_ldiv_type": "sub_isa"`);
+- the headers of the functions called by the code that the resolution does not see (the half-vector templates, the software LMUL bodies of the functions that change the LMUL), recorded with `add_call_dependency()`.
 
 ---
 
@@ -72,7 +73,7 @@ functions/<category>/<v>/<l>/<function>.h
 <l>: m1 (LMUL 0 and 1), m2, m4, m8, d2
 ```
 
-Each atom includes exactly what its functions call: the atoms of its dependencies (same ISA), the scalar atoms for the <span class="mipp-isa-badge lvl-3">L3</span> fallbacks, the atom of half the LMUL for the software LMUL wrappers, the `sub_isa` atom for the half-vectors. The atoms are written to memory first and flushed with their includes at the end of the layer.
+Each atom includes exactly what its functions call: the atoms of its dependencies (same ISA), the scalar atoms for the <span class="mipp-isa-badge lvl-3">L3</span> fallbacks, the atom of half the LMUL for the software LMUL wrappers, the `sub_isa` atom for the half-vectors, the scalar `d2` atom for the lane-crossing half-vectors by mask, the atoms recorded with `add_call_dependency()` (in the atom of the caller's LMUL: `m1` for `ncvtsrshiftround`, whose argument is `m1` and result `d2`), and the atoms whose functions appear in the emitted body. The atoms are written to memory first and flushed with their includes at the end of the layer; an atom left empty (no `wcvt` from `m8`, no `lo` from `d2`) is not written, and the umbrellas do not include it.
 
 **Umbrella** headers group the atoms (`generate_umbrella_headers()`):
 

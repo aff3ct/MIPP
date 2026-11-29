@@ -57,11 +57,12 @@ This is the style of the intrinsics (`unpacklo`, `vslideup`) and of MIPPv1 (`int
 | :--- | :--- | :--- |
 | `c` (prefix) | complex numbers, in the interleaved layout | `cmul`, `cmulconj`, `cabs`, `cfmadd` |
 | `h` (prefix) | horizontal: a reduction of the lanes | `hadd`, `hmul`, `hmin`, `hmax` |
-| `n` / `w` (prefix) | narrowing / widening (LMUL change) | `ncvt`, `ncvts`, `wcvt` |
+| `n` / `w` (prefix) | narrowing / widening (LMUL change) | `ncvt`, `ncvts`, `wcvt`, `wmul` |
 | `cmp` (prefix) | comparison, the predicate follows | `cmpeq`, `cmplt`, `cmpneq` |
 | `s` (suffix) | saturated | `adds`, `subs`, `hadds`, `ncvts` |
 | `b` (suffix) | bitwise | `andb`, `andnb`, `orb`, `xorb`, `notb` |
 | `u` (suffix of a memory verb) | unaligned memory access | `loadu`, `storeu` |
+| `nt` (suffix of a memory verb) | non-temporal store | `storent` |
 | `lo` / `hi` | lower / upper half | `lo`, `hi`, `ziplo`, `ziphi`, `unziplo`, `unziphi` |
 | `even` / `odd` | even / odd lanes | `dupeven`, `dupodd` |
 | `2` | pairs of lanes, or two registers | `swap2`, `permute2` |
@@ -80,11 +81,12 @@ In C, the modifiers come in this order after the base name: form or `_b128`, dat
 
 ### Memory accesses
 
-A function that reads or writes a block of memory **starts with its memory verb**: `load` / `store`, followed by `u` when the address needs no alignment. The operation applied to the data comes after a `_`, as a modifier of the access, with the rule `loadu_X(p) = X(loadu(p))` and `storeu_X(p, v) = storeu(p, X(v))`:
+A function that reads or writes a block of memory **starts with its memory verb**: `load` / `store`, followed by `u` when the address needs no alignment. The operation applied to the data comes after a `_`, as a modifier of the access, with the rule `loadu_X(p) = X(loadu(p))` and `storeu_X(p, v) = storeu(p, X(v))`. `_strided` and `_ff` are the exceptions: they are modes of the access, not operations on the data:
 
 | Function | Meaning |
 | :--- | :--- |
 | `load`, `loadu`, `store`, `storeu` | plain accesses (aligned / unaligned) |
+| `storent(p, v)` | aligned store with a non-temporal hint (bypasses the caches when the target allows it) |
 | `loadu_unzip(p)` | `unzip(loadu(p))`: separates the even and the odd elements of the memory |
 | `storeu_zip(p, v)` | `storeu(p, zip(v))`: interleaves the two halves of the register in memory |
 | `loadu_unzip2(p, a, b)`, `loadu_unzip3`, `loadu_unzip4` | separates N structures of 2 (3, 4) fields, one register per field: `loadu_unzip2` is `loadu_unzip` with a register per field, `loadu_unzip3` and `loadu_unzip4` its generalization to more fields, whose result does not fit in one register (the registers are written through pointers / references) |
@@ -92,6 +94,8 @@ A function that reads or writes a block of memory **starts with its memory verb*
 | `storeu_compress(p, v, m)` | stores exactly the active lanes, packed, and returns their number |
 | `storeuf_compress(p, v, m)` | the same, but may write a **f**ull register (faster without a native masked store) |
 | `loadu_expand(p, m)` | reads `count(m)` elements into the active lanes |
+| `loadu_strided(p, s)`, `storeu_strided(p, v, s)` | lane `i` is the element `p[i * s]` (a constant stride) |
+| `loadu_ff(p, n)` | **f**irst-**f**aulting load: reads the lanes up to the first one whose access could fault, and writes their number to `*n` |
 
 The memory layout is not in the name: `loadu_unzip` reads interleaved data and returns them separated, because it applies `unzip`. `gather` and `scatter` are the exception to the rule: they access element by element, without a block to align.
 
@@ -125,6 +129,8 @@ The parameters are named by kind, each kind with its own counter:
 | mask register | `vm0`, `vm1`... | `select(vm0, vd0, vd1)` |
 | scalar | `s0`, `s1`... | `rshift_vs(vd0, s0)` |
 | pointer | `p0`, `p1`... | `storeu(p0, vd0)` |
+| register written by the function (`regout`: a pointer in C, a reference in C++) | `vd0`, `vd1`..., counted with the data registers | `frexp(vd0, vd1)`, `loadu_unzip2(p0, vd0, vd1)` |
+| scalar written by the function (`valout`: a pointer, `NULL` accepted, `nullptr` by default in C++) | `s0`, `s1`..., counted with the scalars | `argmin(vd0, s0)` |
 | source register of the `masks` variant | `vdsrc` | `sub<S>(vm0, vdsrc, vd0, vd1)` |
 | values of `set` (one per lane) | `vals` | `set(vals)` |
 
@@ -140,6 +146,6 @@ The markers of the [templating DSL](templating_dsl.md) use the same letters as t
 
 ## 6. What Keeps the Conventions of Other Projects
 
-- The **mathematical functions** keep the names of the C library: `sqrt`, `atan2`, `copysign`, `trunc`, `round`, `roundeven` (C23), `floor`, `ceil`...; `signbit` is named after C99.
+- The **mathematical functions** keep the names of the C library: `sqrt`, `atan2`, `copysign`, `trunc`, `round`, `roundeven` (C23), `floor`, `ceil`, `frexp`, `ldexp`...; `signbit` is named after C99.
 - The **macros** keep the `MIPP_` prefix and upper case: `MIPP_N_FLOAT32`, `MIPP_REQUIRED_ALIGNMENT`, `MIPP_RVV_LDIV_VL`.
 - The **datatypes** are the ones of `<stdint.h>`, plus `float32_t` / `float64_t`.

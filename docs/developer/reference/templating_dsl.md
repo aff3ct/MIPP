@@ -55,6 +55,8 @@ Inside a template body, the parameters of the function being generated are not n
 
 For example, in `%vd<tp>% res = %add<tp>%(vd0, vd1);`, `vd0` and `vd1` are the first and second register arguments. A function taking a mask, a register and a scalar (e.g. a masked shift) names them `vm0`, `vd0` and `s0`.
 
+The arguments written by the function follow the same rule: a register output (`regout`) is a `vd<i>`, counted with the data registers and passed as a pointer (`*vd1 = ...;` in the template of `frexp`), and a scalar output (`valout`) is an `s<i>`, counted with the scalars and passed as a pointer that may be `NULL` (`if (s0) *s0 = best;` in the template of `argmin`).
+
 A few arguments have a fixed, special name instead: `vdsrc` (the source register of the Source-Masked `masks` variants, e.g. `%sub<tp|v:S>%(vm0, vdsrc, vd0, vd1)`) and `vals` (the values of `set`). The index register of `gather` / `scatter` is an ordinary register argument: `vd0`.
 
 ---
@@ -128,7 +130,7 @@ You can adjust the register multiplier of a type or of a function call:
 ```
 
 !!! warning "Only in templates rendered for an LMUL"
-    `m:` has an effect only when the template is rendered for a specific LMUL: the horizontal templates of `generic_emu_templates_lmulh.json` (`mode: horiz_lmul`), the half-vector templates of `generic_ldiv_mask.json` and `<isa>_ldiv_mask.json`, rendered for `d2` (or `m1` for `lo` and `hi`), where `%N<tp|m:tp*2>%` is the number of elements of the full register, and all the templates of the ISAs with `hw_lmul` (RVV, SVE, scalar), rendered for each of their hardware LMULs. On the ISAs without `hw_lmul` (SSE, AVX, AVX-512, NEON), the other templates are rendered once, at LMUL 0: there, `m:` is silently ignored and `%add<tp|m:2>%` produces `mipp_avx_add_float32_m1`.
+    `m:` has an effect only when the template is rendered for a specific LMUL: the horizontal templates of `generic_emu_templates_lmulh.json` (`mode: horiz_lmul`), the half-vector templates of `generic_ldiv_mask.json` and `<isa>_ldiv_mask.json`, rendered for `d2` (or `m1` for `lo` and `hi`), where `%N<tp|m:tp*2>%` is the number of elements of the full register, the templates of `<isa>_sw_lmul.json`, rendered for `m1` (`wcvt`) or `m2` (`ncvt`), and all the templates of the ISAs with `hw_lmul` (RVV, SVE, scalar), rendered for each of their hardware LMULs. On the ISAs without `hw_lmul` (SSE, AVX, AVX-512, NEON), the other templates are rendered once, at LMUL 0: there, `m:` is silently ignored and `%add<tp|m:2>%` produces `mipp_avx_add_float32_m1`.
 
 ### 4.2. Variant Modifiers (`v:`)
 
@@ -239,7 +241,7 @@ res.vd[i] = %!pred_cond!% vd0.vd[i] + vd1.vd[i] %!pred_alt!%;
 | Zero-Masked (`_maskz`) | `vm0.vm[i] ? (` | `) : 0` |
 | Source-Masked (`_masks`) | `vm0.vm[i] ? (` | `) : vdsrc.vd[i]` |
 
-In the Zero-Masked reductions, an inactive lane must not change the result: `%!pred_alt!%` gives `) : resv` (the accumulator) for `hmax` and `hmin`, and `) : 1` for `hmul`.
+In the Zero-Masked reductions, an inactive lane must not change the result: `%!pred_alt!%` gives `) : resv` (the accumulator) for `hmax`, `hmin`, `argmax` and `argmin`, and `) : 1` for `hmul`.
 
 ### 6.2. Constant Tables
 
@@ -256,4 +258,4 @@ The implementation templates (native, emulated, generic and immediate templates)
 static const uint8_t lut[16][16] = {{ compress_lut(lanes=4, units=4, fill=128) }};
 ```
 
-The half-vector templates (`generic_ldiv_mask.json`, `<isa>_ldiv_mask.json`) do not get these functions. They have their own helpers (`call1`, `wrap`, `ret_d2`, `lanemask`, `neutral`, `ctx`...), listed in the `code` field of [Half-Vector Templates](registries/ldiv_mask.md).
+The half-vector templates (`generic_ldiv_mask.json`, `<isa>_ldiv_mask.json`) do not get these functions. They have their own helpers (`call1`, `wrap`, `ret_d2`, `lanemask`, `neutral`, `ctx`...), listed in the `code` field of [Half-Vector Templates](registries/ldiv_mask.md), and `call_half` / `call_m1`, which call the `d2` / the `m1` version of a conversion (`wcvt` in the templates of `wmul`, `ncvts` in the ones of `ncvtsrshiftround`) and record it as a dependency (`codegen/ldiv_mask.py`).

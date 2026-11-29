@@ -16,9 +16,9 @@ Generative AI made that list affordable. It was taken as an opportunity to build
 
 The architecture of MIPPv2 separates what is generated from what is decided, and makes each step visible.
 
-**An engine and data.** The generator is a Python engine (`generator/*.py`) that reads declarative JSON registries: the functions and their prototypes, the scalar reference, and, for each SIMD extension, its instructions and its emulations. Adding a function or an extension is mostly a matter of data. The data has a narrow, regular shape, which is easy to write, and easy to review line by line.
+**An engine and data.** The generator is a Python engine (the scripts of `generator/` and their helper modules) that reads declarative JSON registries: the functions and their prototypes, the scalar reference, and, for each SIMD extension, its instructions and its emulations. Adding a function or an extension is mostly a matter of data. The data has a narrow, regular shape, which is easy to write, and easy to review line by line.
 
-**Inputs checked before any code is written.** Every registry is validated against a JSON Schema, and the generator stops on the first inconsistency. Optional [audits](reference/audits.md) report what looks suspicious without being wrong: an entry that is never reached, two implementations that overlap, an implementation declared at the wrong level.
+**Inputs checked before any code is written.** The registries, the ISA files and the test specifications are validated against JSON Schemas and checked against each other, and the generator stops on the first inconsistency. The [audits](reference/audits.md), on by default, report what looks suspicious without being wrong: an entry that is never reached, two implementations that overlap, an implementation declared at the wrong level.
 
 **Generated code made to be read.** The headers are flat C functions that call the intrinsics directly, with no layer of macros or templates in between. Each function states its [implementation level](../user/implementation_levels.md) in a comment. A reviewer reads the same code as the compiler.
 

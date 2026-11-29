@@ -119,7 +119,8 @@ In the scalar fallback backend, multi-register vectors are represented as flat a
 <!-- not-compiled: example of generated code (include/mipp/internal/), not user code -->
 
 ```c
-typedef struct { float32_t vd[MIPP_SCALAR_N_FLOAT32_M1]; } vd_scalar_float32_m1_t;
+/* The generated types also carry __attribute__((aligned(MIPP_SCALAR_VD_ALIGN_BYTE))) */
+typedef struct { float32_t vd[MIPP_SCALAR_N_FLOAT32]; } vd_scalar_float32_m1_t;
 typedef struct { float32_t vd[MIPP_SCALAR_N_FLOAT32_M2]; } vd_scalar_float32_m2_t;
 typedef struct { float32_t vd[MIPP_SCALAR_N_FLOAT32_M4]; } vd_scalar_float32_m4_t;
 typedef struct { float32_t vd[MIPP_SCALAR_N_FLOAT32_M8]; } vd_scalar_float32_m8_t;
@@ -197,9 +198,9 @@ The `d2` and `MIPP_LDIV_2` columns of the [table of §3.4](#34-representation-pe
 - **AVX / AVX2, AVX-512**: a native register of the narrower ISA: 128-bit SSE registers (`__m128`, `__m128d`, `__m128i`) on AVX, 256-bit AVX registers on AVX-512.
 - **RISC-V Vector (RVV)**: native fractional register types (`vfloat32mf2_t`, ...) for 8 to 32-bit elements. For 64-bit elements, where the RVV constraint $\text{SEW} / \text{LMUL} \le \text{ELEN}$ forbids fractional types, MIPP stores the half-vector in a plain array, and most operations on it use the scalar fallback. They are implemented with the standard `V` extension; on cores without 64-bit elements or with VLEN < 128, some of them are not (see [Implementation Levels](implementation_levels.md#known-limitations)). The representation of the RVV half-vectors can be changed at compile time (see [§4.3](#43-rvv-half-vectors-hardware-or-by-vl)).
 - **SSE / NEON / ARM SVE**: there is no narrower register (on ARMv7, part of the `float64` half-vector operations are not implemented, see [Implementation Levels](implementation_levels.md#known-limitations)), so a `d2` value is stored in a full LMUL = 1 register (same member as the `m1` type, but a distinct type). Only the lower $N/2$ lanes are meaningful; the upper lanes are unspecified and ignored (they may hold garbage). Consequences:
-    - lane-wise operations are the `m1` operations; loads and stores only access $N/2$ elements; reductions, `testz`, `none`, `any`, `all` and `count` ignore the upper lanes;
+    - lane-wise operations are the `m1` operations; loads and stores only access $N/2$ elements; reductions (`hadd`, `hmin`, `argmin`...), `testz`, `none`, `any`, `all`, `count`, `findfirst` and `findlast` ignore the upper lanes;
     - `get(r, lane)` with `lane` outside $[0, N/2)$ is undefined behavior;
-    - the upper lanes of a `d2` mask are not kept at zero: they are neutralized only where observable (`testz`, `none`, `any`, `all`, `count`, masked loads/stores/gathers/scatters, masked reductions, `combine` on masks).
+    - the upper lanes of a `d2` mask are not kept at zero: they are neutralized only where observable (`testz`, `none`, `any`, `all`, `count`, `findfirst`, `findlast`, masked loads/stores/gathers/scatters, masked reductions, `combine` on masks).
 - **Scalar**: plain array of half the elements.
 
 ### 4.2. Scope and Constraints of Deeper Fractional Division
@@ -231,7 +232,7 @@ The API is the same in the three modes (same type names, same functions, same re
 
 ## 5. Type Conversions
 
-MIPP provides five conversions between data vectors. They differ in what they preserve: the bits (`cast`), the values (`cvt`), or the values with a wider (`wcvt`) or narrower (`ncvt`, `ncvts`) type. The last two change the `LMUL` of the register, so that no element is lost or left unused (see [§5.5](#55-changing-the-lmul)).
+MIPP provides five main conversions between data vectors. They differ in what they preserve: the bits (`cast`), the values (`cvt`), or the values with a wider (`wcvt`) or narrower (`ncvt`, `ncvts`) type. The last ones change the `LMUL` of the register, so that no element is lost or left unused (see [§5.5](#55-changing-the-lmul)). Variants of `cvt` and `ncvts` add a rounding: `cvtfloor`, `cvtceil`, `cvtround` and `cvtroundeven` ([§5.2](#52-cvt-value-conversion-same-width)), and `ncvtsrshiftround` ([§5.4](#54-ncvt-narrowing-value-conversion)).
 
 | Operation | Effect | C API | C++ Functional API | C++ Object API |
 | :--- | :--- | :--- | :--- | :--- |
@@ -267,9 +268,9 @@ MIPP provides five conversions between data vectors. They differ in what they pr
 
 ### 5.2. `cvt` (Value Conversion, Same Width)
 
-`cvt` converts each element like a C cast. Available pairs: `float32` $\leftrightarrow$ `int32` / `uint32`, `float64` $\leftrightarrow$ `int64` / `uint64`, and signed $\leftrightarrow$ unsigned integers of the same width (`int8` $\leftrightarrow$ `uint8`, ..., `int64` $\leftrightarrow$ `uint64`).
+`cvt` converts each element like a C cast. Available pairs: `float32` $\leftrightarrow$ `int32` / `uint32`, `float64` $\leftrightarrow$ `int64` / `uint64`, and signed $\leftrightarrow$ unsigned integers of the same width (`int8` $\leftrightarrow$ `uint8`, ..., `int64` $\leftrightarrow$ `uint64`), plus the identity (a type to itself).
 
-- **Floating-point to integer**: truncation toward zero (`-2.7f` gives `-2`). Values out of the range of the destination type, and NaN, give a result that depends on the target.
+- **Floating-point to integer**: truncation toward zero (`-2.7f` gives `-2`). Values out of the range of the destination type, and NaN, give a result that depends on the target. `cvtfloor`, `cvtceil`, `cvtround` (ties away from zero) and `cvtroundeven` (ties to even) round instead of truncating: they give the result of `cvt(floor(v))`, `cvt(ceil(v))`, `cvt(round(v))` and `cvt(roundeven(v))`, in one instruction where the target has it (AVX-512, NEON from ARMv8, RVV). They are named as `cvt` in the three APIs (`mipp_cvtfloor_float32_int32(v)`, `mipp::cvtfloor_int32(v)`, `mipp::cvtfloor<int32_t>(v)`), and only exist from a floating-point type to an integer type of the same width.
 - **Integer to floating-point**: rounded to the nearest representable value (`int32` above $2^{24}$ loses precision in `float`).
 - **Signed to unsigned and back**: modular, the bit pattern is unchanged (`-1` gives `4294967295` in `uint32`); the result is the same as `cast`.
 
@@ -286,9 +287,11 @@ MIPP provides five conversions between data vectors. They differ in what they pr
 
 `ncvts` is the **saturating** version, for the integers of the same signedness (`int16` $\to$ `int8`, ..., `uint64` $\to$ `uint32`): a value out of the range of the destination type gives the nearest bound (`300` gives `127` in `int8`, `-300` gives `-128`; `70000` gives `65535` in `uint16`). It is the `pack` of MIPPv1 on one register of the `LMUL` above: the `pack` of two registers `a` and `b` (the lanes of `a`, then the lanes of `b`) is `ncvts(combine(a, b))`. From a signed type to the unsigned type of half the width, clamp the negative values first: `ncvts_uint8(cast_uint16(max(v, 0)))`.
 
+`ncvtsrshiftround(v, s)` is `ncvts(rshiftround(v, s))` in one operation: a right shift by `s` bits rounded to the nearest (ties up), then the saturating narrowing, as in the requantization of fixed-point arithmetic (an `int32` accumulator scaled down to `int16`). It has the same types and the same `LMUL` change as `ncvts`, and `s` goes from 0 to the number of bits of the source type minus 1.
+
 ### 5.5. Changing the LMUL
 
-`wcvt`, `ncvt` and `ncvts` are functions whose result has an `LMUL` different from the one of their arguments, as the widening multiplication `wmul` (the exact product of two registers in the type twice as wide: `mul(wcvt(a), wcvt(b))`, in one instruction on NEON and RVV). The others split and join registers:
+`wcvt`, `ncvt`, `ncvts` and `ncvtsrshiftround` are functions whose result has an `LMUL` different from the one of their arguments, as the widening multiplication `wmul` (the exact product of two registers in the type twice as wide: `mul(wcvt(a), wcvt(b))`, in one instruction on NEON and RVV). The pairwise widening addition `wpadd` and the dot products `dot2`, `dot4` and `dot4us` also return wider elements, but keep the `LMUL`: they combine 2 or 4 neighboring elements into one, so their result has the same size and fewer lanes. The others split and join registers:
 
 | Function | Effect | Input $\to$ result |
 | :--- | :--- | :--- |

@@ -90,10 +90,10 @@ hide:
 | Architecture Family | Target Extensions | Hardware Vector Width |
 | :--- | :--- | :--- |
 | **x86 / x86-64** | SSE, SSE2, SSE3, SSSE3, SSE4.1, SSE4.2 | 128 bits |
-| **x86 / x86-64** | AVX, AVX2, AVX2+FMA | 256 bits |
-| **x86 / x86-64** | AVX-512F, AVX-512BW, AVX-512DQ | 512 bits |
-| **ARM (AArch32 / AArch64)** | NEON (ARMv7, ARMv8-A) | 128 bits |
-| **ARM (AArch64)** | SVE | Fixed / Configurable compile-time vector length |
+| **x86 / x86-64** | AVX, AVX2, AVX2+FMA (AVX-VNNI, AVX-VNNI-INT8, AVX-VNNI-INT16, AVX10.2 when enabled) | 256 bits |
+| **x86 / x86-64** | AVX-512F, AVX-512BW, AVX-512DQ (VL, CD, VBMI, VBMI2, VNNI, BITALG, VPOPCNTDQ, AVX10.2 when enabled) | 512 bits |
+| **ARM (AArch32 / AArch64)** | NEON (ARMv7, ARMv8-A; DotProd and FCMA when enabled) | 128 bits |
+| **ARM (AArch64)** | SVE (SVE2 when enabled) | Fixed / Configurable compile-time vector length |
 | **RISC-V** | RVV 1.0 | Fixed / Configurable VLEN ($\ge 128\text{ bits}$) |
 | **Generic** | Scalar fallback | Configurable width |
 
@@ -104,6 +104,8 @@ MIPP supports 10 fundamental numeric data types across all vector abstractions:
 - **Floating-Point**: `float32_t`, `float64_t`
 - **Signed Integer**: `int8_t`, `int16_t`, `int32_t`, `int64_t`
 - **Unsigned Integer**: `uint8_t`, `uint16_t`, `uint32_t`, `uint64_t`
+
+Most functions take the 10 datatypes; some only a subset (e.g. `sqrt` and `exp` only the floating-point types, `popcount` only the integer types).
 
 ---
 

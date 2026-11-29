@@ -22,6 +22,7 @@ Most functions also have a variant **by block of 128 bits**, suffix `_b128`: the
 | `slideup(a, n)` / `slidedown(a, n)` | lanes moved up / down by `n`, zeros entering | yes |
 | `rotate(a, n)` | lane i receives `a[(i + n) mod N]` (0 ≤ n < N) | yes |
 | `bcast(a, k)` | `a[k]` in every lane (0 ≤ k < N) | yes |
+| `insert(a, x, k)` | `a` with the lane `k` replaced by the scalar `x` (0 ≤ k < N), the inverse of `get` | — |
 | `loadu_unzip(p)` / `storeu_zip(p, a)` | `unzip(loadu(p))` / `storeu(p, zip(a))` | — |
 | `loadu_unzip2(p, a, b)` / `storeu_zip2(p, a, b)` | the same with one register per field: N structures of 2 fields separated into `a`, `b` / stored from them | — |
 | `loadu_unzip3(p, a, b, c)` / `storeu_zip3(p, a, b, c)` | N structures of 3 fields separated into `a`, `b`, `c` / stored from them (also `4`: 4 fields) | — |
@@ -101,7 +102,7 @@ Two registers interleaved, then separated again. The interleaving of two registe
 
 ### 3.1. Constant Counts
 
-The number of lanes of `slide`, `slideup`, `slidedown`, `rotate`, `bcast` (and their `_b128` variants), the lane of `get` and `insert` and the count of `lshift` / `rshift` / `rshiftl` (`lshift_vs` / `rshift_vs` / `rshiftl_vs` in C) are often constants. Many instructions only exist with a constant encoded in them, an **immediate**: `palignr`, `pshufd`, `pextrd`, `pinsrd`, `insertps` on x86, `ext`, `dup` (element), `umov`, `ins` (`vsetq_lane`), `shl` / `sshr` on NEON. The same function serves both cases:
+The number of lanes of `slide`, `slideup`, `slidedown`, `rotate`, `bcast` (and their `_b128` variants), the lane of `get` and `insert` and the count of `lshift` / `rshift` / `rshiftl` / `rshiftround` / `rotl` / `rotr` (`lshift_vs` ... `rotr_vs` in C) are often constants. Many instructions only exist with a constant encoded in them, an **immediate**: `palignr`, `pshufd`, `pextrd`, `pinsrd`, `insertps` on x86, `ext`, `dup` (element), `umov`, `ins` (`vsetq_lane`), `shl` / `sshr` / `srshr` on NEON. The same function serves both cases:
 
 - with a **variable**, the function runs its dynamic body: `slide` through `permute2` and indices `i + n` (`pshufb`, `vpermps`, `vpermt2ps`, `tbl`), `svsplice` on SVE, `vslidedown` / `vslideup` on RVV;
 - with a **constant**, once the function is inlined (any optimization level but `-O0`), the immediate instruction: the function tests `__builtin_constant_p(n)` and selects it at compile time, at no run-time cost. These functions are declared `MIPP_FORCE_INLINE` (`always_inline` with GCC and Clang, `__forceinline` with MSVC), so that the constant always reaches the test, even in large translation units; define `MIPP_FORCE_INLINE` as `inline` before including MIPP to let the compiler choose. `get` needs no such test: its dynamic body (store, then read of the lane) already becomes an extraction (`pextrd`, `vextracti128`, `umov`...) when the lane is a constant, with GCC as with Clang.

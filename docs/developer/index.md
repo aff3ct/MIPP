@@ -35,11 +35,11 @@ These rules hold for the whole code base. The tutorials rely on them.
 
 - **Generated files are never edited.** `include/`, `tests/src/{c,cpp,obj}/`, `docs/funcs_support/`, `docs/isas_support/`, `docs/assets/data/`, `docs/includes/generated/`, `docs/developer/reference/cli.md` and `docs/developer/reference/registries/` are ignored by Git and overwritten at each generation. Fix the JSON input or the generator instead.
 - **The scalar reference is the specification.** Every declared function has a scalar implementation for exactly its declared datatypes, otherwise the generator stops. This implementation is both the <span class="mipp-isa-badge lvl-3">L3</span> fallback and the reference of every generated test.
-- **Every combination exists on every generated ISA.** If no <span class="mipp-isa-badge lvl-0">L0</span>, <span class="mipp-isa-badge lvl-1">L1</span> or <span class="mipp-isa-badge lvl-2">L2</span> candidate applies, the resolver emits the <span class="mipp-isa-badge lvl-3">L3</span> fallback, which converts the registers to scalar arrays and calls the scalar reference. The exceptions are a few functions on 64-bit elements in some configurations (`float64` on ARMv7 NEON, 64-bit elements on RVV with `ELEN` < 64): they compile, but stop at run time when called, with a `MIPP_PANIC_STUB` message. [Known Limitations](../user/implementation_levels.md#5-known-limitations) lists them.
+- **Every combination exists on every generated ISA.** If no <span class="mipp-isa-badge lvl-0">L0</span>, <span class="mipp-isa-badge lvl-1">L1</span> or <span class="mipp-isa-badge lvl-2">L2</span> candidate applies, the resolver emits the <span class="mipp-isa-badge lvl-3">L3</span> fallback, which converts the registers to scalar arrays and calls the scalar reference. The exceptions are a few functions on 64-bit elements in some configurations (`float64` on ARMv7 NEON, 64-bit elements on RVV with `ELEN` < 64 or `VLEN` < 128): they compile, but stop at run time when called, with a `MIPP_PANIC_STUB` message. [Known Limitations](../user/implementation_levels.md#5-known-limitations) lists them.
 - **Conditions split, they do not replace.** An entry with an `if` condition is emitted under `#if <condition>`. For the rest of the condition space, the resolver keeps looking for another candidate. For instance, an AArch64-only native entry gives <span class="mipp-isa-badge lvl-0">L0</span> under `#if defined(__aarch64__)` and the <span class="mipp-isa-badge lvl-3">L3</span> fallback under `#if !defined(__aarch64__)`.
 - **Levels propagate.** The effective level of an <span class="mipp-isa-badge lvl-1">L1</span> or <span class="mipp-isa-badge lvl-2">L2</span> implementation is the highest level among its dependencies. An <span class="mipp-isa-badge lvl-2">L2</span> sequence that calls an <span class="mipp-isa-badge lvl-3">L3</span> function is reported as <span class="mipp-isa-badge lvl-3">L3</span>. The summary table of `gen_mipp_headers.py` and the API Explorer report effective levels.
 - **ISAs are discovered.** Each directory of `generator/simd_ext/` is an ISA. Adding a target does not require any change in the Python code.
-- **JSON files are sorted.** The top-level keys of every JSON file are sorted alphabetically (checked by the `json-structure` audit).
+- **JSON files are sorted.** The top-level keys of every JSON file of `generator/`, except the JSON Schemas, are sorted alphabetically (checked by the `json-structure` audit).
 
 ---
 
@@ -50,7 +50,7 @@ These rules hold for the whole code base. The tutorials rely on them.
 | **Function** | An entry of `registry_interfaces.json`, such as `add`. Its C names follow `mipp_<function>_<type>[_<variant>][_<lmul>]` (`mipp_add_float32_maskz_m2`). |
 | **Datatype** | One of the 10 element types: `float64`, `float32`, `int64`, `int32`, `int16`, `int8`, `uint64`, `uint32`, `uint16`, `uint8`. Conversions use **datatype pairs** (`float32,int32`). Aliases such as `all_float` or `all_int` are listed in `DATATYPES_MAP` (`generator/helpers_headers/tools.py`). |
 | **Prototype** | An abstract signature of `registry_protos.json`, such as `ret_reg_2args_reg` (two registers in, one register out). |
-| **Mask variant** | `unmasked`, `mask` (Merge-Masked, `M`), `maskz` (Zero-Masked, `Z`) or `masks` (Source-Masked, `S`). A function declares the variants it supports with `variants` (a list of `u`, `m`, `z`, `s`). See [Masking Semantics](../user/masking_semantics.md). |
+| **Mask variant** | `unmasked`, `mask` (Merge-Masked, `M`), `maskz` (Zero-Masked, `Z`) or `masks` (Source-Masked, `S`). A function declares the variants it supports with `variants` (a list of `u`, `m`, `z`, `s` that contains `u`). See [Masking Semantics](../user/masking_semantics.md). |
 | **LMUL** | Register multiplier: `1`, `2`, `4`, `8`, and `-2` for half-vectors (`d2`). An ISA lists the LMUL values it emulates in software (`sw_lmul`) or supports in hardware (`hw_lmul`). See [Vector Types & LMUL](../user/vector_types_and_lmul.md). |
 | **ISA**, **SIMD extension** | A target backend: one directory of `generator/simd_ext/` (`sse`, `avx`, `avx512`, `neon`, `sve`, `rvv`, and the special `scalar`). |
 | **Level** | <span class="mipp-isa-badge lvl-0">L0</span> native, <span class="mipp-isa-badge lvl-1">L1</span> dedicated emulation, <span class="mipp-isa-badge lvl-2">L2</span> generic emulation, <span class="mipp-isa-badge lvl-3">L3</span> scalar fallback. The source of an implementation determines its level: `<isa>_native_*.json` (<span class="mipp-isa-badge lvl-0">L0</span>), `<isa>_emu_*.json` (<span class="mipp-isa-badge lvl-1">L1</span>), `generic_emu_*.json` (<span class="mipp-isa-badge lvl-2">L2</span>), scalar reference (<span class="mipp-isa-badge lvl-3">L3</span>). |
@@ -76,7 +76,8 @@ generator/
 ├── requirements.txt                 # Python dependencies (Jinja2, jsonschema, colorama)
 │
 ├── helpers_docs/                    # Helpers of gen_mipp_docs.py: CLI and Registries reference, Algorithm modal data,
-│                                    # tables of the hand-written pages, test properties of the Function Support pages
+│                                    # scalar simulator, tables of the hand-written pages, test properties of the
+│                                    # Function Support pages
 │
 ├── helpers_headers/                 # Header generation engine and core registries
 │   ├── registry_interfaces.json     # Declaration of every function
@@ -84,27 +85,31 @@ generator/
 │   ├── registry_categories.json     # Function categories
 │   ├── registry_scalar_implems.json # Scalar reference (Level 3)
 │   ├── registry_scalar_isa.json     # Descriptor of the scalar target
+│   ├── registry_utilities.json      # Hand-written utilities (mipp_malloc, dump, transpose...) for the API Explorer
 │   ├── generic_emu_templates*.json  # Generic emulation templates (Level 2)
 │   ├── generic_emu_implems*.json    # Generic emulation entries (Level 2)
 │   ├── generic_ldiv_mask.json       # Generic half-vector templates: LMUL-changing functions (lo, hi, combine, wcvt,
-│   │                                # wmul, ncvt, ncvts, the _k versions), d2 loads, stores, gather, scatter, reductions, tests
+│   │                                # wmul, ncvt, ncvts, ncvtsrshiftround, the _k versions), d2 loads and stores
+│   │                                # (strided, interleaved, first-faulting), gather, scatter, set, reductions, tests
 │   ├── funcs_docs.json              # Function descriptions and formulas
 │   ├── jinja_keywords.json          # Jinja2 keywords (not parsed as DSL placeholders)
 │   ├── schemas/                     # JSON Schemas of all the registries and ISA files
-│   ├── templates/                   # Static header templates (mipp_info, Object API, ...)
-│   ├── codegen/                     # Candidate resolver, LMUL orchestrator, emission helpers
+│   ├── templates/                   # Static header templates (mipp_info, Object API, utilities, ...)
+│   ├── codegen/                     # Candidate resolver, LMUL orchestrator, half-vectors, immediate versions,
+│   │                                # emission helpers
 │   ├── registry.py                  # Loads and validates the registries
 │   ├── input_validation.py          # Validation checks and header audits
 │   ├── tools.py                     # DSL parsing, datatype aliases, ISA loading
 │   ├── datatypes.py                 # Datatypes, categories and datatype pairs
 │   ├── forms.py                     # Scalar forms (add_vs, ...), derived when the registry is loaded
-│   ├── luts.py                      # Constant tables computed for the templates (compress_lut)
+│   ├── luts.py                      # Constant tables computed for the templates (compress_lut, iota, ...)
 │   ├── name_builder.py              # Function names, prototypes and call arguments
 │   ├── cond_utils.py                # Preprocessor condition parsing and simplification
 │   ├── include_gen.py               # IncludeManager: header layout and dependencies
 │   ├── c_generator.py               # Per-ISA C implementation headers
 │   ├── ci_generator.py              # C API dispatch headers
 │   ├── cpp_generator.py             # C++ Functional API (namespace mipp)
+│   ├── utils_generator.py           # Utilities of the three APIs, rendered from templates/ (malloc, dump, transpose...)
 │   └── obj_generator.py             # C++ Object API (Vd, Vm) and its internal per-function headers
 │
 ├── helpers_tests/                   # Test generation engine
@@ -114,6 +119,10 @@ generator/
 │   ├── indexed_tests.py             # Tests of the indexed accesses (gather, scatter)
 │   ├── perm_tests.py                # Tests of permute, permute2, permute_b128, compress, expand, storeu_compress,
 │   │                                # storeuf_compress and loadu_expand
+│   ├── interleaved_tests.py         # Tests of loadu_unzip2/3/4 and storeu_zip2/3/4
+│   ├── dot_tests.py                 # Tests of the functions whose registers have different types (dot2, dot4,
+│   │                                # dot4us, wmul)
+│   ├── strided_tests.py             # Tests of loadu_strided and storeu_strided
 │   ├── tests_specs.json             # Per-function test properties
 │   ├── tests_templates.json         # Test code templates
 │   └── schemas/                     # JSON Schemas of the two files above

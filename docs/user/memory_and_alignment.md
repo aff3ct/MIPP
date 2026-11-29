@@ -1,6 +1,6 @@
 # Memory Operations & Alignment
 
-SIMD performance heavily depends on efficient data movement between system memory and vector registers. MIPP provides comprehensive primitives for aligned and unaligned contiguous memory access, non-contiguous indexed loads and stores (gather/scatter), and scalar element extraction.
+SIMD performance heavily depends on efficient data movement between system memory and vector registers. MIPP provides comprehensive primitives for aligned and unaligned contiguous memory access, strided and first-faulting accesses, non-contiguous indexed loads and stores (gather/scatter), and scalar element extraction.
 
 ---
 
@@ -106,7 +106,7 @@ A large array that is written once and not read soon fills the caches, and evict
 | **Order the non-temporal stores** | `mipp_storent_fence()` | `mipp::storent_fence()` | `mipp::storent_fence()` |
 | **Prefetch** (read, write) | `mipp_prefetch(p)`, `mipp_prefetchw(p)` | `mipp::prefetch(p)`, `mipp::prefetchw(p)` | `mipp::prefetch(p)`, `mipp::prefetchw(p)` |
 
-- **Targets.** `storent` is `movntps` / `movntdq` on SSE, AVX and AVX-512, `stnt1` on SVE and `stnp` on NEON with Clang (a builtin of the compiler: GCC has no equivalent). Elsewhere (NEON with GCC, RVV, the half-vectors), it is an ordinary `store`: the result is the same, the hint is lost.
+- **Targets.** `storent` is `movntps` / `movntdq` on SSE, AVX and AVX-512, `stnt1` on SVE and `stnp` on NEON with Clang (a builtin of the compiler: GCC has no equivalent). The half-vectors of AVX and AVX-512 use the non-temporal store of the narrower register (SSE, AVX). Elsewhere (NEON with GCC, RVV, the half-vectors of SSE, NEON, SVE and RVV), it is an ordinary store: the result is the same, the hint is lost.
 - **Ordering.** On x86, the non-temporal stores bypass the caches and are weakly ordered: another thread can see a later ordinary store (for instance the flag that says that the data is ready) before the streamed data. Call `storent_fence()` (`sfence`) after the loop of `storent`, before publishing the data. It does nothing on the other targets, whose non-temporal stores keep the order of the ordinary stores.
 - **Prefetch.** `prefetch(p)` and `prefetchw(p)` load the cache line of `p` in advance, before a read or a write: `prefetcht0` / `prefetchw` on x86 (`prefetcht0` for both without PRFCHW, i.e. before Broadwell, and with MSVC), `prfm pldl1keep` / `prfm pstl1keep` on Arm, `prefetch.r` / `prefetch.w` on RISC-V with Zicbop, nothing elsewhere (RISC-V without Zicbop, MSVC on Arm, other compilers). They take an address, not a register, so they are utilities and not functions of a type and an LMUL. They are hints: they never fault, even on an invalid address, and may do nothing. The hardware prefetchers already follow the sequential accesses: measure before adding them, they help on irregular accesses (a list, a gather) or on strides that the hardware does not follow.
 
@@ -127,6 +127,21 @@ A large array that is written once and not read soon fills the caches, and evict
     ```cpp
     --8<-- "examples/doc/memory_and_alignment/obj.cpp:streaming"
     ```
+
+### 2.4. Strided, First-Faulting and Structured Accesses
+
+Other loads and stores access memory with another pattern than one register of consecutive elements. They require no alignment and have no masked variant.
+
+| Operation | C API | C++ Functional API | C++ Object API | Elements accessed |
+| :--- | :--- | :--- | :--- | :--- |
+| **Strided load** | `mipp_loadu_strided_[type]_[lmul](ptr, stride)` | `mipp::loadu_strided<T, LMUL>(ptr, stride)` | `mipp::loadu_strided_obj<T, LMUL>(ptr, stride)` | Lane `i` is `ptr[i * stride]`, `stride` (`int32_t`) counted in elements; `0` broadcasts `ptr[0]` |
+| **Strided store** | `mipp_storeu_strided_[type]_[lmul](ptr, r, stride)` | `mipp::storeu_strided(ptr, r, stride)` | `mipp::storeu_strided(ptr, r, stride)` | Lane `i` goes to `ptr[i * stride]`, `stride` $> 0$; the elements in between are left unchanged |
+| **First-faulting load** | `mipp_loadu_ff_[type]_[lmul](ptr, &n)` | `mipp::loadu_ff<T, LMUL>(ptr, &n)` | `mipp::loadu_ff_obj<T, LMUL>(ptr, &n)` | The lanes from `ptr` up to the first one whose access could fault, their number written to `n` (`NULL` / `nullptr`, the C++ default, to ignore it) |
+| **Structures of 2 to 4 fields** | `mipp_loadu_unzip2_[type]_[lmul](ptr, &a, &b)`, `mipp_storeu_zip2_[type]_[lmul](ptr, a, b)` | `mipp::loadu_unzip2(ptr, a, b)`, `mipp::storeu_zip2(ptr, a, b)` | `mipp::loadu_unzip2(ptr, a, b)`, `mipp::storeu_zip2(ptr, a, b)` | $2N$ consecutive elements, one register per field (also `3` and `4` fields) |
+
+- **Strided accesses.** A field of an array of structures is a strided access with the size of the structure as stride. They are native on RVV (`vlse` / `vsse`). Elsewhere, `loadu_strided` reads contiguous registers and separates them (`loadu` for a stride of 1, `loadu_unzip2` to `loadu_unzip4` for 2 to 4) when the elements read stay in the 4 KiB page of the last lane, and is a gather otherwise for the 32-bit and 64-bit types (an element by element copy for the 8-bit and 16-bit types, whose indices would be too narrow). `storeu_strided` is a scatter for the 32-bit and 64-bit types and an element by element copy otherwise: it never writes the elements in between.
+- **First-faulting load.** It reads a buffer whose end is unknown (a string ended by a `0`, a list ended by a sentinel) without a fault on the page after it: the loop processes the `n` lanes, then continues from `ptr + n`. At least the first lane is read (`ptr` itself must be valid); the lanes after the `n` first ones are unspecified. It is native on RVV (`vle<n>ff`) and SVE (`ldff1`). Elsewhere it reads up to the end of the 4 KiB page of `ptr`: `n` is $N$ when the lanes do not cross this page, fewer otherwise, even when the next page is readable.
+- **Structures.** `loadu_unzip2` to `loadu_unzip4` separate the fields of $N$ structures into one register each, and `storeu_zip2` to `storeu_zip4` store them back (array of structures to structure of arrays and back): see [Rearrangements §4](rearrangements.md#4-interleaved-data). `loadu_expand` and `storeu_compress` / `storeuf_compress` read or write as many consecutive elements as the mask has active lanes: see [Rearrangements §6](rearrangements.md#6-compress-and-expand).
 
 ---
 
@@ -209,12 +224,12 @@ MIPP provides primitives to extract individual scalar values from vector and mas
 | :--- | :--- | :--- | :--- | :--- |
 | **Extract Element** | `mipp_get_[type]_[lmul](v, idx)` | `mipp::get(v, idx)` | `v[idx]` or `mipp::get(v, idx)` | Element `idx`, type `T`, with $0 \le \text{idx} < N$ and $N$ = `mipp::N<T, LMUL>()` (all the lanes of all the registers of the group) |
 | **Get First Element** | `mipp_getfirst_[type]_[lmul](v)` | `mipp::getfirst(v)` | `mipp::getfirst(v)` | Element 0, type `T`, without shuffle |
-| **Extract Mask Lane** | `mipp_get_k_[type]_[lmul](m, idx)` | `mipp::get(m, idx)` | `m[idx]` or `mipp::get(m, idx)` | Object API: `bool`. C and C++ Functional: see the warning below |
+| **Extract Mask Lane** | `mipp_get_k_[type]_[lmul](m, idx)` | `mipp::get(m, idx)` | `m[idx]` or `mipp::get(m, idx)` | C++ APIs: `bool` (`true` for an active lane). C: see the warning below |
 
-In C++, the mask-lane extraction has no `_k` suffix: it is the `get` overload taking a mask.
+In C++, the mask-lane extraction has no `_k` suffix: it is the `get` overload taking a mask. Both C++ APIs also take a lane index known at compile time, checked by a `static_assert`: `mipp::get<2>(v)`, `mipp::get<2>(m)`.
 
-!!! warning "Mask-lane extraction in the C and C++ Functional APIs"
-    `mipp_get_k_*` and `mipp::get(vm, idx)` currently return the raw lane with the element type `T`: zero for an inactive lane, all bits set for an active one (on every target, the scalar one included), which is **NaN** for `float` / `double`, `-1` for signed and the maximum value for unsigned types. Do not convert this value to an integer (converting a NaN is undefined behavior). Until these functions return a `0` / `1` value, read mask lanes with the Object API (`m[idx]` returns a `bool`).
+!!! warning "Mask-lane extraction in the C API"
+    `mipp_get_k_*` currently returns the raw lane with the element type `T`: zero for an inactive lane, all bits set for an active one (on every target, the scalar one included), which is **NaN** for `float` / `double`, `-1` for signed and the maximum value for unsigned types. Do not convert this value to an integer (converting a NaN is undefined behavior). Until it returns a `0` / `1` value, read mask lanes with the C++ APIs (`mipp::get(m, idx)` and `m[idx]` return a `bool`).
 
 === "C API"
 

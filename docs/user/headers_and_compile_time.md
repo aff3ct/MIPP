@@ -26,7 +26,7 @@ The `cat/` and `fun/` directories exist for the three APIs. Categories are the o
 
 The umbrella headers also include `utils`, `transpose` and `patterns`, which the `cat/` and `fun/` headers do not include. With these headers, include them yourself when you use what they define:
 
-- `utils.h` / `utils.hpp`: `mipp_malloc`, `mipp_free`, `MIPP_REQUIRED_ALIGNMENT`, `mipp::malloc`, `mipp::vector`, the dump functions (`mipp_dump_*`, `mipp::dump`) and, in the Object API, `operator<<` and `mipp::reduce`;
+- `utils.h` / `utils.hpp`: `mipp_malloc`, `mipp_free`, `mipp_is_aligned`, `MIPP_REQUIRED_ALIGNMENT`, `mipp_prefetch`, `mipp_prefetchw`, `mipp_storent_fence` (the fence after the [non-temporal stores](memory_and_alignment.md#23-non-temporal-stores-prefetch)), `mipp::malloc`, `mipp::vector`, the C++ names of the same functions (`mipp::is_aligned`, `mipp::prefetch`, `mipp::storent_fence`...), the dump functions (`mipp_dump_*`, `mipp::dump`) and, in the Object API, `operator<<` and `mipp::reduce`;
 - `transpose.h` / `transpose.hpp`: the transpositions (see [Rearrangements](rearrangements.md#7-transpositions));
 - `patterns.hpp` (C++17): `mipp::permute<P>` and `mipp::permute2<P>` with a compile-time pattern (see [Rearrangements](rearrangements.md#8-patterns-known-at-compile-time-c17)).
 

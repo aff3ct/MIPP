@@ -25,8 +25,8 @@ The results given for MIPPv1 were measured with MIPPv1 on SSE4.2, AVX2 and NEON 
 | **Function missing for a type or a target** | The call compiles, then throws `std::runtime_error` (`... is undefined!`) at run time. | Every function exists for its datatypes on every target, at one of four [implementation levels](implementation_levels.md) (see its [known limitations](implementation_levels.md#known-limitations)). |
 | **Targets** | SSE, AVX, AVX-512, NEON, and a part of SVE. | SSE, AVX, AVX-512, NEON, SVE, RVV, and a scalar target. |
 | **Register sizes** | A register, and a half register (`mipp::Reg_2<T>`). | LMUL: half-vectors and groups of 2, 4 or 8 registers ([Vector Types & LMUL](vector_types_and_lmul.md)). |
-| **Masked operations** | `mask<T, OP>` and `maskz<T, OP>`: the operation on every lane, then a blend. | Three variants of each function (`M`, `Z`, `S`), native where the target has masked instructions ([Masking Semantics](masking_semantics.md)). |
-| **Math functions** | `float` only with GCC, Clang and MSVC (`double` with the Intel compiler). | `float` and `double` on every target, and more functions (`asin`, `acos`, `atan`, `atan2`, `pow`). |
+| **Masked operations** | `mask<T, OP>` and `maskz<T, OP>`: the operation on every lane, then a blend. | Up to three masked variants of each function (`M`, `Z`, `S`), native where the target has masked instructions ([Masking Semantics](masking_semantics.md)). |
+| **Math functions** | `float` only with GCC, Clang and MSVC (`double` with the Intel compiler). | `float` and `double` on every target, and more functions (`asin`, `acos`, `atan`, `atan2`, `pow`, `cbrt`, `hypot`, `erf`, `log2`, `log10`, `log1p`, `expm1`...). |
 | **Complex numbers** | `mipp::Regx2<T>`: the real parts in one register, the imaginary parts in another. | Interleaved layout in ordinary registers ([Complex Numbers](complex_numbers.md)). |
 | **Sequential mode** | `MIPP_NO_INTRINSICS`: registers of one element. | `-DMIPP_SCALAR`: a scalar target whose registers have the size of the registers of the host by default (`MIPP_SCALAR_SIZE`). |
 | **Compiled part** | `compress` needs a static library (`MIPP_STATIC_LIB`) on SSE, AVX and NEON. | Header-only. |
@@ -138,7 +138,7 @@ These functions exist in both versions and compile after the renaming of the typ
 | :--- | :--- | :--- | :--- |
 | `add`, `sub`, `+`, `-`, `hadd` on 8-bit and 16-bit integers | Saturate: `100 + 100` is `127` in `int8_t`. | Wrap: `100 + 100` is `-56`. | [`adds`](../funcs_support/arithmetic/adds.md), [`subs`](../funcs_support/arithmetic/subs.md), [`hadds`](../funcs_support/reduction/hadds.md) |
 | `rshift`, `>>` on signed integers | Logical: `-16 >> 2` is `0x3FFFFFFC` in `int32_t`. | Arithmetic: `-16 >> 2` is `-4`. | [`rshiftl`](../funcs_support/logic/rshiftl.md) (no operator). |
-| `cvt` from a floating-point type to an integer | Rounds to the nearest integer: `2.7f` gives `3`. | Truncates, as a C cast: `2.7f` gives `2`. | `cvt` of [`roundeven(v)`](../funcs_support/math/roundeven.md). |
+| `cvt` from a floating-point type to an integer | Rounds to the nearest integer: `2.7f` gives `3`. | Truncates, as a C cast: `2.7f` gives `2`. | [`cvtroundeven(v)`](../funcs_support/convert/cvtroundeven.md), i.e. `cvt` of [`roundeven(v)`](../funcs_support/math/roundeven.md). |
 | `round`, for a tie | To the even integer: `2.5f` gives `2`. | Away from zero: `2.5f` gives `3`. | [`roundeven`](../funcs_support/math/roundeven.md) |
 | `div2`, `div4` on negative integers | Toward zero: `-7` gives `-3` and `-1`. | Arithmetic shift: `-7` gives `-4` and `-2`. | Add 1 (3 for `div4`) to the negative elements first. |
 | `load`, `store`, `r.load(p)`, `r.store(p)` | Unaligned, unless `MIPP_ALIGNED_LOADS` is defined. | Aligned: a pointer that is not aligned is undefined behavior (a fault on x86). | `loadu`, `storeu` ([Memory & Alignment](memory_and_alignment.md)). |
@@ -228,7 +228,7 @@ Most functions keep their name and their meaning: `mul`, `div`, `fmadd`, `fnmadd
 
 | MIPPv1 | MIPPv2 | Notes |
 | :--- | :--- | :--- |
-| `mipp::cvt<T1, T2>(r)`, `r.cvt<T2>()` | `mipp::cvt<T2>(v)` | Truncates ([§3](#3-same-name-other-result)). |
+| `mipp::cvt<T1, T2>(r)`, `r.cvt<T2>()` | `mipp::cvt<T2>(v)` | Truncates ([§3](#3-same-name-other-result)); `mipp::cvtroundeven<T2>(v)` rounds as MIPPv1. |
 | `mipp::cast<T1, T2>(r)`, `r.cast<T2>()` | `mipp::cast<T2>(v)` | |
 | `mipp::low(r)`, `mipp::high(r)` | `v.lo()`, `v.hi()`, `mipp::lo(v)`, `mipp::hi(v)` | A `Vd<T, -2>`, for every type. |
 | `mipp::combine(lo, hi)` | `mipp::combine(lo, hi)`, `lo.combine(hi)` | |
