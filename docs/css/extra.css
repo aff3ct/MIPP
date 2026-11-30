@@ -733,6 +733,17 @@ body[data-toc-hidden="true"] .md-content {
   border-color: var(--mipp-cyan);
 }
 
+/* Room between the sticky header and the element of an anchor (:target).
+   Material scrolls it 6rem under the top of the window (3.6rem below
+   76.25em), about the height of its header: our header (title bar + tabs)
+   is taller, the heading ended just under it. The measured height
+   (--mipp-md-header-height, header-height.js) plus a gap instead; the second
+   selector beats the one of Material with the lifted tabs. */
+.md-typeset :target,
+.md-header--lifted ~ .md-container .md-typeset :target {
+  --md-scroll-margin: calc(var(--mipp-md-header-height, 4.8rem) + 1rem);
+}
+
 /* Floating Restore Button when TOC is hidden */
 .mipp-toc-restore-btn {
   position: fixed;
@@ -1871,10 +1882,19 @@ body:has(.mipp-hero) #mipp-toc-restore-btn {
 
 @media screen and (max-width: 59.984375em) {
 
-  /* 0. Prevent any horizontal page panning / viewport scrolling on mobile */
+  /* 0. Prevent any horizontal page panning / viewport scrolling on mobile.
+     clip, not hidden: hidden makes the body a scroll container, which never
+     scrolls (the document does), and the sticky header then scrolled away.
+     Except on the API Explorer: its header scrolls away, the room is left to
+     the cards (relative, not static, keeps the stacking of the header) */
+  body.mipp-has-explorer .md-header,
+  body:has(#mipp-explorer-app) .md-header {
+    position: relative;
+  }
+
   html,
   body {
-    overflow-x: hidden;
+    overflow-x: clip;
     max-width: 100vw;
     width: 100%;
   }
