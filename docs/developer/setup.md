@@ -102,7 +102,7 @@ cmake --build build -j4
 The complete test suite takes several minutes to build. While working on one function, generate fewer tests:
 
 ```bash
-./gen_mipp_tests.py obj --lmul 1 --no-ldiv --mask-kind unmasked mask
+./gen_mipp_tests.py obj --lmul 1 --no-ldiv --mask-kind unmasked maskm
 ```
 
 This generates the C++ Object tests for LMUL 1 only, without half-vectors, and for the unmasked and Merge-Masked variants only.

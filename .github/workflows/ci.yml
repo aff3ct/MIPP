@@ -49,7 +49,7 @@ jobs:
       - name: Generate MIPP tests
         run: |
           cd generator
-          ./gen_mipp_tests.py obj --lmul 0 8 --ldiv 2 --mask-kind "unmasked" "mask" "maskz" "masks"
+          ./gen_mipp_tests.py obj --lmul 0 8 --ldiv 2 --mask-kind "unmasked" "maskm" "maskz" "masks"
 
       # wasi-sdk: compiles the scalar references for the simulator of the API Explorer (part 'simulator')
       - name: Cache wasi-sdk

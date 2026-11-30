@@ -69,7 +69,7 @@ generation-tests:
     - python3 -m venv .venv
     - source .venv/bin/activate
     - pip3 install -r requirements.txt
-    - ./gen_mipp_tests.py obj --lmul 0 8 --ldiv 2 --mask-kind "unmasked" "mask" "maskz" "masks"
+    - ./gen_mipp_tests.py obj --lmul 0 8 --ldiv 2 --mask-kind "unmasked" "maskm" "maskz" "masks"
 
 generation-docs:
   image: registry.gitlab.com/aff3ct/aff3ct/mipp_linux:latest

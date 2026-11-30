@@ -25,7 +25,7 @@ The input and output arrays are aligned on 64 bytes, which suits `load` and `sto
 
 | API | Files (in `tests/src/`) | Content |
 | :--- | :--- | :--- |
-| C | `c/<category>/<m0\|m1\|m2\|m4\|m8\|d2>/<unmasked\|mask\|maskz\|masks>/<function>.cpp` | One file per function, LMUL and mask variant; one test function per datatype. `m0` is LMUL 0, which calls the names without suffix (`mipp_add_float32`), and `m1` calls the `_m1` names. |
+| C | `c/<category>/<m0\|m1\|m2\|m4\|m8\|d2>/<unmasked\|maskm\|maskz\|masks>/<function>.cpp` | One file per function, LMUL and mask variant; one test function per datatype. `m0` is LMUL 0, which calls the names without suffix (`mipp_add_float32`), and `m1` calls the `_m1` names. |
 | C++ Functional | `cpp/<category>/<function>.cpp` | One file per function: one template test (`<VARIANT, T, LMUL>`), instantiated in nested `SECTION`s for each mask variant, datatype and LMUL. |
 | C++ Object | `obj/<category>/<function>.cpp` | Same structure, with `mipp::Vd` and `mipp::Vm`. |
 
