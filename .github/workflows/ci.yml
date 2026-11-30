@@ -92,6 +92,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: mipp-docs
+          # The navigation files (docs/isas_support/.pages, docs/funcs_support/.pages) are hidden files,
+          # left out by default: the Hardware Support pages were sorted by file name on the site
+          include-hidden-files: true
           path: |
             docs/funcs_support
             docs/isas_support
