@@ -445,7 +445,7 @@
     "latex": "\\text{res}_i = p0[i], \\quad i < {*}s0"
   },
   "loadu_strided": {
-    "description": "Loads a register from memory with a constant stride: the lane i is the element `p0[i * s0]`, `s0` a number of elements, from 0 (every lane gets `p0[0]`) to any positive value (`s0 = 1` is `loadu`). The elements between the lanes and after the last one are not accessed, except as follows. Native on RVV (`vlse`). Elsewhere: `s0 = 1` is a `loadu`; `s0 = 2`, `3` and `4` are the field 0 of `loadu_unzip2` / `3` / `4` (contiguous loads, then the lanes of the field: `vld2q` / `vld3q` / `vld4q` on NEON, `ld2` / `ld3` / `ld4` on SVE), when the `s0 - 1` elements read after the last lane are in the same page as it (`MIPP_PAGE_SIZE` bytes, 4096 by default), so that they cannot fault (a memory checker such as ASan may report them); the other strides, or a last lane near the end of a page, use a gather for the 32-bit and 64-bit types (the indices `i * s0`, which must stay below $2^{31}$, in a register of unsigned integers) and an element by element copy for the 8-bit and 16-bit types. With a constant stride, the choice is made at compile time. A field of an array of structures is `loadu_strided` with the size of the structure as stride (`loadu_unzip2` to `loadu_unzip4` read every field of 2 to 4 at once).",
+    "description": "Loads a register from memory with a constant stride: the lane i is the element `p0[i * s0]`, `s0` a number of elements, from 0 (every lane gets `p0[0]`) to any positive value (`s0 = 1` is `loadu`); the negative strides are undefined behavior. The elements between the lanes and after the last one are not accessed, except as follows. Native on RVV (`vlse`). Elsewhere: `s0 = 1` is a `loadu`; `s0 = 2`, `3` and `4` are the field 0 of `loadu_unzip2` / `3` / `4` (contiguous loads, then the lanes of the field: `vld2q` / `vld3q` / `vld4q` on NEON, `ld2` / `ld3` / `ld4` on SVE), when the `s0 - 1` elements read after the last lane are in the same page as it (`MIPP_PAGE_SIZE` bytes, 4096 by default), so that they cannot fault (a memory checker such as ASan may report them); the other strides, or a last lane near the end of a page, use a gather for the 32-bit and 64-bit types (the indices `i * s0`, which must stay below $2^{31}$, in a register of unsigned integers) and an element by element copy for the 8-bit and 16-bit types. With a constant stride, the choice is made at compile time. A field of an array of structures is `loadu_strided` with the size of the structure as stride (`loadu_unzip2` to `loadu_unzip4` read every field of 2 to 4 at once).",
     "latex": "\\text{res}_i = p0[i \\cdot s0]"
   },
   "loadu_unzip": {
@@ -629,7 +629,7 @@
     "latex": "\\text{res}_i = \\frac{1}{\\sqrt{vd0_i}}"
   },
   "scatter": {
-    "description": "Stores vector elements into non-contiguous memory locations using an index vector (unsigned indices counted in elements, of the width of the data or 32/64-bit: then at their own LMUL; 32-bit indices lower than $2^{31}$, and than $2^{30}$ on RVV for 32-bit data).",
+    "description": "Stores vector elements into non-contiguous memory locations using an index vector (unsigned indices counted in elements, of the width of the data or 32/64-bit: then at their own LMUL; 32-bit indices lower than $2^{31}$, and than $2^{30}$ on RVV for 32-bit data). Two active lanes with the same index write the same element: undefined behavior (the value that remains depends on the target).",
     "latex": "\\text{p0}[vd0_i] = vd1_i",
     "variants": {
       "mask": "only the active lanes are written: the memory at the index of the inactive lanes is left untouched.",
@@ -709,7 +709,7 @@
     "latex": "\\text{p0}[i] = vd0_i"
   },
   "storeu_strided": {
-    "description": "Stores a register to memory with a constant stride: the lane i goes to `p0[i * s0]`, `s0` a positive number of elements (`s0 = 1` is `storeu`). Only these `N` elements are written: the ones between them are left unchanged. With `s0 = 0` every lane goes to the same element and the one that remains depends on the target. Native on RVV (`vsse`); a scatter on SVE and on the other targets for the 32-bit and 64-bit types; an element by element copy otherwise.",
+    "description": "Stores a register to memory with a constant stride: the lane i goes to `p0[i * s0]`, `s0` a positive number of elements (`s0 = 1` is `storeu`). Only these `N` elements are written: the ones between them are left unchanged. `s0` must be positive: `s0 = 0` (every lane to the same element, the value that remains would depend on the target) and the negative strides are undefined behavior. Native on RVV (`vsse`); a scatter on SVE and on the other targets for the 32-bit and 64-bit types; an element by element copy otherwise.",
     "latex": "p0[i \\cdot s0] = vd0_i"
   },
   "storeu_zip": {

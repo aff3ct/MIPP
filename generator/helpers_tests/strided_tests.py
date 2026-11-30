@@ -5,7 +5,7 @@ element i * s0 of the memory.
 The generic test builder cannot generate them: the memory spans N * s0 elements, not N. As for the other functions,
 the result is compared with the scalar reference (mipp_scalar_* in C, mipp::ISA::SCALAR in C++), for every datatype,
 LMUL and half-vector (d2), in the three APIs, with a stride drawn in [0, 5] for the loads and in [1, 5] for the
-stores (a stride of 0 writes every lane to the same element, in an order the targets do not specify); the scalar
+stores (a stride of 0 is undefined behavior for a store: every lane to the same element); the scalar
 reference itself is compared with the definition:
 
   loadu_strided: the register, read from an unaligned pointer, is stored and compared;

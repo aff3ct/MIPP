@@ -134,8 +134,8 @@ Other loads and stores access memory with another pattern than one register of c
 
 | Operation | C API | C++ Functional API | C++ Object API | Elements accessed |
 | :--- | :--- | :--- | :--- | :--- |
-| **Strided load** | `mipp_loadu_strided_[type]_[lmul](ptr, stride)` | `mipp::loadu_strided<T, LMUL>(ptr, stride)` | `mipp::loadu_strided_obj<T, LMUL>(ptr, stride)` | Lane `i` is `ptr[i * stride]`, `stride` (`int32_t`) counted in elements; `0` broadcasts `ptr[0]` |
-| **Strided store** | `mipp_storeu_strided_[type]_[lmul](ptr, r, stride)` | `mipp::storeu_strided(ptr, r, stride)` | `mipp::storeu_strided(ptr, r, stride)` | Lane `i` goes to `ptr[i * stride]`, `stride` $> 0$; the elements in between are left unchanged |
+| **Strided load** | `mipp_loadu_strided_[type]_[lmul](ptr, stride)` | `mipp::loadu_strided<T, LMUL>(ptr, stride)` | `mipp::loadu_strided_obj<T, LMUL>(ptr, stride)` | Lane `i` is `ptr[i * stride]`, `stride` (`int32_t`) counted in elements; `0` broadcasts `ptr[0]`; a negative stride is undefined behavior |
+| **Strided store** | `mipp_storeu_strided_[type]_[lmul](ptr, r, stride)` | `mipp::storeu_strided(ptr, r, stride)` | `mipp::storeu_strided(ptr, r, stride)` | Lane `i` goes to `ptr[i * stride]`, `stride` $> 0$ (`0` and a negative stride are undefined behavior); the elements in between are left unchanged |
 | **First-faulting load** | `mipp_loadu_ff_[type]_[lmul](ptr, &n)` | `mipp::loadu_ff<T, LMUL>(ptr, &n)` | `mipp::loadu_ff_obj<T, LMUL>(ptr, &n)` | The lanes from `ptr` that can be read without a fault, at least one, their number written to `n` (`NULL` / `nullptr`, the C++ default, to ignore it) |
 | **Structures of 2 to 4 fields** | `mipp_loadu_unzip2_[type]_[lmul](ptr, &a, &b)`, `mipp_storeu_zip2_[type]_[lmul](ptr, a, b)` | `mipp::loadu_unzip2(ptr, a, b)`, `mipp::storeu_zip2(ptr, a, b)` | `mipp::loadu_unzip2(ptr, a, b)`, `mipp::storeu_zip2(ptr, a, b)` | $2N$ consecutive elements, one register per field (also `3` and `4` fields) |
 
@@ -183,7 +183,7 @@ The indices can also be `uint32_t` or `uint64_t` whatever the width of the data:
 Elsewhere the scalar fallback applies, as for the gathers of 8 and 16-bit elements on x86. With the C++ Object API, the LMUL of the result is deduced from the index (`mipp::gather(table, idx)` with a `Vd<uint32_t, -2>` gives a `Vd<double, 1>`); with the C++ Functional API, it is the LMUL of the data (`mipp::gather<mipp::Z, double, uint32_t, 1>`).
 
 !!! warning "Range of the indices"
-    Every index must address an element of the array. The 8-bit and 16-bit indices can take any value of their type. The 32-bit indices must be lower than $2^{31}$: the x86 gather and scatter instructions read them as signed integers. On RVV, the byte offset of a 32-bit element, $\text{index} \times 4$, is computed on 32 bits: the indices must be lower than $2^{30}$ (arrays of at most 4 GiB).
+    Every index must address an element of the array. The 8-bit and 16-bit indices can take any value of their type. The 32-bit indices must be lower than $2^{31}$: the x86 gather and scatter instructions read them as signed integers. On RVV, the byte offset of a 32-bit element, $\text{index} \times 4$, is computed on 32 bits: the indices must be lower than $2^{30}$ (arrays of at most 4 GiB). Two active lanes of a scatter with the same index write the same element: undefined behavior, the value that remains depends on the target (a gather may read the same element several times).
 
 ### 3.1. Gather (Vectorized Indirect Load)
 Loads elements from a base address using a vector of indices:
