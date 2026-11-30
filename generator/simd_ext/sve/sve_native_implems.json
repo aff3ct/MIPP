@@ -1809,6 +1809,14 @@
             "template": "rea_2"
         }
     ],
+    "wpadd": [
+        {
+            "instr_name": "adalp",
+            "datatypes": "all_int_uint_widenning",
+            "template": "adalp",
+            "if": "defined(__ARM_FEATURE_SVE2)"
+        }
+    ],
     "xorb": [
         {
             "instr_name": "eor",

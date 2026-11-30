@@ -268,8 +268,9 @@ def validate_logical_integrity(isa, implems, implems_emu):
 # Calls that only materialize a constant: broadcasts of a scalar and constant predicates (names of the template
 # text, Jinja expressions included). Their arguments must be constant too (see `_is_constant_args`).
 _NEGLIGIBLE_MIPP = ("set0", "set1")
+# J: the prefix of the ISA written as Jinja in the template ({{ isa.prefix }}dupq_n_, {{ isa.prefix }}dup_n_)
 _NEGLIGIBLE_INTRINSICS = re.compile(
-    r"(_set1_|_setzero_|ptrue|pfalse|vmset_m|vmclr_m|vdupq_n_|vdup_n_|vmovq_n_|vmov_n_|svdup_n_|vmv_v_x_|vmv_v_i_|vfmv_v_f_)")
+    r"(_set1_|_setzero_|ptrue|pfalse|vmset_m|vmclr_m|(?:v|sv|J)dupq?_n_|(?:v|J)movq?_n_|vmv_v_x_|vmv_v_i_|vfmv_v_f_)")
 _CALL_NAME = re.compile(r"((?:[A-Za-z0-9_]|\{\{[^}]*\}\})+)\s*\(")
 _MIPP_CALL = re.compile(r"%([A-Za-z0-9_]+)<[^%\n]*>%\s*\(")
 # identifiers allowed in the arguments of a constant: types, sizeof, macros (upper case: INT32_MIN, _MM_PERM_...)
@@ -328,7 +329,7 @@ def make_level_detector(isa):
     - 1: hardware intrinsics mixed with MIPP functions (%f<...>%), or several intrinsics;
     - 2: no hardware intrinsic (only MIPP functions).
     The constants do not count (`strip_negligible_calls`): a broadcast of a constant (`%set1<tp>%(0.5)`,
-    `%set0<tp>%()`, `_mm512_set1_epi32(INT32_MIN)`, `vdupq_n_f32(1.f)`, `__riscv_vmv_v_x_u32m1(1, vl)`) and a
+    `%set0<tp>%()`, `_mm512_set1_epi32(INT32_MIN)`, `vdupq_n_f32(1.f)`, `svdup_n_s64(0)`, `__riscv_vmv_v_x_u32m1(1, vl)`) and a
     constant predicate (`svptrue_b32()`, `__riscv_vmset_m_b32(vl)`) are materialized once, out of the loops.
     The casts and reinterpretations of a register (`_mm_castps_si128`, `svreinterpret_u32_s32`, the `vlmul_trunc` /
     `vlmul_ext` of RVV) do not count either: they generate no instruction.
@@ -478,11 +479,14 @@ def make_level_detector(isa):
         return len(useful_calls)
 
     def detect(code):
-        code = strip_negligible_calls(code)
-        has_hardware = has_hw(code)
-        deps = get_mipp_dependencies(code, None)
+        stripped = strip_negligible_calls(code)
+        has_hardware = has_hw(stripped)
+        deps = get_mipp_dependencies(stripped, None)
         if has_hardware:
-            level = 1 if (deps or count_useful_intrinsics(code) > 1) else 0
+            level = 1 if (deps or count_useful_intrinsics(stripped) > 1) else 0
+        elif not deps and has_hw(code):
+            # the body is only a constant (set0 of NEON: vdupq_n_f32(0.f)): the instruction of the function
+            level, has_hardware = 0, True
         else:
             level = 2
         return level, deps, has_hardware

@@ -1,4 +1,8 @@
 {
+    "adalp": {
+        "format": "short",
+        "code": "{{ isa.prefix }}adalp_{{ isa.datatypes[dt_ret.name].data_ext }}_x(svptrue_{{ isa.datatypes[dt_ret.name].data_ext_logi }}(), {{ isa.prefix }}dup_n_{{ isa.datatypes[dt_ret.name].data_ext }}(0), vd0.vd);"
+    },
     "andb_k": {
         "format": "short",
         "code": [
