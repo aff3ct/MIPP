@@ -345,7 +345,7 @@ def _emit_lmul1_alias(f, dt, dt_par, dt_ret, isa, funcs, file, mask_type=None):
     print("\t" + build_call(proto, dt_par, dt_ret, isa, func_name_lmul, lmul=1, isa_name=True, masked_version=mask_type) + ";", file=file)
     print("}", file=file)
 
-_VARIANT_OF_MASK_TYPE = {None: "u", "mask": "m", "maskz": "z", "masks": "s"}
+_VARIANT_OF_MASK_TYPE = {None: "u", "maskm": "m", "maskz": "z", "masks": "s"}
 
 
 def _add_ratio_split_dependencies(f, dt_par, dt_ret, isa, funcs, lmul, mask_type, include_manager):
@@ -463,7 +463,7 @@ def gen_c_lmul(isa, include_manager, funcs, sw_lmuls=None, lmul1=False):
                     continue
                 if mask_status.is_maskable():
                     file_w = include_manager.get_fd(isa["name"], f, variant="m", lmul=lmul)
-                    _c_lmul_writer(f, dt, dt_par, dt_ret, isa, funcs, file_w, mask_type="mask", lmul=lmul, include_manager=include_manager)
+                    _c_lmul_writer(f, dt, dt_par, dt_ret, isa, funcs, file_w, mask_type="maskm", lmul=lmul, include_manager=include_manager)
                 if mask_status.is_maskzable():
                     file_w = include_manager.get_fd(isa["name"], f, variant="z", lmul=lmul)
                     _c_lmul_writer(f, dt, dt_par, dt_ret, isa, funcs, file_w, mask_type="maskz", lmul=lmul, include_manager=include_manager)
@@ -484,7 +484,7 @@ def gen_c_lmul1_aliases(isa, include_manager, funcs):
         variants = funcs[f]["variants"] if "variants" in funcs[f] else VariantSet()
         kinds = [("u", None)]
         if variants.is_maskable():
-            kinds.append(("m", "mask"))
+            kinds.append(("m", "maskm"))
         if variants.is_maskzable():
             kinds.append(("z", "maskz"))
         if variants.is_masksable():
@@ -497,7 +497,7 @@ def gen_c_lmul1_aliases(isa, include_manager, funcs):
                 file_w = include_manager.get_fd(isa["name"], f, variant=variant, lmul=1)
                 _emit_lmul1_alias(f, dt, dt_par, dt_ret, isa, funcs, file_w, mask_type=mask_type)
 
-    variant_of = {None: "u", "mask": "m", "maskz": "z", "masks": "s"}
+    variant_of = {None: "u", "maskm": "m", "maskz": "z", "masks": "s"}
     for (f, dt, mask_kind) in lmul1_definitions.get(isa["name"], {}):
         if f not in funcs:
             continue
@@ -525,7 +525,7 @@ def gen_c_ldiv(isa_base, isa_div, include_manager, funcs):
                     continue
                 dt_par, dt_ret = compute_dt_par_dt_ret(funcs, f, dt)
                 file_w = include_manager.get_fd(isa_base["name"], f, variant="m", lmul=-2)
-                _gen_c_function_one_ldiv_avx(isa_base=isa_base, isa_div=isa_div, file=file_w, funcs=funcs, f=f, ff=None, dt=dt, mask_kind="mask", ldiv=2)
+                _gen_c_function_one_ldiv_avx(isa_base=isa_base, isa_div=isa_div, file=file_w, funcs=funcs, f=f, ff=None, dt=dt, mask_kind="maskm", ldiv=2)
         if variant_set and variant_set.is_maskzable():
             for dt in funcs[f]["datatypes"]:
                 if not is_defined_for_dt_lmul(funcs[f]["proto"], dt, -2):

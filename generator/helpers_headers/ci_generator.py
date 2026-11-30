@@ -394,7 +394,7 @@ def _ci_m1_level(f, func_name, dt, dt_par, dt_ret, isa_list, funcs, get_file):
     variants = funcs[f]["variants"] if "variants" in funcs[f] else VariantSet()
     kinds = [("u", None)]
     if variants.is_maskable():
-        kinds.append(("m", "mask"))
+        kinds.append(("m", "maskm"))
     if variants.is_maskzable():
         kinds.append(("z", "maskz"))
     if variants.is_masksable():
@@ -433,7 +433,7 @@ def _gen_ci_functions_fine(f, isa_list, include_manager, funcs):
 
             if mask_status.is_maskable():
                 file_m_lmul = include_manager.get_fd("c", f, variant="m", lmul=lmul)
-                _ci_lmul_writer(f, func_name, dt, dt_par, dt_ret, isa_list, funcs, file_m_lmul, mask_type="mask", lmul=lmul)
+                _ci_lmul_writer(f, func_name, dt, dt_par, dt_ret, isa_list, funcs, file_m_lmul, mask_type="maskm", lmul=lmul)
             if mask_status.is_maskzable():
                 file_z_lmul = include_manager.get_fd("c", f, variant="z", lmul=lmul)
                 _ci_lmul_writer(f, func_name, dt, dt_par, dt_ret, isa_list, funcs, file_z_lmul, mask_type="maskz", lmul=lmul)
@@ -446,7 +446,7 @@ def _gen_ci_functions_fine(f, isa_list, include_manager, funcs):
         _ci_ldiv_writer(f, func_name, dt, dt_par, dt_ret, isa_list, funcs, file_u_ldiv, ldiv=-2)
         if mask_status.is_maskable():
             file_m_ldiv = include_manager.get_fd("c", f, variant="m", lmul=-2)
-            _ci_ldiv_writer(f, func_name, dt, dt_par, dt_ret, isa_list, funcs, file_m_ldiv, mask_type="mask", ldiv=-2)
+            _ci_ldiv_writer(f, func_name, dt, dt_par, dt_ret, isa_list, funcs, file_m_ldiv, mask_type="maskm", ldiv=-2)
         if mask_status.is_maskzable():
             file_z_ldiv = include_manager.get_fd("c", f, variant="z", lmul=-2)
             _ci_ldiv_writer(f, func_name, dt, dt_par, dt_ret, isa_list, funcs, file_z_ldiv, mask_type="maskz", ldiv=-2)
@@ -488,7 +488,7 @@ def _gen_ci_functions(isa_list, include_manager, funcs):
                     if not mask_status.is_any_mask() :
                         continue
                     if mask_status.is_maskable() :
-                        _ci_lmul_writer(f, func_name, dt, dt_par, dt_ret, isa_list, funcs, file, mask_type="mask", lmul=lmul)
+                        _ci_lmul_writer(f, func_name, dt, dt_par, dt_ret, isa_list, funcs, file, mask_type="maskm", lmul=lmul)
                     
                     if mask_status.is_maskzable() :
                         _ci_lmul_writer(f, func_name, dt, dt_par, dt_ret, isa_list, funcs, file, mask_type="maskz", lmul=lmul)
@@ -501,7 +501,7 @@ def _gen_ci_functions(isa_list, include_manager, funcs):
                 # Masked ldiv wrappers (same variants as in the fine granularity)
                 ldiv_mask_status = funcs[f]["variants"] if "variants" in funcs[f] else VariantSet()
                 if ldiv_mask_status.is_maskable():
-                    _ci_ldiv_writer(f, func_name, dt, dt_par, dt_ret, isa_list, funcs, file, mask_type="mask", ldiv=-2)
+                    _ci_ldiv_writer(f, func_name, dt, dt_par, dt_ret, isa_list, funcs, file, mask_type="maskm", ldiv=-2)
                 if ldiv_mask_status.is_maskzable():
                     _ci_ldiv_writer(f, func_name, dt, dt_par, dt_ret, isa_list, funcs, file, mask_type="maskz", ldiv=-2)
                 if ldiv_mask_status.is_masksable():

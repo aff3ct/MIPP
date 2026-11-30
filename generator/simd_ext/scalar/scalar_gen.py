@@ -167,7 +167,7 @@ def gen_c_functions_scalar_one(isa, file, funcs, f, ff, dt, lmul=0, include_mana
         if "variants" in interfaces[f]:
             support = interfaces[f]["variants"]
             if support.is_maskable():
-                mask_variants = mask_variants + ["mask"]
+                mask_variants = mask_variants + ["maskm"]
             if support.is_maskzable():
                 mask_variants = mask_variants + ["maskz"]
             if support.is_masksable():
@@ -189,7 +189,7 @@ def gen_c_functions_scalar_one(isa, file, funcs, f, ff, dt, lmul=0, include_mana
         else:
             pre_rendering = pre_rendering.replace("%!pred_cond!% ", "vm0.vm[i] ? (")
             pre_rendering = pre_rendering.replace("%!pred_cond!%", "vm0.vm[i] ? (")
-            if mask_variant == "mask":
+            if mask_variant == "maskm":
                 pre_rendering = pre_rendering.replace(" %!pred_alt!%", ") : vd0.vd[i]")
                 pre_rendering = pre_rendering.replace("%!pred_alt!%", ") : vd0.vd[i]")
             elif mask_variant == "maskz":

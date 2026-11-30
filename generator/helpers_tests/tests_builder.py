@@ -232,7 +232,7 @@ class TestsBuilderEngine:
         "none" leaves the argument out (its default nullptr in C++)."""
         if func_name in self.form_functions:
             args = self._build_form_call_args(func_name, is_scalar)
-            if mkind in ("mask", "maskz", "masks"):
+            if mkind in ("maskm", "maskz", "masks"):
                 args.insert(0, "sm1" if is_scalar else "vm1")
             if mkind == "masks":
                 args.insert(1, "ssrc" if is_scalar else "vdsrc")
@@ -283,7 +283,7 @@ class TestsBuilderEngine:
                 else:
                     args.append("inputs1")
 
-        if mkind in ("mask", "maskz", "masks"):
+        if mkind in ("maskm", "maskz", "masks"):
             args.insert(0, "sm1" if is_scalar else "vm1")
         if mkind == "masks":
             args.insert(1, "ssrc" if is_scalar else "vdsrc")
@@ -657,7 +657,7 @@ class TestsBuilderEngine:
         """`variants` is the list of registry_interfaces.json (`u`, `m`, `z`, `s`)."""
         if mkind == "unmasked":
             return True
-        return {"mask": "m", "maskz": "z", "masks": "s"}.get(mkind) in variants
+        return {"maskm": "m", "maskz": "z", "masks": "s"}.get(mkind) in variants
 
     def indent_lines(self, lines: List[str], indent_level: int) -> List[str]:
         """Indent each line by indent_level tabs.
@@ -1009,7 +1009,7 @@ class TestsBuilderEngine:
                 return dot_tests.build_c(func_name, dts, lmul_suffix, mkind, lmul, N)
             func_variants = self.interfaces[func_name].get("variants", ["u"])
             mkinds = []
-            for m in ["unmasked", "mask", "maskz", "masks"]:
+            for m in ["unmasked", "maskm", "maskz", "masks"]:
                 if mask_list is None or m in mask_list or (m == "unmasked" and "" in mask_list):
                     if m == "unmasked" or self._is_mask_kind_supported(func_variants, m):
                         mkinds.append("" if m == "unmasked" else m)
@@ -1034,7 +1034,7 @@ class TestsBuilderEngine:
             return perm_tests.build_c(func_name, dts, lmul_suffix, mkind, lmul, N)
         func_variants = self.interfaces[func_name].get("variants", ["u", "m", "z", "s"])
         mkinds = []
-        for m in ["unmasked", "mask", "maskz", "masks"]:
+        for m in ["unmasked", "maskm", "maskz", "masks"]:
             if mask_list is None or m in mask_list or (m == "unmasked" and "" in mask_list):
                 if m == "unmasked" or self._is_mask_kind_supported(func_variants, m):
                     mkinds.append("" if m == "unmasked" else m)
@@ -1054,7 +1054,7 @@ class TestsBuilderEngine:
             return indexed_tests.build_c(func_name, dts, lmul_suffix, mkind, lmul, N)
         func_variants = self.interfaces[func_name].get("variants", ["u", "m", "z", "s"])
         mkinds = []
-        for m in ["unmasked", "mask", "maskz", "masks"]:
+        for m in ["unmasked", "maskm", "maskz", "masks"]:
             if mask_list is None or m in mask_list or (m == "unmasked" and "" in mask_list):
                 if m == "unmasked" or self._is_mask_kind_supported(func_variants, m):
                     mkinds.append("" if m == "unmasked" else m)
@@ -1074,7 +1074,7 @@ class TestsBuilderEngine:
         isa_str = ", mipp::ISA::SCALAR" if is_scalar else ""
 
         # Masked variants: explicit V template param
-        mk_map = {"mask": "mipp::M", "maskz": "mipp::Z", "masks": "mipp::S"}
+        mk_map = {"maskm": "mipp::M", "maskz": "mipp::Z", "masks": "mipp::S"}
         if mkind in mk_map:
             mk_sym = mk_map[mkind]
             return f"mipp::{fname}<{mk_sym}, T, LMUL{isa_str}>({call_args})"
@@ -1142,7 +1142,7 @@ class TestsBuilderEngine:
         call_args = ", ".join(args)
 
         # 4. Masked variants
-        mk_map = {"mask": "mipp::M", "maskz": "mipp::Z", "masks": "mipp::S"}
+        mk_map = {"maskm": "mipp::M", "maskz": "mipp::Z", "masks": "mipp::S"}
         if mkind in mk_map:
             mk_sym = mk_map[mkind]
             return f"mipp::{fname}<{mk_sym}>({call_args})"
@@ -1255,7 +1255,7 @@ class TestsBuilderEngine:
                 kind = overflow_check.replace("accumulate_", "")
                 tpl_key = f"as_reduction_{kind}_overflow"
                 tpl = self._tpl("assertions", "c", tpl_key)
-                mask_ptr = "inputs_m" if mkind in ("mask", "maskz", "masks") else "nullptr"
+                mask_ptr = "inputs_m" if mkind in ("maskm", "maskz", "masks") else "nullptr"
                 is_maskz_bool = "true" if mkind == "maskz" else "false"
                 inputs_src_ptr = "inputs_src" if mkind == "masks" else "nullptr"
 
@@ -1423,7 +1423,7 @@ class TestsBuilderEngineC:
 
         args_info = self.engine.get_proto_args_info(func_name)
         n_masks = self.engine.get_required_mask_count(func_name)
-        has_mask_var = n_masks >= 1 or mkind in ("mask", "maskz", "masks") or any(arg.get("fixeddatatype") in ("int32", "i32") for arg in args_info)
+        has_mask_var = n_masks >= 1 or mkind in ("maskm", "maskz", "masks") or any(arg.get("fixeddatatype") in ("int32", "i32") for arg in args_info)
 
         if has_mask_var:
             body_lines.append(f"\t\t[[maybe_unused]] int32_t inputs_m[{size_var}];")
@@ -1590,8 +1590,8 @@ class TestsBuilderEngineC:
 
 class TestsBuilderEngineCppBase:
 
-    MK_ENUM  = {"unmasked": "mipp::U", "mask": "mipp::M", "maskz": "mipp::Z", "masks": "mipp::S"}
-    MK_LABEL = {"unmasked": "unmasked (U)", "mask": "mask (M)", "maskz": "maskz (Z)", "masks": "masks (S)"}
+    MK_ENUM  = {"unmasked": "mipp::U", "maskm": "mipp::M", "maskz": "mipp::Z", "masks": "mipp::S"}
+    MK_LABEL = {"unmasked": "unmasked (U)", "maskm": "mask (M)", "maskz": "maskz (Z)", "masks": "masks (S)"}
 
     def __init__(self, engine: TestsBuilderEngine):
         self.engine = engine
@@ -1740,7 +1740,7 @@ class TestsBuilderEngineCppBase:
         if n_masks >= 2:
             lines.append(f"\t\t\t\tauto {mpre}1 = {set_k('T', 'inputs_m', 'LMUL')};")
             lines.append(f"\t\t\t\tauto {mpre}2 = {set_k('T', 'inputs_m2', 'LMUL')};")
-        elif n_masks == 1 or mkind in ("mask", "maskz", "masks"):
+        elif n_masks == 1 or mkind in ("maskm", "maskz", "masks"):
             lines.append(f"\t\t\t\tauto {mpre}1 = {set_k('T', 'inputs_m', 'LMUL')};")
         if mkind == "masks":
             src_name = "ssrc" if is_scalar else "vdsrc"
@@ -1855,7 +1855,7 @@ class TestsBuilderEngineCpp(TestsBuilderEngineCppBase):
 
         func_variants = self.engine.interfaces[func_name].get("variants", ["u", "m", "z", "s"])
         supported_mkinds = []
-        for m in ["unmasked", "mask", "maskz", "masks"]:
+        for m in ["unmasked", "maskm", "maskz", "masks"]:
             if mask_list is None or m in mask_list or (m == "unmasked" and "" in mask_list):
                 if m == "unmasked" or self.engine._is_mask_kind_supported(func_variants, m):
                     supported_mkinds.append(m)
@@ -1980,7 +1980,7 @@ class TestsBuilderEngineObj(TestsBuilderEngineCppBase):
 
         func_variants = self.engine.interfaces[func_name].get("variants", ["u", "m", "z", "s"])
         supported_mkinds = []
-        for m in ["unmasked", "mask", "maskz", "masks"]:
+        for m in ["unmasked", "maskm", "maskz", "masks"]:
             if mask_list is None or m in mask_list or (m == "unmasked" and "" in mask_list):
                 if m == "unmasked" or self.engine._is_mask_kind_supported(func_variants, m):
                     supported_mkinds.append(m)

@@ -11,7 +11,7 @@ import { detailsLoadingNote } from "./tab_algos.js";
 
 const VARIANT_TITLES = {
   unmasked: "Unmasked (U)",
-  mask: "Merge-Masked (M)",
+  maskm: "Merge-Masked (M)",
   maskz: "Zero-Masked (Z)",
   masks: "Source-Masked (S)",
 };

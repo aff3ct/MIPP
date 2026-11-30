@@ -15,7 +15,7 @@ import sys
 from helpers_tests.tests_builder import TestsBuilderEngine
 from helpers_tests.indexed_tests import INDEXED_FUNCS
 
-VARIANTS = ("unmasked", "mask", "maskz", "masks")
+VARIANTS = ("unmasked", "maskm", "maskz", "masks")
 INPUT_VARS = ("inputs1", "inputs2", "inputs3")
 
 MASK_PATTERN_TEXT = {

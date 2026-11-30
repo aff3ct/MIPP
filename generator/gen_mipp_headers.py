@@ -50,7 +50,7 @@ def check_mipp_funcs_scalar_implems():
         mipp_funcs_mask_variants = ["no_mask"]
         if ("variants" in interfaces[f]):
             if interfaces[f]["variants"].is_maskable():
-                mipp_funcs_mask_variants = mipp_funcs_mask_variants + ["mask"]
+                mipp_funcs_mask_variants = mipp_funcs_mask_variants + ["maskm"]
             if interfaces[f]["variants"].is_maskzable():
                 mipp_funcs_mask_variants = mipp_funcs_mask_variants + ["maskz"]
             if interfaces[f]["variants"].is_masksable():

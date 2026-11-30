@@ -15,7 +15,7 @@ export const state = {
   intersectionMode: false, // false: Union (∪), true: Intersection (∩)
   selectedCategories: [],
   selectedTypes: [],
-  maskVariant: "unmasked", // 'unmasked' | 'mask' | 'maskz' | 'masks'
+  maskVariant: "unmasked", // 'unmasked' | 'maskm' | 'maskz' | 'masks'
   get selectedMaskModes() {
     return [this.maskVariant || "unmasked"];
   },
@@ -45,7 +45,7 @@ export const state = {
   // selected form (add -> add_vs). The cards are named after the entry they show, so the URL
   // (focus, open, cmp) gives the form as well.
   cardForm: {},
-  cardHwMask: {}, // cardName -> "unmasked" | "mask" | "maskz" | "masks"
+  cardHwMask: {}, // cardName -> "unmasked" | "maskm" | "maskz" | "masks"
   cardScalarTypes: {},
   cardScalarVariants: {},
   cardTestVariants: {},

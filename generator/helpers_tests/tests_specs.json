@@ -231,7 +231,7 @@
                     }
                 }
             },
-            "mask": {
+            "maskm": {
                 "mask_pattern": "alternating",
                 "domain": {
                     "by_lmul": {
@@ -3255,7 +3255,7 @@
                     }
                 }
             },
-            "mask": {
+            "maskm": {
                 "mask_pattern": "alternating",
                 "domain": {
                     "by_lmul": {

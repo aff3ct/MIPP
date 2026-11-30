@@ -365,7 +365,7 @@ class MippInfo:
                     if "variants" in interfaces[func]:
                         support = interfaces[func]["variants"]
                         if support.is_maskable():
-                            mask_kinds.append("mask")
+                            mask_kinds.append("maskm")
                         if support.is_maskzable():
                             mask_kinds.append("maskz")
                         if support.is_masksable():
@@ -392,7 +392,7 @@ class MippInfo:
                 if "variants" in interfaces[func]:
                     support = interfaces[func]["variants"]
                     if support.is_maskable():
-                        mask_kinds.append("mask")
+                        mask_kinds.append("maskm")
                     if support.is_maskzable():
                         mask_kinds.append("maskz")
                     if support.is_masksable():
@@ -480,13 +480,13 @@ def write_isa_page_header(f, isa_name):
               "[mask variants](../user/masking_semantics.md): a tab chosen in a section is chosen in all of them.")
     print(intro + " See the [legend](index.md#implementation-levels).", file=f)
 
-MASK_VARIANT_TITLES = {"mask": "Merge-Masked", "maskz": "Zero-Masked", "masks": "Source-Masked"}
+MASK_VARIANT_TITLES = {"maskm": "Merge-Masked", "maskz": "Zero-Masked", "masks": "Source-Masked"}
 
 # Tab titles of the mask variants, as in the implementation matrix of the
 # Function Support pages (identical titles: content.tabs.link syncs them)
 SCALAR_VARIANT_TAB_TITLES = {
     "no_mask": "Unmasked (`U`)",
-    "mask": "Merge-Masked (`M`)",
+    "maskm": "Merge-Masked (`M`)",
     "maskz": "Zero-Masked (`Z`)",
     "masks": "Source-Masked (`S`)",
 }
@@ -500,7 +500,7 @@ def scalar_mask_variants(func, scalar_entry):
     support = interfaces[func].get("variants")
     if support is not None:
         if support.is_maskable():
-            variants.append("mask")
+            variants.append("maskm")
         if support.is_maskzable():
             variants.append("maskz")
         if support.is_masksable():
@@ -535,7 +535,7 @@ PAIR_FUNCS_DEDICATED = CVT_FUNCS + ("wcvt", "cast", "cast_k")
 GATHER_SCATTER = ("gather", "scatter")
 
 # The tabs of each section of a Hardware Support page: the unmasked functions, then the mask variants
-ISA_PAGE_VARIANTS = (None, "mask", "maskz", "masks")
+ISA_PAGE_VARIANTS = (None, "maskm", "maskz", "masks")
 
 
 def _func_link(func):
@@ -748,7 +748,7 @@ def _nele_param(type_str, lmul_arg):
 
 # Behaviour of the inactive lanes of each mask variant (bullet list of "Mask Execution Variants"). The default
 # depends on what the function returns; an entry "variants" of funcs_docs.json replaces it for one function.
-MASK_VARIANT_LABELS = (("mask", "Merge-Masked", "_maskm", "mipp::M"), ("maskz", "Zero-Masked", "_maskz", "mipp::Z"),
+MASK_VARIANT_LABELS = (("maskm", "Merge-Masked", "_maskm", "mipp::M"), ("maskz", "Zero-Masked", "_maskz", "mipp::Z"),
                        ("masks", "Source-Masked", "_masks", "mipp::S"))
 
 
@@ -756,7 +756,7 @@ def default_mask_variant_texts(proto):
     ret = proto["ret"]["type"]
     reads_memory = any(a["type"] == "ptr" for a in proto["args"]) and ret == "reg"
     if not ret:  # stores and scatter
-        return {"mask": "only the active lanes are written: the memory of the inactive lanes is left untouched.",
+        return {"maskm": "only the active lanes are written: the memory of the inactive lanes is left untouched.",
                 "maskz": "every lane is written, with 0 for the inactive lanes."}
     if reads_memory:  # loads and gather
         return {"maskz": "the active lanes are loaded; the inactive lanes are set to 0 and their memory is not read.",
@@ -766,7 +766,7 @@ def default_mask_variant_texts(proto):
     if ret == "val":  # reductions
         return {"maskz": "only the active lanes are reduced: the inactive ones count as the neutral element of the "
                          "operation, which is also the result when no lane is active."}
-    return {"mask": "the active lanes are computed; the inactive lanes keep the value of `vd0`, the first vector operand.",
+    return {"maskm": "the active lanes are computed; the inactive lanes keep the value of `vd0`, the first vector operand.",
             "maskz": "the active lanes are computed; the inactive lanes are set to 0.",
             "masks": "the active lanes are computed; the inactive lanes take the value of `vdsrc`."}
 
@@ -809,7 +809,7 @@ class SpecFuncInfo:
         is_pair_func = is_pair_function(self.func_name) and not is_indexed
         
         tmpl_parts = []
-        if mask_kind == "mask":
+        if mask_kind == "maskm":
             tmpl_parts.append("VARIANT V = M")
         elif mask_kind == "maskz":
             tmpl_parts.append("VARIANT V = Z")
@@ -852,7 +852,7 @@ class SpecFuncInfo:
         args_parts = []
 
         tmpl_parts = []
-        if mask_kind == "mask":
+        if mask_kind == "maskm":
             tmpl_parts.append("VARIANT V = M")
         elif mask_kind == "maskz":
             tmpl_parts.append("VARIANT V = Z")
@@ -861,7 +861,7 @@ class SpecFuncInfo:
 
         if mask_kind and mask_kind != "unmasked":
             lmul_arg = f", {lmul}" if lmul != 1 else ""
-            if mask_kind in ("mask", "maskz"):
+            if mask_kind in ("maskm", "maskz"):
                 args_parts.append(f"const vm<T{lmul_arg}> vm0")
                 cnt_msk += 1
             elif mask_kind == "masks":
@@ -934,7 +934,7 @@ class SpecFuncInfo:
         lmul_arg = f", {lmul}" if lmul != 1 else ""
 
         # the Object API has one masked scatter (obj_generator.py): M when the function has it
-        if is_indexed and not self.ret["type"] and mask_kind == "maskz" and exists_msk_in_func(self.func_name, "mask"):
+        if is_indexed and not self.ret["type"] and mask_kind == "maskz" and exists_msk_in_func(self.func_name, "maskm"):
             return ""
 
         if is_pair_func:
@@ -942,7 +942,7 @@ class SpecFuncInfo:
             masked = mask_kind is not None and mask_kind != "unmasked"
             if masked and (len(regs) < 2 or not exists_msk_in_func(self.func_name, mask_kind)):
                 return ""
-            variant_tmpl = [{"mask": "VARIANT V = M", "maskz": "VARIANT V = Z", "masks": "VARIANT V = S"}.get(mask_kind, "")]
+            variant_tmpl = [{"maskm": "VARIANT V = M", "maskz": "VARIANT V = Z", "masks": "VARIANT V = S"}.get(mask_kind, "")]
             tmpl_parts = ["typename T_DST", "typename T_SRC"]
             tmpl_str = f"template <{', '.join(tmpl_parts)}> "
             type_name = "Vm" if self.func_name.endswith("_k") else "Vd"
@@ -976,7 +976,7 @@ class SpecFuncInfo:
             func_call_name = cpp_name
 
         tmpl_parts = []
-        if mask_kind == "mask":
+        if mask_kind == "maskm":
             tmpl_parts.append("VARIANT V = M")
         elif mask_kind == "maskz":
             tmpl_parts.append("VARIANT V = Z")
@@ -990,7 +990,7 @@ class SpecFuncInfo:
         args_parts = []
 
         if mask_kind and mask_kind != "unmasked":
-            if mask_kind in ("mask", "maskz"):
+            if mask_kind in ("maskm", "maskz"):
                 args_parts.append(f"const Vm<T{lmul_arg}>& vm0")
                 cnt_msk += 1
             elif mask_kind == "masks":
@@ -1352,7 +1352,7 @@ class SpecFuncInfo:
         print("    ```\n", file=file)
         # C++: one overload for the variants without vdsrc (the default is M, else Z: `f<Z>(...)` for the other
         # one) and one for Source-Masked
-        three = [k for k in ("mask", "maskz") if k in kinds]
+        three = [k for k in ("maskm", "maskz") if k in kinds]
         for api, render in (("C++ Functional API", self.func_to_str_cpp), ("C++ Object API", self.func_to_str_obj)):
             print(f'=== "{api}"', file=file)
             print("    ```cpp", file=file)
@@ -1396,7 +1396,7 @@ class SpecFuncInfo:
         variants = [(SCALAR_VARIANT_TAB_TITLES["no_mask"], None)]
         if self.variant_set and self.variant_set.is_any_mask():
             if self.variant_set.is_maskable():
-                variants.append((SCALAR_VARIANT_TAB_TITLES["mask"], "mask"))
+                variants.append((SCALAR_VARIANT_TAB_TITLES["maskm"], "maskm"))
             if self.variant_set.is_maskzable():
                 variants.append((SCALAR_VARIANT_TAB_TITLES["maskz"], "maskz"))
             if self.variant_set.is_masksable():

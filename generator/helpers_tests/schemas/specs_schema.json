@@ -1,7 +1,7 @@
 {
     "$schema": "http://json-schema.org/draft-07/schema#",
     "title": "Test Specifications",
-    "description": "Test properties of the functions, in `helpers_tests/tests_specs.json`: how the inputs are drawn and how the results are compared with the scalar reference. `default` applies to every function; `functions` overrides it per function. A function that is not listed is tested with `default`.\n\nThe input domain can depend on the datatype, the LMUL, the target ISA (preprocessor define) and the mask variant. For each input, the generator looks for a domain in the section of the mask variant (`mask`, ...), then in the entry itself, then in its `unmasked` section. Inside a domain, the first matching `rules` entry wins, then `by_datatype`, then `by_lmul`, then `default`; `by_define` emits one `#if defined(...)` branch per define, with the rest of the domain in the `#else` branch.\n\nThe `consistency` audit of `gen_mipp_tests.py` warns about the entries that are not declared functions.",
+    "description": "Test properties of the functions, in `helpers_tests/tests_specs.json`: how the inputs are drawn and how the results are compared with the scalar reference. `default` applies to every function; `functions` overrides it per function. A function that is not listed is tested with `default`.\n\nThe input domain can depend on the datatype, the LMUL, the target ISA (preprocessor define) and the mask variant. For each input, the generator looks for a domain in the section of the mask variant (`maskm`, ...), then in the entry itself, then in its `unmasked` section. Inside a domain, the first matching `rules` entry wins, then `by_datatype`, then `by_lmul`, then `default`; `by_define` emits one `#if defined(...)` branch per define, with the rest of the domain in the `#else` branch.\n\nThe `consistency` audit of `gen_mipp_tests.py` warns about the entries that are not declared functions.",
     "examples": [
         {
             "default": {
@@ -320,7 +320,7 @@
             "additionalProperties": false
         },
         "spec_entry": {
-            "description": "Test properties of a function (or the defaults). The keys `unmasked`, `mask`, `maskz` and `masks` override the input properties (`domain`, `input_domain`, `domain_src`, `distribution`, `mask_pattern`) for one variant.",
+            "description": "Test properties of a function (or the defaults). The keys `unmasked`, `maskm`, `maskz` and `masks` override the input properties (`domain`, `input_domain`, `domain_src`, `distribution`, `mask_pattern`) for one variant.",
             "type": "object",
             "properties": {
                 "distribution": {
@@ -566,7 +566,7 @@
                     "description": "Input properties of the unmasked variant.",
                     "$ref": "#/definitions/spec_entry"
                 },
-                "mask": {
+                "maskm": {
                     "description": "Input properties of the Merge-Masked variant.",
                     "$ref": "#/definitions/spec_entry"
                 },

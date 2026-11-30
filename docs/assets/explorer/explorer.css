@@ -1555,7 +1555,7 @@ body.mipp-has-explorer .md-typeset>h1:first-child {
   border-color: rgba(16, 185, 129, 0.45);
 }
 
-.mask-mask {
+.mask-maskm {
   color: #2563eb;
   background: rgba(37, 99, 235, 0.10);
   border-color: rgba(37, 99, 235, 0.45);
@@ -1579,7 +1579,7 @@ body.mipp-has-explorer .md-typeset>h1:first-child {
   border-color: rgba(16, 185, 129, 0.55);
 }
 
-[data-md-color-scheme="slate"] .mask-mask {
+[data-md-color-scheme="slate"] .mask-maskm {
   color: #60a5fa;
   background: rgba(37, 99, 235, 0.18);
   border-color: rgba(96, 165, 250, 0.55);

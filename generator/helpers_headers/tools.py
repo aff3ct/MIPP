@@ -22,16 +22,6 @@ _RE_LMUL_EXPR      = re.compile(r'^(tp|tr)([*/])(\d+)$')
 _DT_MODIFIER_KEYS  = ("c", "b", "m", "v")
 _DT_BARE_PARTS     = ("tp", "tr")
 
-# C suffix of a mask variant. The internal id of the Merge-Masked variant is "mask" (as "maskz" and "masks"), the C API
-# spells it "_maskm": "mask" + the letter of the variant, the same letter as in C++ (mipp::M, Z, S).
-C_MASK_SUFFIX = {"mask": "maskm", "maskz": "maskz", "masks": "masks"}
-
-
-def c_mask_suffix(mask_kind):
-    """C suffix (without the leading `_`) of the mask variant `mask_kind` ("mask", "maskz" or "masks")."""
-    return C_MASK_SUFFIX.get(mask_kind, mask_kind)
-
-
 def _split_dt_modifier(part, input_str):
     """Split one part of a type expression into (key, value); panic on an unknown key."""
     part = part.strip()
@@ -542,7 +532,7 @@ def _extract_mask_from_dt_info(input_str):
             if val == "Z":
                 masked_ver = "maskz"
             elif val == "M":
-                masked_ver = "mask"
+                masked_ver = "maskm"
             elif val == "S":
                 masked_ver = "masks"
             elif val == "U":
@@ -796,7 +786,7 @@ we have
             "requirements" : {"some_requirements" : "some values"},
         },
     ]
-Where mask_kind is "mask", "maskz" or "masks". 
+Where mask_kind is "maskm", "maskz" or "masks". 
 
 What's cool about it is that it doesn't break anything for non masked algos 
 but still looks same-ish.
@@ -809,11 +799,11 @@ but still looks same-ish.
 # This might be bad idk.
 
 # Short variant names used in the JSON data files -> internal mask kinds.
-_VARIANT_TO_MASK_KIND = {"u": None, "m": "mask", "z": "maskz", "s": "masks"}
+_VARIANT_TO_MASK_KIND = {"u": None, "m": "maskm", "z": "maskz", "s": "masks"}
 
 def ff_mask_kind(ff):
     """
-    Mask kind of an entry of implems: None (unmasked), "mask", "maskz", "masks",
+    Mask kind of an entry of implems: None (unmasked), "maskm", "maskz", "masks",
     or "horiz_lmul" for the entries with `"mode": "horiz_lmul"`.
     The JSON files use the short names (`"variant": "m" | "z" | "s"`).
     """
@@ -826,17 +816,17 @@ def is_masked_implem(ff):
     return ff_mask_kind(ff) is not None
 
 def mask_kind_from_ff(ff):
-    # Expected: "mask", "maskz", "masks"
+    # Expected: "maskm", "maskz", "masks"
     return ff_mask_kind(ff)
 
 def is_supported_mask_kind(variant_set, mask_kind):
     """
     variant_set is an entry in interfaces[f]["variants"] 
-    and mask_kind is "mask", "maskz" or "masks".
+    and mask_kind is "maskm", "maskz" or "masks".
      """
     if variant_set is None:
         return False
-    if mask_kind == "mask":
+    if mask_kind == "maskm":
         return variant_set.is_maskable()
     if mask_kind == "maskz":
         return variant_set.is_maskzable()

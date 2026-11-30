@@ -16,9 +16,6 @@ lane of the result): an inactive lane is acc_i (M), 0 (Z) or src_i (S).
 """
 from typing import List, Optional
 
-# C suffix of the mask variants: the internal id "mask" (Merge-Masked) is spelled "_maskm" in C
-_C_MASK_SUFFIX = {"mask": "maskm"}
-
 DOT_FUNCS = ("dot2", "dot4", "dot4us", "wmul")
 
 _C_STD = ("#include <exception>", "#include <algorithm>", "#include <random>", "#include <cstdio>", "#include <cmath>",
@@ -55,8 +52,8 @@ def _indent(lines: List[str], n: int) -> List[str]:
     return [("\t" * n + l) if l else l for l in lines]
 
 
-_MK_LETTER = {"mask": "M", "maskz": "Z", "masks": "S"}
-_MK_LABEL = {"": "unmasked (U)", "mask": "mask (M)", "maskz": "maskz (Z)", "masks": "masks (S)"}
+_MK_LETTER = {"maskm": "M", "maskz": "Z", "masks": "S"}
+_MK_LABEL = {"": "unmasked (U)", "maskm": "mask (M)", "maskz": "maskz (Z)", "masks": "masks (S)"}
 
 
 def _common(func: str, pair: str, na: str, nr: str, mk: str = "") -> List[str]:
@@ -83,7 +80,7 @@ def _common(func: str, pair: str, na: str, nr: str, mk: str = "") -> List[str]:
         lines += [f"for (size_t i = 0; i < {nr}; i++)", "{", "\tuint32_t s = (uint32_t)c[i];",
                   f"\tfor (size_t k = 0; k < {g}; k++)",
                   f"\t\ts += (uint32_t)({R})a[{g} * i + k] * (uint32_t)({R})b[{g} * i + k];"]
-        other = {"": None, "mask": "c[i]", "maskz": f"({R})0", "masks": "src[i]"}[mk]
+        other = {"": None, "maskm": "c[i]", "maskz": f"({R})0", "masks": "src[i]"}[mk]
         lines += [f"\tref[i] = ({R})s;" if other is None else f"\tref[i] = m[i] ? ({R})s : {other};", "}"]
     return lines
 
@@ -124,7 +121,7 @@ def _c_test(func: str, pair: str, sfx: str, lmul: int, mk: str = "") -> List[str
             if mk == "masks":
                 lines += [f"const vd_{prefix}{r}{_sfx(lmul)}_t {p}src = mipp_{prefix}load_{r}{_sfx(lmul)}(src);"]
                 margs += f"{p}src, "
-            msfx = f"_{_C_MASK_SUFFIX.get(mk, mk)}" if mk else ""
+            msfx = f"_{mk}" if mk else ""
             call = f"mipp_{prefix}{func}_{a}_{r}{msfx}{_sfx(lmul)}({margs}{p}c, {p}a, {p}b)"
         lines += [f"mipp_{prefix}store_{r}{_sfx(lr)}({res}, {call});", ""]
     lines += _compare("NR")
@@ -212,7 +209,7 @@ def _cpp_test(func: str, pair: str, dialect: str, mk: str = "") -> List[str]:
 
 def build_cpp(dialect: str, func: str, dts: List[str], lmul_list: Optional[List[int]],
               ldiv_list: Optional[List[int]], N: int, mkinds: Optional[List[str]] = None) -> str:
-    """`mkinds`: the variants to test ("" for the unmasked one, "mask", "maskz", "masks"); wmul: unmasked only."""
+    """`mkinds`: the variants to test ("" for the unmasked one, "maskm", "maskz", "masks"); wmul: unmasked only."""
     mkinds = [""] if (mkinds is None or func == "wmul") else mkinds
     lines = [l.replace("{N_ITER}", str(N)) for l in _C_STD]
     lines += _scalar_includes(func, "hpp")

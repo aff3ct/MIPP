@@ -221,10 +221,10 @@ def build_arg_parser():
         type=str,
         nargs="+",
         metavar="KIND",
-        choices=["unmasked", "mask", "maskz", "masks"],
-        default=["unmasked", "mask", "maskz", "masks"],
+        choices=["unmasked", "maskm", "maskz", "masks"],
+        default=["unmasked", "maskm", "maskz", "masks"],
         help=(
-            "Variants to test: 'unmasked', 'mask' (Merge-Masked), 'maskz' (Zero-Masked) and 'masks' "
+            "Variants to test: 'unmasked', 'maskm' (Merge-Masked), 'maskz' (Zero-Masked) and 'masks' "
             "(Source-Masked). A function is only tested for the variants of its 'variants'."
         ),
     )

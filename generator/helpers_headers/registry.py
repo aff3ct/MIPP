@@ -33,7 +33,7 @@ class VariantSet:
     def is_none(self):
         return not self.is_any_mask()
     def is_supported(self, mask_str):
-        if mask_str == "mask":
+        if mask_str == "maskm":
             return self.maskable
         elif mask_str == "maskz":
             return self.maskzable
@@ -57,7 +57,7 @@ class VariantSet:
 
 
 # `variants` values of registry_scalar_implems.json -> internal names of the scalar generator.
-_SCALAR_VARIANT_TO_INTERNAL = {"u": "no_mask", "m": "mask", "z": "maskz", "s": "masks"}
+_SCALAR_VARIANT_TO_INTERNAL = {"u": "no_mask", "m": "maskm", "z": "maskz", "s": "masks"}
 
 # Main category of each function and all its categories (main first), filled by _load_funcs_registry
 main_categories = {}

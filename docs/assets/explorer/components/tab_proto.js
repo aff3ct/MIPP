@@ -39,7 +39,7 @@ export function renderTabProto(entry) {
   // Headers: from coarsest to finest grain
   const maskVariantCode = {
     unmasked: "u",
-    mask: "m",
+    maskm: "m",
     maskz: "z",
     masks: "s",
   }[targetMask] || "u";

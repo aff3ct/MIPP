@@ -26,13 +26,10 @@ where this LMUL exists. The mask has the type and the LMUL of the data.
 """
 from typing import List, Optional
 
-# C suffix of the mask variants: the internal id "mask" (Merge-Masked) is spelled "_maskm" in C
-_C_MASK_SUFFIX = {"mask": "maskm"}
-
 INDEXED_FUNCS = ("gather", "scatter")
 
-_MK_ENUM = {"": "mipp::U", "mask": "mipp::M", "maskz": "mipp::Z", "masks": "mipp::S"}
-_MK_LABEL = {"": "unmasked", "mask": "Merge-Masked", "maskz": "Zero-Masked", "masks": "Source-Masked"}
+_MK_ENUM = {"": "mipp::U", "maskm": "mipp::M", "maskz": "mipp::Z", "masks": "mipp::S"}
+_MK_LABEL = {"": "unmasked", "maskm": "Merge-Masked", "maskz": "Zero-Masked", "masks": "Source-Masked"}
 _C_STD = ("#include <exception>", "#include <algorithm>", "#include <numeric>", "#include <random>",
           "#include <cstdio>", "#include <cmath>", "#include <cstdlib>", "#include <cstring>", "#include <vector>",
           "#ifndef N_ITER", "#define N_ITER {N_ITER}", "#endif", '#include "utils/random.hpp"')
@@ -140,7 +137,7 @@ def _c_test(func: str, pair: str, sfx: str, mkind: str, lmul: int) -> List[str]:
     sfx_u = f"_{sfx}" if sfx and sfx != "m0" else ""
     mult = f" * {lmul}" if lmul > 0 else (f" / {-lmul}" if lmul < 0 else "")
     isfx = _c_sfx(idx_lmul(dt, idt, lmul))
-    mk_sfx = f"_{_C_MASK_SUFFIX.get(mkind, mkind)}" if mkind else ""
+    mk_sfx = f"_{mkind}" if mkind else ""
 
     def names(prefix: str):
         return {

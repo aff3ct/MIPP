@@ -46,7 +46,7 @@ The input and output arrays are aligned on 64 bytes, which suits `load` and `sto
 
 ## 3. Test Specifications
 
-`helpers_tests/tests_specs.json` has a `default` entry and one entry per function in `functions`. A property missing in a function entry takes its value in `default`. The keys `unmasked`, `mask`, `maskz` and `masks` override the input properties (`domain`, `input_domain`, `domain_src`, `distribution`, `mask_pattern`) for one mask variant.
+`helpers_tests/tests_specs.json` has a `default` entry and one entry per function in `functions`. A property missing in a function entry takes its value in `default`. The keys `unmasked`, `maskm`, `maskz` and `masks` override the input properties (`domain`, `input_domain`, `domain_src`, `distribution`, `mask_pattern`) for one mask variant.
 
 **Domains** (`domain_resolver.py`). The range of the random inputs is looked up in the section of the mask variant, then at the root of the entry, then in the `unmasked` section. Inside a domain, a matching rule of `rules` wins over `by_datatype`, which wins over `by_lmul`, which wins over `default`. A `by_define` entry becomes `#if defined(<macro>)` branches in the generated code, for the ranges that depend on the ISA (for example `MIPP_AVX2`). `input_domain` gives one domain per input, `domain_src` the domain of the source register of the Source-Masked variant.
 

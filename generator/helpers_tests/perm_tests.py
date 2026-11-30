@@ -17,14 +17,11 @@ half-vector (d2, when the function has one) and mask variant, in the three APIs:
 """
 from typing import List, Optional
 
-# C suffix of the mask variants: the internal id "mask" (Merge-Masked) is spelled "_maskm" in C
-_C_MASK_SUFFIX = {"mask": "maskm"}
-
 PERM_FUNCS = ("permute", "permute2", "permute_b128", "compress", "expand", "storeu_compress", "storeuf_compress",
               "loadu_expand")
 
-_MK_ENUM = {"": "mipp::U", "mask": "mipp::M", "maskz": "mipp::Z", "masks": "mipp::S"}
-_MK_LABEL = {"": "unmasked", "mask": "Merge-Masked", "maskz": "Zero-Masked", "masks": "Source-Masked"}
+_MK_ENUM = {"": "mipp::U", "maskm": "mipp::M", "maskz": "mipp::Z", "masks": "mipp::S"}
+_MK_LABEL = {"": "unmasked", "maskm": "Merge-Masked", "maskz": "Zero-Masked", "masks": "Source-Masked"}
 _C_STD = ("#include <exception>", "#include <algorithm>", "#include <random>", "#include <cstdio>", "#include <cmath>",
           "#include <cstdlib>", "#include <cstring>", "#include <vector>", "#ifndef N_ITER",
           "#define N_ITER {N_ITER}", "#endif", '#include "utils/random.hpp"')
@@ -100,7 +97,7 @@ def _compare(func: str) -> List[str]:
 def _c_test(func: str, dt: str, sfx: str, mkind: str, lmul: int) -> List[str]:
     sfx_u = f"_{sfx}" if sfx and sfx != "m0" else ""
     mult = f" * {lmul}" if lmul > 0 else (f" / {-lmul}" if lmul < 0 else "")
-    mk_sfx = f"_{_C_MASK_SUFFIX.get(mkind, mkind)}" if mkind else ""
+    mk_sfx = f"_{mkind}" if mkind else ""
     idt = _uint(dt)
     b = [f"constexpr size_t N = MIPP_N_{dt.upper()}{mult};"] + _decls() + [""] + _inputs(func) + [""]
     for prefix, res, p in (("", "res_r", "r"), ("scalar_", "res_s", "s")):
@@ -114,7 +111,7 @@ def _c_test(func: str, dt: str, sfx: str, mkind: str, lmul: int) -> List[str]:
         if func.startswith("permute"):
             b += [f"[[maybe_unused]] vd_{prefix}{idt}{sfx_u}_t {p}i = mipp_{prefix}load_{idt}{sfx_u}(idx);"]
             args = f"{p}a, {p}b, {p}i" if func == "permute2" else f"{p}a, {p}i"
-            if mkind in ("mask", "maskz"):
+            if mkind in ("maskm", "maskz"):
                 args = f"{p}m, {args}"
             elif mkind == "masks":
                 args = f"{p}m, {p}src, {args}"

@@ -10,9 +10,6 @@ Responsibility: pure syntax/expression formatting only.
 from abc import ABC, abstractmethod
 from typing import List
 
-# C suffix of the mask variants: the internal id "mask" (Merge-Masked) is spelled "_maskm" in C
-_C_MASK_SUFFIX = {"mask": "maskm"}
-
 
 class DialectAdapter(ABC):
     @property
@@ -184,7 +181,7 @@ class CppDialectAdapter(DialectAdapter):
         if fname in ("andb_k", "orb_k", "xorb_k", "notb_k", "andnb_k"):
             fname = fname[:-2]
         coeff = self._coeff(lmul_suffix)
-        if mkind == "mask":
+        if mkind == "maskm":
             return f"mipp::{fname}<mipp::M, T, {coeff}>({args_str})"
         elif mkind == "maskz":
             return f"mipp::{fname}<mipp::Z, T, {coeff}>({args_str})"
@@ -205,7 +202,7 @@ class CppDialectAdapter(DialectAdapter):
         if fname in ("andb_k", "orb_k", "xorb_k", "notb_k", "andnb_k"):
             fname = fname[:-2]
         coeff = self._coeff(lmul_suffix)
-        if mkind == "mask":
+        if mkind == "maskm":
             return f"mipp::{fname}<mipp::M, T, {coeff}, mipp::ISA::SCALAR>({args_str})"
         elif mkind == "maskz":
             return f"mipp::{fname}<mipp::Z, T, {coeff}, mipp::ISA::SCALAR>({args_str})"
@@ -269,14 +266,14 @@ class CDialectAdapter(DialectAdapter):
 
     def format_func_call(self, func_name: str, dt_ext: str, args_str: str, lmul_suffix: str = "", mkind: str = "") -> str:
         sfx = self._suffix(lmul_suffix)
-        if mkind in ("mask", "maskz", "masks"):
-            return f"mipp_{func_name}_{dt_ext}_{_C_MASK_SUFFIX.get(mkind, mkind)}{sfx}({args_str})"
+        if mkind in ("maskm", "maskz", "masks"):
+            return f"mipp_{func_name}_{dt_ext}_{mkind}{sfx}({args_str})"
         return f"mipp_{func_name}_{dt_ext}{sfx}({args_str})"
 
     def format_scalar_func_call(self, func_name: str, dt_ext: str, args_str: str, lmul_suffix: str = "", mkind: str = "") -> str:
         sfx = self._suffix(lmul_suffix)
-        if mkind in ("mask", "maskz", "masks"):
-            return f"mipp_scalar_{func_name}_{dt_ext}_{_C_MASK_SUFFIX.get(mkind, mkind)}{sfx}({args_str})"
+        if mkind in ("maskm", "maskz", "masks"):
+            return f"mipp_scalar_{func_name}_{dt_ext}_{mkind}{sfx}({args_str})"
         return f"mipp_scalar_{func_name}_{dt_ext}{sfx}({args_str})"
 
     def format_N(self, dt_type: str) -> str:
@@ -393,14 +390,14 @@ class CppObjDialectAdapter(DialectAdapter):
         }
         fname = obj_name_map.get(func_name, func_name)
 
-        mk_map = {"mask": "mipp::M", "maskz": "mipp::Z", "masks": "mipp::S"}
+        mk_map = {"maskm": "mipp::M", "maskz": "mipp::Z", "masks": "mipp::S"}
         if mkind in mk_map:
             return f"mipp::{fname}<{mk_map[mkind]}>({args_str})"
 
         return f"mipp::{fname}({args_str})"
 
     def format_scalar_func_call(self, func_name: str, dt_ext: str, args_str: str, lmul_suffix: str = "", mkind: str = "") -> str:
-        mk_map = {"mask": "mipp::M", "maskz": "mipp::Z", "masks": "mipp::S"}
+        mk_map = {"maskm": "mipp::M", "maskz": "mipp::Z", "masks": "mipp::S"}
         if mkind in mk_map:
             return f"mipp::{func_name}<{mk_map[mkind]}, T, LMUL, mipp::ISA::SCALAR>({args_str})"
         return f"mipp::{func_name}({args_str})"

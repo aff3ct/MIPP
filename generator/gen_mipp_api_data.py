@@ -307,15 +307,15 @@ def _strings_of(x):
 def extract_scalar_reference_algos(func, dtypes, mask_flags):
     """
     Extracts C scalar reference implementations for all supported LMULs, datatypes, and mask variants.
-    Returns a nested dict: { lmul_str: { dt: { "unmasked": code, "mask": code, "maskz": code, "masks": code } } }
+    Returns a nested dict: { lmul_str: { dt: { "unmasked": code, "maskm": code, "maskz": code, "masks": code } } }
     """
     algos_by_lmul = {}
     if func not in scalar_implems:
         return algos_by_lmul
 
     mask_variants_to_extract = ["no_mask"]
-    if mask_flags.get("mask"):
-        mask_variants_to_extract.append("mask")
+    if mask_flags.get("maskm"):
+        mask_variants_to_extract.append("maskm")
     if mask_flags.get("maskz"):
         mask_variants_to_extract.append("maskz")
     if mask_flags.get("masks"):
@@ -651,10 +651,10 @@ def build_mask_modes_metadata():
             "description": "Unpredicated standard vector operation",
             "obj_support": True
         },
-        "mask": {
-            "id": "mask",
+        "maskm": {
+            "id": "maskm",
             "label": "maskm",
-            "badge_class": "mask-mask",
+            "badge_class": "mask-maskm",
             "description": "Merge-masked: inactive lanes keep the first operand",
             "obj_support": True
         },
@@ -854,7 +854,7 @@ def generate_mipp_api_data(project_root=None):
         func_variants = variant_set.variants() if variant_set else ["u"]
         mask_flags = {
             "unmasked": True,
-            "mask": "m" in func_variants,
+            "maskm": "m" in func_variants,
             "maskz": "z" in func_variants,
             "masks": "s" in func_variants
         }
@@ -874,9 +874,9 @@ def generate_mipp_api_data(project_root=None):
             native_instructions_by_lmul = {}
             rendered_code_snippets_by_lmul = {}
             emulation_algorithms = {}
-            masked_by_datatype = {"mask": {}, "maskz": {}, "masks": {}}
-            code_snippets_by_mask = {"mask": {}, "maskz": {}, "masks": {}}
-            native_instructions_by_mask = {"mask": {}, "maskz": {}, "masks": {}}
+            masked_by_datatype = {"maskm": {}, "maskz": {}, "masks": {}}
+            code_snippets_by_mask = {"maskm": {}, "maskz": {}, "masks": {}}
+            native_instructions_by_mask = {"maskm": {}, "maskz": {}, "masks": {}}
 
             # 1. Process all hardware LMULs for native instructions and code snippets
             for lm in hw_lmuls:
@@ -975,7 +975,7 @@ def generate_mipp_api_data(project_root=None):
                             pass
 
                 # Masked levels and snippets
-                for mkind in ["mask", "maskz", "masks"]:
+                for mkind in ["maskm", "maskz", "masks"]:
                     if mask_flags.get(mkind, False):
                         m_cands = resolved_map_base.get((func, dt_key, mkind), [])
                         m_active = [cand for cand, cond in m_cands if cond != "0"]
@@ -1033,8 +1033,8 @@ def generate_mipp_api_data(project_root=None):
         obj_samples = {}
 
         mask_variants_list = ["unmasked"]
-        if mask_flags.get("mask"):
-            mask_variants_list.append("mask")
+        if mask_flags.get("maskm"):
+            mask_variants_list.append("maskm")
         if mask_flags.get("maskz"):
             mask_variants_list.append("maskz")
         if mask_flags.get("masks"):
@@ -1099,16 +1099,16 @@ def generate_mipp_api_data(project_root=None):
             "code_snippets": scalar_snippets,
             "emulation_algorithms": {},
             "masked_by_datatype": {
-                "mask": { dt: 3 for dt in func_def["datatypes"] } if mask_flags.get("mask") else {},
+                "maskm": { dt: 3 for dt in func_def["datatypes"] } if mask_flags.get("maskm") else {},
                 "maskz": { dt: 3 for dt in func_def["datatypes"] } if mask_flags.get("maskz") else {},
                 "masks": { dt: 3 for dt in func_def["datatypes"] } if mask_flags.get("masks") else {}
             },
             "code_snippets_by_mask": {
-                "mask": { dt: ref_algos.get("1", {}).get(dt, {}).get("mask", "") for dt in func_def["datatypes"] } if mask_flags.get("mask") else {},
+                "maskm": { dt: ref_algos.get("1", {}).get(dt, {}).get("maskm", "") for dt in func_def["datatypes"] } if mask_flags.get("maskm") else {},
                 "maskz": { dt: ref_algos.get("1", {}).get(dt, {}).get("maskz", "") for dt in func_def["datatypes"] } if mask_flags.get("maskz") else {},
                 "masks": { dt: ref_algos.get("1", {}).get(dt, {}).get("masks", "") for dt in func_def["datatypes"] } if mask_flags.get("masks") else {}
             },
-            "native_instructions_by_mask": {"mask": {}, "maskz": {}, "masks": {}},
+            "native_instructions_by_mask": {"maskm": {}, "maskz": {}, "masks": {}},
             "hw_lmul": [1],
             "sw_lmul": []
         }

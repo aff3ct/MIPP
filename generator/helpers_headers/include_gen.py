@@ -23,7 +23,7 @@ from registry import *
 def normalize_variant(variant):
     if not variant or variant in ("no_mask", "u"):
         return "u"
-    if variant in ("mask", "maskm", "m"):
+    if variant in ("maskm", "m"):
         return "m"
     if variant in ("maskz", "z"):
         return "z"
@@ -776,7 +776,7 @@ class IncludeManager:
                     category = _match_category(func)
                     include_path = self.layers[layer_name].includes[func]
                     include_path.resolve_dependencies(funcs, lmul=0, mask_kind="", layer=layer_name)
-                    for mask in ["mask", "maskz", "masks"]:
+                    for mask in ["maskm", "maskz", "masks"]:
                         include_path.resolve_dependencies(funcs, lmul=0, mask_kind=mask, layer=layer_name)
 
                     # Sub-ISA dependency (for ldiv wrappers built on the sub_isa registers)
@@ -821,7 +821,7 @@ class IncludeManager:
                 for category in self.layers[layer_name].categories:
                     include_category = self.layers[layer_name].categories[category]
                     include_category.resolve_dependencies(funcs, lmul=0, mask_kind="", layer=layer_name)
-                    for mask in ["mask", "maskz", "masks"]:
+                    for mask in ["maskm", "maskz", "masks"]:
                         include_category.resolve_dependencies(funcs, lmul=0, mask_kind=mask, layer=layer_name)
                     include_category.write_prefix(target_dir)
 
@@ -897,7 +897,7 @@ class IncludeManager:
                     if not is_sw_wrapper:
                         # Rule 2: Mask dependencies (derived generically from JSON templates via candidate resolver)
                         if v in ("m", "z", "s"):
-                            mkind = "mask" if v == "m" else ("maskz" if v == "z" else "masks")
+                            mkind = "maskm" if v == "m" else ("maskz" if v == "z" else "masks")
                             m_deps = _get_dependencies_mask(func, funcs, mkind, layer=layer_name) if funcs else {}
                             for req in m_deps:
                                 req_cat = _match_category(req)

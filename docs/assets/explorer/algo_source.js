@@ -391,7 +391,7 @@ export function effectiveLevel(rootName, sources, macros, memo = new Map()) {
   if (!sym || sym.kind !== "func") { memo.set(rootName, 0); return 0; }
   const code = cleanCode(sym, macros);
   const p = String(rootName).match(/_(maskm|maskz|masks)_(?:m\d|d2)$/);
-  const src = sourceOf(code, sym.table, p ? variantOfSuffix(p[1]) : "unmasked");
+  const src = sourceOf(code, sym.table, p ? p[1] : "unmasked");
   const own = src.level !== undefined ? src.level : KIND_LEVEL[src.kind];
   let lv = own === null || own === undefined ? 0 : own;
   if (sym.table !== "scalar" || rootName.startsWith("mipp_scalar_")) {
@@ -412,19 +412,15 @@ export function effectiveLevel(rootName, sources, macros, memo = new Map()) {
 // ---------------------------------------------------------------------------------------------
 // Names
 // ---------------------------------------------------------------------------------------------
-// C suffix of a mask variant: the internal id "mask" (Merge-Masked) is spelled "_maskm" in the C API
-const VARIANT_SUFFIX = { unmasked: "", mask: "_maskm", maskz: "_maskz", masks: "_masks" };
-/** Suffix of the variant `mask` ("unmasked", "mask", "maskz" or "masks") in a C name: "", "_maskm", "_maskz", "_masks". */
-export function variantSuffix(mask) { return VARIANT_SUFFIX[mask] || ""; }
-/** Variant id ("mask", "maskz", "masks") of a C suffix without its "_" ("maskm", "maskz", "masks"). */
-function variantOfSuffix(sfx) { return sfx === "maskm" ? "mask" : sfx; }
+/** Suffix of the variant `mask` ("unmasked", "maskm", "maskz" or "masks") in a C name: "", "_maskm", "_maskz", "_masks". */
+export function variantSuffix(mask) { return mask && mask !== "unmasked" ? `_${mask}` : ""; }
 export function lmulSuffix(lmul) {
   const l = String(lmul);
   return l === "-2" || l === "0.5" ? "d2" : `m${Number(l) || 1}`;
 }
 /** C name of a function: mipp_<isa>_<func>_<dt(s)>[_<variant>]_<lmul>. */
 export function cFunctionName(isa, func, dt, mask, lmul) {
-  return `mipp_${isa}_${func}_${dt.replace(/\s*,\s*/g, "_")}${VARIANT_SUFFIX[mask] || ""}_${lmulSuffix(lmul)}`;
+  return `mipp_${isa}_${func}_${dt.replace(/\s*,\s*/g, "_")}${variantSuffix(mask)}_${lmulSuffix(lmul)}`;
 }
 
 const C_TYPES = {
@@ -1173,7 +1169,7 @@ export function parseCName(name) {
   const m = String(name).match(C_NAME_RE);
   if (!m) return null;
   return {
-    isa: m[1], func: m[2], dt: m[3].replace(/_(?=(?:float|u?int)\d)/, ","), mask: m[4] ? variantOfSuffix(m[4]) : "unmasked",
+    isa: m[1], func: m[2], dt: m[3].replace(/_(?=(?:float|u?int)\d)/, ","), mask: m[4] || "unmasked",
     lmul: m[5] === "d2" ? "-2" : m[5].slice(1),
   };
 }

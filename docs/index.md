@@ -116,7 +116,7 @@ Most functions take the 10 datatypes; some only a subset (e.g. `sqrt` and `exp` 
 - **[Programming Model](user/programming_model.md)**: In-depth exploration of the C, C++ Functional, and C++ Object APIs.
 - **[Vector Types & LMUL](user/vector_types_and_lmul.md)**: Vector representations, element counts (`mipp::N<T, LMUL>()`), register multipliers, half-vectors and type conversions.
 - **[Memory & Alignment](user/memory_and_alignment.md)**: Alignment constraints, load/store primitives, and gather/scatter memory access.
-- **[Masking Semantics](user/masking_semantics.md)**: Mask generation, mask conversion, and execution variants (`unmasked`, `mask`, `maskz`, `masks`).
+- **[Masking Semantics](user/masking_semantics.md)**: Mask generation, mask conversion, and execution variants (`unmasked`, `maskm`, `maskz`, `masks`).
 - **[Scalar Forms](user/scalar_forms.md)**: Functions that take a scalar instead of a vector operand (`mipp::sub(a, s)`, `mipp::fmadd(a, s, c)`).
 - **[Rearrangements](user/rearrangements.md)**: Moving lanes inside a register or between two registers: reverse, interleave, slide, permute, transpose.
 - **[Complex Numbers](user/complex_numbers.md)**: Complex arithmetic on `float32` / `float64` registers, in the interleaved or the split layout.

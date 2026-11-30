@@ -329,7 +329,7 @@ def get_dt_par_size(dt_par):
 
 # Build prototype of set0
 def build_proto_set0(dt_ret, isa, func_name, lmul=0, isa_name=True, cpp=False, masked_version=False):
-    func_name = func_name.replace("_masks", "").replace("_maskz", "").replace("_mask", "")
+    func_name = func_name.replace("_masks", "").replace("_maskz", "").replace("_maskm", "")
     isa_type = "DEFAULT_ISA"
     if isa_name:
         isa_type = isa["name"].upper()
@@ -343,7 +343,7 @@ def build_proto_set0(dt_ret, isa, func_name, lmul=0, isa_name=True, cpp=False, m
 
     # masked template form (no template<>)
     if masked_version:
-        if masked_version == "mask":
+        if masked_version == "maskm":
             template = f"<M, {dt_ret}_t, {lmul}, {isa_type}>"
         elif masked_version == "maskz":
             template = f"<Z, {dt_ret}_t, {lmul}, {isa_type}>"
@@ -354,7 +354,7 @@ def build_proto_set0(dt_ret, isa, func_name, lmul=0, isa_name=True, cpp=False, m
             exit(-1)
 
         # set0 has no other args, but masked forms still take vm0 (and maybe vdsrc)
-        if masked_version in ("mask", "maskz"):
+        if masked_version in ("maskm", "maskz"):
             return f"inline {reg_type}<{dt_ret}_t, {lmul}, {isa_type}> {func_name}{template}(const vm<{dt_ret}_t,{lmul}, {isa_type}> vm0"
         elif masked_version == "masks":
             return f"inline {reg_type}<{dt_ret}_t, {lmul}, {isa_type}> {func_name}{template}(const vm<{dt_ret}_t,{lmul}, {isa_type}> vm0, const {reg_type}<{dt_ret}_t,{lmul}, {isa_type}> vdsrc"
@@ -365,7 +365,7 @@ def build_proto_set0(dt_ret, isa, func_name, lmul=0, isa_name=True, cpp=False, m
 
 # Build prototype of set
 def build_proto_set(dt_ret, isa, func_name, lmul=0, isa_name=True, cpp=False, masked_version=False):
-    func_name = func_name.replace("_masks", "").replace("_maskz", "").replace("_mask", "")
+    func_name = func_name.replace("_masks", "").replace("_maskz", "").replace("_maskm", "")
     isa_type = "DEFAULT_ISA"
     if isa_name:
         isa_type = isa["name"].upper()
@@ -384,7 +384,7 @@ def build_proto_set(dt_ret, isa, func_name, lmul=0, isa_name=True, cpp=False, ma
         reg_type = "vd"
 
     if masked_version:
-        if masked_version == "mask":
+        if masked_version == "maskm":
             template = f"<M, {dt_ret}_t, {lmul}, {isa_type}>"
         elif masked_version == "maskz":
             template = f"<Z, {dt_ret}_t, {lmul}, {isa_type}>"
@@ -395,7 +395,7 @@ def build_proto_set(dt_ret, isa, func_name, lmul=0, isa_name=True, cpp=False, ma
             exit(-1)
 
 
-        if masked_version in ("mask", "maskz"):
+        if masked_version in ("maskm", "maskz"):
             return (
                 f"inline {reg_type}<{dt_ret}_t, {lmul}, {isa_type}> {func_name}{template}("
                 f"const vm<{dt_par},{lmul}, {isa_type}> vm0, "
@@ -414,7 +414,7 @@ def build_proto_set(dt_ret, isa, func_name, lmul=0, isa_name=True, cpp=False, ma
 
 
 def build_proto_set1(dt_ret, isa, func_name, lmul=0, isa_name=True, cpp=False, masked_version=False):
-    func_name = func_name.replace("_masks", "").replace("_maskz", "").replace("_mask", "")
+    func_name = func_name.replace("_masks", "").replace("_maskz", "").replace("_maskm", "")
     isa_type = "DEFAULT_ISA"
     if isa_name:
         isa_type = isa["name"].upper()
@@ -433,7 +433,7 @@ def build_proto_set1(dt_ret, isa, func_name, lmul=0, isa_name=True, cpp=False, m
         reg_type = "vd"
 
     if masked_version:
-        if masked_version == "mask":
+        if masked_version == "maskm":
             template = f"<M, {dt_ret}_t, {lmul}, {isa_type}>"
         elif masked_version == "maskz":
             template = f"<Z, {dt_ret}_t, {lmul}, {isa_type}>"
@@ -443,7 +443,7 @@ def build_proto_set1(dt_ret, isa, func_name, lmul=0, isa_name=True, cpp=False, m
             print("error: masked_version should be mask, maskz or masks")
             exit(-1)
 
-        if masked_version in ("mask", "maskz"):
+        if masked_version in ("maskm", "maskz"):
             return (
                 f"inline {reg_type}<{dt_ret}_t, {lmul}, {isa_type}> {func_name}{template}("
                 f"const vm<{dt_par},{lmul}, {isa_type}> vm0, "
@@ -461,7 +461,7 @@ def build_proto_set1(dt_ret, isa, func_name, lmul=0, isa_name=True, cpp=False, m
     return f"template <>\ninline {reg_type}<{dt_ret}_t, {lmul}, {isa_type}> {func_name}{template}(const {dt_par} s0"
 
 def build_proto_load(dt_ret, isa, func_name, lmul=0, isa_name=True, cpp=False, masked_version=False):
-    func_name = func_name.replace("_masks", "").replace("_maskz", "").replace("_mask", "")
+    func_name = func_name.replace("_masks", "").replace("_maskz", "").replace("_maskm", "")
     isa_type = "DEFAULT_ISA"
     if isa_name:
         isa_type = isa["name"].upper()
@@ -469,7 +469,7 @@ def build_proto_load(dt_ret, isa, func_name, lmul=0, isa_name=True, cpp=False, m
         dt_par = f"{dt_ret}_t"
         template = f"<{dt_ret}_t, {lmul}, {isa_type}>"
         if masked_version:
-            if masked_version == "mask" :
+            if masked_version == "maskm" :
                 template = f"<M, {dt_ret}_t, {lmul}, {isa_type}>"
             elif masked_version == "maskz" :
                 template = f"<Z, {dt_ret}_t, {lmul}, {isa_type}>"
@@ -481,7 +481,7 @@ def build_proto_load(dt_ret, isa, func_name, lmul=0, isa_name=True, cpp=False, m
         reg_type = "vd"
   
     if masked_version:
-        if masked_version == "mask" :
+        if masked_version == "maskm" :
             ret = f"inline {reg_type}<{dt_ret}_t, {lmul}, {isa_type}> {func_name}{template}(const vm<{dt_par},{lmul}, {isa_type}> vm0, const {dt_par}* p0"
         elif masked_version == "maskz" :
             ret = f"inline {reg_type}<{dt_ret}_t, {lmul}, {isa_type}> {func_name}{template}(const vm<{dt_par},{lmul}, {isa_type}> vm0, const {dt_par}* p0"
@@ -508,10 +508,10 @@ def build_proto_gather(dt_par, dt_ret, isa, func_name, lmul=1, isa_name=False, c
     C++ masked gather: vd<T, LMUL> gather<V, T, T_IDX, LMUL>(vm0, [vdsrc,] const T* p0, idx). The pair is
     "data,index" (dt_par, dt_ret); the mask has the type of the data, the index its own LMUL (`"lmul": "ratio"`).
     """
-    func_name = func_name.replace("_masks", "").replace("_maskz", "").replace("_mask", "")
+    func_name = func_name.replace("_masks", "").replace("_maskz", "").replace("_maskm", "")
     isa_type = isa["name"].upper() if isa_name else "DEFAULT_ISA"
     t, t_idx, l_idx = f"{dt_par}_t", f"{dt_ret}_t", _idx_lmul_str(dt_par, dt_ret, lmul)
-    letters = {"mask": "M", "maskz": "Z", "masks": "S"}
+    letters = {"maskm": "M", "maskz": "Z", "masks": "S"}
     if masked_version not in letters:
         print("error: Unmasked gather proto should be built by build_proto, masked_version should be mask, maskz or masks.")
         sys.exit(1)
@@ -524,10 +524,10 @@ def build_proto_gather(dt_par, dt_ret, isa, func_name, lmul=1, isa_name=False, c
 
 def build_proto_scatter(dt_par, dt_ret, isa, func_name, lmul=1, isa_name=False, cpp=False, masked_version=False):
     """C++ masked scatter: void scatter<V, T, T_IDX, LMUL>(vm0, T* p0, idx, vd1), as build_proto_gather."""
-    func_name = func_name.replace("_masks", "").replace("_maskz", "").replace("_mask", "")
+    func_name = func_name.replace("_masks", "").replace("_maskz", "").replace("_maskm", "")
     isa_type = isa["name"].upper() if isa_name else "DEFAULT_ISA"
     t, t_idx, l_idx = f"{dt_par}_t", f"{dt_ret}_t", _idx_lmul_str(dt_par, dt_ret, lmul)
-    letters = {"mask": "M", "maskz": "Z", "masks": "S"}
+    letters = {"maskm": "M", "maskz": "Z", "masks": "S"}
     if masked_version not in letters:
         print("error: Unmasked scatter proto should be built by build_proto, masked_version should be mask, maskz or masks.")
         sys.exit(1)
@@ -594,7 +594,7 @@ def build_proto(proto, dt_par, dt_ret, isa, func_name, lmul=0, isa_name=True, cp
         # the accumulator)
         msk_dt = mask_datatype(proto, dt_par, dt_ret)
 
-        if masked_version == "mask" or masked_version == "maskz":
+        if masked_version == "maskm" or masked_version == "maskz":
             p += "const " + build_msk(msk_dt, isa, lmul, isa_name, cpp) + " vm0"
         elif masked_version == "masks" :
             p += "const " + build_msk(msk_dt, isa, lmul, isa_name, cpp) + " vm0"
@@ -695,7 +695,7 @@ def build_call(proto, dt_par, dt_ret, isa, func_name, lmul=0, isa_name=True, mas
     is_first = True
  
     if masked_version:
-        if masked_version == "mask" or masked_version == "maskz":
+        if masked_version == "maskm" or masked_version == "maskz":
             p += "vm0"
         elif masked_version == "masks" :
             p += "vm0, vdsrc"
@@ -745,7 +745,7 @@ def _build_call_lmul(proto, dt_par, dt_ret, isa, func_name, lmul, part, masked_v
     is_first = True
  
     if masked_version:
-        if masked_version == "mask" or masked_version == "maskz":
+        if masked_version == "maskm" or masked_version == "maskz":
             p += "vm0." + _half(part)
         elif masked_version == "masks" :
             p += "vm0." + _half(part) + ", vdsrc." + _half(part)
@@ -815,7 +815,7 @@ def build_func_name_short(isa, dt, mipp_name, isa_name=True, lmul=0, masked_vers
 
     mask_str = ""
     if masked_version:
-        mask_str = "_" + tools.c_mask_suffix(masked_version)
+        mask_str = "_" + masked_version
 
     if isa_name:
         return "mipp_" + isa["name"] + "_" + mipp_name + "_" +  param_type + mask_str + lmul_str
@@ -838,7 +838,7 @@ def build_func_name(isa, dt_par, dt_ret, mipp_name, isa_name=True, lmul=0, maske
     lmul_str = "" if alias else lmul_suffix(lmul, isa_name)
     mask_str = ""
     if masked_version:
-        mask_str = "_" + tools.c_mask_suffix(masked_version)
+        mask_str = "_" + masked_version
 
     if isa_name:
         return "mipp_" + isa["name"] + "_" + mipp_name + "_" + param_type + "_" + return_type + mask_str + lmul_str

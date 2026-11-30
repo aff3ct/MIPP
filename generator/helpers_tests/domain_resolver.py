@@ -268,13 +268,13 @@ class DomainResolver:
                 mk in func_spec and isinstance(func_spec[mk], dict) and (
                     "domain" in func_spec[mk] or "input_domain" in func_spec[mk] or "domain_src" in func_spec[mk]
                 )
-                for mk in ("unmasked", "mask", "maskz", "masks")
+                for mk in ("unmasked", "maskm", "maskz", "masks")
             )
 
             if has_mkind_sections:
                 cpp_mk_map = [
                     ("unmasked", "V == mipp::U"),
-                    ("mask", "V == mipp::M"),
+                    ("maskm", "V == mipp::M"),
                     ("maskz", "V == mipp::Z"),
                     ("masks", "V == mipp::S"),
                 ]
@@ -563,14 +563,14 @@ class DomainResolver:
             return [f"\t\t\t{self._format_mask_call(pattern, var_name)}"]
         else:
             patterns = {}
-            for mk in ("mask", "maskz", "masks"):
+            for mk in ("maskm", "maskz", "masks"):
                 pat = func_spec.get(mk, {}).get("mask_pattern")
                 if pat:
                     patterns[mk] = pat
 
             if patterns:
                 cpp_mk_map = [
-                    ("mask", "V == mipp::M"),
+                    ("maskm", "V == mipp::M"),
                     ("maskz", "V == mipp::Z"),
                     ("masks", "V == mipp::S"),
                 ]

@@ -26,7 +26,7 @@ from codegen.candidate_resolver import BASE_LEVELS, BASE_LEVEL_BRANCHES
 from codegen.lmul_orchestrator import maybe_emit_ldiv_separator, record_lmul1_definition, emit_lmul_banner
 
 _HELPERS_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-_VARIANT_OF = {None: "u", "mask": "m", "maskz": "z", "masks": "s"}
+_VARIANT_OF = {None: "u", "maskm": "m", "maskz": "z", "masks": "s"}
 _LEVEL_TEXT = {
     0: "Level 0 (Native Hardware)",
     1: "Level 1 (Dedicated Emulation)",
@@ -343,7 +343,7 @@ def _lane_crossing_body(ctx, params):
         ctx.calls.add((ctx.f, "u"))
         ctx.calls.add(("select", "u"))
         lines.append(f"{ctx.ret_type()} t = {unmasked}({', '.join(args)});")
-        other = {"mask": "vd0", "masks": "vdsrc"}.get(ctx.mask_kind)
+        other = {"maskm": "vd0", "masks": "vdsrc"}.get(ctx.mask_kind)
         if other is None:
             ctx.calls.add(("set0", "u"))
             other = f"{d2('set0')}()"
@@ -654,7 +654,7 @@ def gen_c_ldiv_mask(isa, include_manager, funcs, only_changing=False, ldiv_pairs
         kinds = [None]
         if variant_set:
             if variant_set.is_maskable():
-                kinds.append("mask")
+                kinds.append("maskm")
             if variant_set.is_maskzable():
                 kinds.append("maskz")
             if variant_set.is_masksable():

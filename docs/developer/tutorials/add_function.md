@@ -220,7 +220,7 @@ Other common properties:
 | `disabled` and `disabled_reason` | Comment out the generated test (the reason is printed in the file). |
 | `support_obj` | `false` if the function has no C++ Object API overload. |
 
-The domain can also depend on the ISA (`by_define`, e.g. `MIPP_AVX2`) and on the mask variant (`unmasked`, `mask`, `maskz`, `masks` keys). All the properties are described in [Test Specifications](../reference/registries/tests_specs.md), and the `default` entry of `tests_specs.json` gives the default value of the main ones.
+The domain can also depend on the ISA (`by_define`, e.g. `MIPP_AVX2`) and on the mask variant (`unmasked`, `maskm`, `maskz`, `masks` keys). All the properties are described in [Test Specifications](../reference/registries/tests_specs.md), and the `default` entry of `tests_specs.json` gives the default value of the main ones.
 
 ---
 

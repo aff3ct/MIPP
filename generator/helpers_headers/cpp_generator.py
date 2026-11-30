@@ -357,7 +357,7 @@ def _tpl_scalar_for_arg(arg):
 
 def _generic_mask_decl_gather_scatter(file, cpp_func_name, proto, mask_kind):
 
-    if mask_kind == "mask":
+    if mask_kind == "maskm":
         ret = "template <VARIANT V=M, typename T, typename U, int LMUL=1, ISA ISA_TYPE=DEFAULT_ISA>"
     elif mask_kind == "maskz":
         ret = "template <VARIANT V=Z, typename T, typename U, int LMUL=1, ISA ISA_TYPE=DEFAULT_ISA>"
@@ -377,7 +377,7 @@ def _generic_mask_decl_gather_scatter(file, cpp_func_name, proto, mask_kind):
     cnt_ptr = 0
 
     # the mask has the type of the data (T); the index (U) has its own LMUL (one lane per lane of the data)
-    if mask_kind in ("mask", "maskz"):
+    if mask_kind in ("maskm", "maskz"):
         s += "vm<T,LMUL,ISA_TYPE> vm0"
         is_first = False
     elif mask_kind == "masks":
@@ -432,7 +432,7 @@ def _generic_mask_decl(file, cpp_func_name, proto, mask_kind):
     but *types* expressed in terms of T and LMUL.
 
     mask_kind:
-      - "mask": prepend 'vm<T,LMUL> vm0', default variant M (merge-maskable function)
+      - "maskm": prepend 'vm<T,LMUL> vm0', default variant M (merge-maskable function)
       - "maskz": same signature, default variant Z (zero-mask only, e.g. load / loadu)
       - "masks": prepend 'const vm<T,LMUL> vm0, vd<T,LMUL> vdsrc'
     """
@@ -440,7 +440,7 @@ def _generic_mask_decl(file, cpp_func_name, proto, mask_kind):
     if "gather" in cpp_func_name or "scatter" in cpp_func_name:
         return _generic_mask_decl_gather_scatter(file, cpp_func_name, proto, mask_kind)
     # Template header differs per kind because the default V differs.
-    if mask_kind == "mask":
+    if mask_kind == "maskm":
         print("template <VARIANT V=M, typename T, int LMUL=1, ISA ISA_TYPE=DEFAULT_ISA>", file=file)
     elif mask_kind == "maskz":
         print("template <VARIANT V=Z, typename T, int LMUL=1, ISA ISA_TYPE=DEFAULT_ISA>", file=file)
@@ -463,7 +463,7 @@ def _generic_mask_decl(file, cpp_func_name, proto, mask_kind):
     cnt_ptr = 0
 
     # masked prefix args (names must match build_call expectations)
-    if mask_kind in ("mask", "maskz"):
+    if mask_kind in ("maskm", "maskz"):
         s += "vm<T,LMUL,ISA_TYPE> vm0"
         is_first = False
     elif mask_kind == "masks":
@@ -516,7 +516,7 @@ def _generic_mask_decl_pair(file, cpp_func_name, proto, mask_kind, dt_par, dt_re
       inline vd<int32_t,LMUL,ISA_TYPE> dot4_int32(vm<int32_t,LMUL,ISA_TYPE> vm0, const vd<int32_t,LMUL,ISA_TYPE> vd0,
                                                  const vd<T,LMUL,ISA_TYPE> vd1, const vd<T,LMUL,ISA_TYPE> vd2);
     """
-    letter = {"mask": "M", "maskz": "Z", "masks": "S"}[mask_kind]
+    letter = {"maskm": "M", "maskz": "Z", "masks": "S"}[mask_kind]
     if proto["ret"]["type"] != "reg":
         print(f"error: the masked function of a pair of types '{cpp_func_name}' should return a register")
         exit(-1)
@@ -531,7 +531,7 @@ def _generic_mask_decl_pair(file, cpp_func_name, proto, mask_kind, dt_par, dt_re
     M = mask_datatype(proto, dt_par, dt_ret)["cstd"]
     s = f"template <VARIANT V={letter}, typename T, int LMUL=1, ISA ISA_TYPE=DEFAULT_ISA>\n"
     s += f"inline vd<{R},LMUL,ISA_TYPE> {cpp_func_name}("
-    args = [f"vm<{M},LMUL,ISA_TYPE> vm0"] if mask_kind in ("mask", "maskz") else \
+    args = [f"vm<{M},LMUL,ISA_TYPE> vm0"] if mask_kind in ("maskm", "maskz") else \
            [f"const vm<{M},LMUL,ISA_TYPE> vm0", f"vd<{M},LMUL,ISA_TYPE> vdsrc"]
     cnt = 0
     for arg in proto["args"]:
@@ -603,7 +603,7 @@ def _mask_tpl_spec(file, proto, dt_par, dt_ret, cpp_func_name, c_base, mk_letter
         c_symbol = f"{c_base}_{lmul_str}"
         call = build_call(proto, dt_par, dt_ret, isa, c_symbol, lmul, isa_name=isa_name, masked_version=False, cpp=True)
     else:
-        c_symbol = f"{c_base}_{c_mask_suffix(mask_kind)}_{lmul_str}"
+        c_symbol = f"{c_base}_{mask_kind}_{lmul_str}"
         call = build_call(proto, dt_par, dt_ret, isa, c_symbol, lmul, isa_name=isa_name, masked_version=mask_kind, cpp=True)
     print("\t" + call + ";", file=file)
     print("}", file=file)
@@ -620,7 +620,7 @@ def _emit_mask_specs(get_file, proto, dt_par, dt_ret, cpp_func_name, c_base, mas
     `vm0, vdsrc` form when it is masksable).
     """
     if mask_status.is_maskable():
-        _mask_tpl_spec(get_file("m"), proto, dt_par, dt_ret, cpp_func_name, c_base, "M", "mask", lmul=lmul, isa=isa, isa_name=True)
+        _mask_tpl_spec(get_file("m"), proto, dt_par, dt_ret, cpp_func_name, c_base, "M", "maskm", lmul=lmul, isa=isa, isa_name=True)
     if mask_status.is_maskzable():
         _mask_tpl_spec(get_file("z"), proto, dt_par, dt_ret, cpp_func_name, c_base, "Z", "maskz", lmul=lmul, isa=isa, isa_name=True)
     if mask_status.is_masksable():
@@ -628,7 +628,7 @@ def _emit_mask_specs(get_file, proto, dt_par, dt_ret, cpp_func_name, c_base, mas
 
     # U variant: same signature as the masked template, mask ignored
     if mask_status.is_maskable():
-        _mask_tpl_spec(get_file("m"), proto, dt_par, dt_ret, cpp_func_name, c_base, "U", "mask", lmul=lmul, isa=isa, isa_name=True, ignore_mask=True)
+        _mask_tpl_spec(get_file("m"), proto, dt_par, dt_ret, cpp_func_name, c_base, "U", "maskm", lmul=lmul, isa=isa, isa_name=True, ignore_mask=True)
     elif mask_status.is_maskzable():
         _mask_tpl_spec(get_file("z"), proto, dt_par, dt_ret, cpp_func_name, c_base, "U", "maskz", lmul=lmul, isa=isa, isa_name=True, ignore_mask=True)
     if mask_status.is_masksable():
@@ -677,7 +677,7 @@ def _gen_cpp_generic_templates(include_manager, isa, funcs):
                     continue
                 done.add(name)
                 if ms.is_maskable():
-                    _generic_mask_decl_pair(file, name, proto, "mask", p_, r_)
+                    _generic_mask_decl_pair(file, name, proto, "maskm", p_, r_)
                 elif ms.is_maskzable():
                     _generic_mask_decl_pair(file, name, proto, "maskz", p_, r_)
                 if ms.is_masksable():
@@ -686,7 +686,7 @@ def _gen_cpp_generic_templates(include_manager, isa, funcs):
             continue
 
         if ms.is_maskable():
-            _generic_mask_decl(file, cpp_func_name, proto, "mask")
+            _generic_mask_decl(file, cpp_func_name, proto, "maskm")
         elif ms.is_maskzable():
             _generic_mask_decl(file, cpp_func_name, proto, "maskz")
 

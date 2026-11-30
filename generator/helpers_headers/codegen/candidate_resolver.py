@@ -357,7 +357,7 @@ def resolve_candidates(isa, funcs, lmul=0):
             if "variants" in funcs[f]:
                 support = funcs[f]["variants"]
                 if support.is_maskable():
-                    mask_kinds.append("mask")
+                    mask_kinds.append("maskm")
                 if support.is_maskzable():
                     mask_kinds.append("maskz")
                 if support.is_masksable():
@@ -394,7 +394,7 @@ def resolve_candidates(isa, funcs, lmul=0):
             if "variants" in funcs[f]:
                 support = funcs[f]["variants"]
                 if support.is_maskable():
-                    mask_kinds.append("mask")
+                    mask_kinds.append("maskm")
                 if support.is_maskzable():
                     mask_kinds.append("maskz")
                 if support.is_masksable():
@@ -802,7 +802,7 @@ def resolve_and_emit_missing_functions(isa, file, funcs, lmul=0, emit_separators
             if "variants" in funcs[f]:
                 support = funcs[f]["variants"]
                 if support.is_maskable():
-                    mask_kinds.append("mask")
+                    mask_kinds.append("maskm")
                 if support.is_maskzable():
                     mask_kinds.append("maskz")
                 if support.is_masksable():
@@ -831,7 +831,7 @@ def resolve_and_emit_missing_functions(isa, file, funcs, lmul=0, emit_separators
             if "variants" in funcs[f]:
                 support = funcs[f]["variants"]
                 if support.is_maskable():
-                    mask_kinds.append("mask")
+                    mask_kinds.append("maskm")
                 if support.is_maskzable():
                     mask_kinds.append("maskz")
                 if support.is_masksable():

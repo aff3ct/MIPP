@@ -242,10 +242,10 @@ export function renderCard(entry, matchedIntrinsic = null, matchedC99 = null) {
     !maskSupport[state.maskVariant]
   );
 
-  const VARIANT_LETTERS = { unmasked: "U", mask: "M", maskz: "Z", masks: "S" };
+  const VARIANT_LETTERS = { unmasked: "U", maskm: "M", maskz: "Z", masks: "S" };
   const VARIANT_TITLES = {
     unmasked: "Unmasked (U)",
-    mask: "Merge-Masked (M)",
+    maskm: "Merge-Masked (M)",
     maskz: "Zero-Masked (Z)",
     masks: "Source-Masked (S)"
   };

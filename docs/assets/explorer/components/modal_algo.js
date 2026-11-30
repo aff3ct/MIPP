@@ -58,7 +58,7 @@ function contextNotes(isa, lmul, mask, maskBySelect) {
       : `<strong>LMUL ${l}</strong>: two halves (<code>lo</code>, <code>hi</code>) processed one after the other by the LMUL ${Number(l) / 2} function. <a href="${DOCS}vector_types_and_lmul/" target="_blank">Vector types &amp; LMUL</a>`);
   }
   const maskText = {
-    mask: "<strong>maskm</strong> (merge): the inactive lanes keep the value of the first operand",
+    maskm: "<strong>maskm</strong> (merge): the inactive lanes keep the value of the first operand",
     maskz: "<strong>maskz</strong> (zeroing): the inactive lanes are set to zero",
     masks: "<strong>masks</strong> (source): the inactive lanes are taken from <code>src</code>",
   }[mask];
@@ -143,7 +143,7 @@ export function updateAlgoProgress(root) {
 // ---------------------------------------------------------------------------------------------
 // Path of the functions opened from one another (history), as a breadcrumb
 // ---------------------------------------------------------------------------------------------
-const MASK_WORDS = { unmasked: "unmasked", mask: "merge-masked", maskz: "zero-masked", masks: "source-masked" };
+const MASK_WORDS = { unmasked: "unmasked", maskm: "merge-masked", maskz: "zero-masked", masks: "source-masked" };
 const lmulWord = (l) => (String(l) === "-2" ? "1/2" : String(l));
 
 /**
@@ -453,10 +453,10 @@ export function renderAlgoModal(modalData) {
   }) : "";
   const lvlDescFinal = LEVEL_DESCRIPTIONS[currentImplLvl] || (currentImplLvl === "na" ? "Not Supported" : `Level ${currentImplLvl}`);
 
-  const VARIANT_LETTERS = { unmasked: "U", mask: "M", maskz: "Z", masks: "S" };
+  const VARIANT_LETTERS = { unmasked: "U", maskm: "M", maskz: "Z", masks: "S" };
   const VARIANT_TITLES = {
     unmasked: "Unmasked (U)",
-    mask: "Merge-Masked (M)",
+    maskm: "Merge-Masked (M)",
     maskz: "Zero-Masked (Z)",
     masks: "Source-Masked (S)"
   };
