@@ -143,21 +143,7 @@ Other loads and stores access memory with another pattern than one register of c
 - **First-faulting load.** It reads a buffer whose length is unknown and whose end is marked in the data: the `0` of a string, a sentinel at the end of a list. On every target, `loadu_ff` reads at least the first lane (`ptr` must be accessible, as for any load), never faults on the next ones, writes their number $1 \le n \le N$ to `n`, and leaves the lanes after the first `n` unspecified. `n` says how far the load could go without risk, **not where the data ends**: it can be lower than $N$ while the memory after is readable, and equal to $N$ while the last lanes are past the end of the data. The end is found in the data: the loop looks for the sentinel in the `n` lanes; when it is not there, the buffer goes on, so `ptr + n` is accessible and the next iteration starts from there:
 
     ```cpp
-    size_t strlen_simd(const char* str)
-    {
-        const int8_t* p = reinterpret_cast<const int8_t*>(str);
-        size_t len = 0;
-        for (;;) {
-            int32_t n;
-            auto v = mipp::loadu_ff<int8_t>(p, &n);                   // n >= 1 lanes, read without a fault
-            auto z = mipp::andb(mipp::cmpeq(v, mipp::set0<int8_t>()), // the lanes equal to 0...
-                                mipp::firstn<int8_t>(n));             // ...among the n lanes read
-            int32_t i = mipp::findfirst(z);
-            if (i >= 0) return len + i; // the end, found in the data
-            p += n;                     // no 0 in the n lanes: the string goes on, p + n is accessible
-            len += n;
-        }
-    }
+    --8<-- "examples/doc/memory_and_alignment/fun.cpp:loadu_ff"
     ```
 
     It is native on RVV (`vle<n>ff`) and SVE (`ldff1` and the first-fault register): in practice the lanes up to the first one that would fault, but both architectures allow a core to stop earlier, so a program must not expect $n = N$ when the memory is readable. Elsewhere, MIPP reads the lanes up to the end of the page of `ptr` (`MIPP_PAGE_SIZE`, below), which cannot fault since `ptr` is accessible, and stops there even when the next page is readable. The loop gives the same result; it only has more iterations, and few: when `ptr` is aligned on the size of its elements, the load cut at the end of a page makes the next one start at the beginning of a page, and the following ones never straddle two pages (the size of a register divides the size of a page), so a traversal is cut **once at most**, at its first page boundary.

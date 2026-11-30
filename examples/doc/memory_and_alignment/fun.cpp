@@ -1,4 +1,6 @@
 #include <cstdint>
+#include <cstdlib>
+#include <cstring>
 #include <mipp.hpp>
 
 #include "doc_check.h"
@@ -161,6 +163,46 @@ static void streaming()
         DOC_CHECK(dst[i] == 2.f * A[i]);
 }
 
+// §2.4: first-faulting load, the length of a string
+// --8<-- [start:loadu_ff]
+size_t strlen_simd(const char* str)
+{
+    const int8_t* p = reinterpret_cast<const int8_t*>(str);
+    size_t len = 0;
+    for (;;) {
+        int32_t n;
+        mipp::vd<int8_t> v = mipp::loadu_ff<int8_t>(p, &n);      // n >= 1 lanes, read without a fault
+        mipp::vm<int8_t> z = mipp::andb(mipp::cmpeq(v, mipp::set0<int8_t>()), // the lanes equal to 0...
+                                        mipp::firstn<int8_t>(n));             // ...among the n lanes read
+        int32_t i = mipp::findfirst(z);
+        if (i >= 0) return len + i; // the end, found in the data
+        p += n;                     // no 0 in the n lanes: the string goes on, p + n is accessible
+        len += n;
+    }
+}
+// --8<-- [end:loadu_ff]
+
+static void loadu_ff()
+{
+    // strings of several lengths (up to more than 2 pages) at several offsets in a page: they cross the page
+    // boundaries at different positions, where the emulation of loadu_ff stops
+    const size_t page = MIPP_PAGE_SIZE, max_len = 3 * page;
+    char* buf = static_cast<char*>(std::malloc(max_len + 2 * page));
+    char* base = buf + (page - reinterpret_cast<uintptr_t>(buf) % page); // aligned on a page
+    for (size_t len : {(size_t)0, (size_t)1, (size_t)15, (size_t)16, (size_t)17, (size_t)63, (size_t)100, page - 1,
+                       page, page + 1, 2 * page + 37}) {
+        for (size_t off : {(size_t)0, (size_t)1, (size_t)7, page - 64, page - 3, page - 1}) {
+            char* str = base + off;
+            if (off + len + 1 > max_len + page) continue;
+            std::memset(str, 'a', len);
+            str[len] = 0;
+            DOC_CHECK(strlen_simd(str) == len);
+            DOC_CHECK(strlen_simd(str) == std::strlen(str));
+        }
+    }
+    std::free(buf);
+}
+
 int main()
 {
     fill();
@@ -170,5 +212,6 @@ int main()
     scatter();
     extract();
     streaming();
+    loadu_ff();
     return doc_status();
 }
