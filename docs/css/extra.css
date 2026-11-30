@@ -1030,7 +1030,16 @@ body:has(.mipp-hero) #mipp-toc-restore-btn {
   white-space: nowrap;
 }
 
-.md-typeset table:not([class]) td:first-child code {
+/* A row label that lists identifiers (two code or more) wraps between them, at
+   most 22rem wide: on one line, it would crush the other columns */
+.md-typeset table:not([class]) td:first-child:has(code + code) {
+  white-space: normal;
+  max-width: min(40vw, 22rem);
+}
+
+/* An identifier of a cell is not cut in the middle (Material: break-word):
+   the column grows to the longest one, or the table scrolls */
+.md-typeset table:not([class]) td code {
   word-break: normal;
 }
 
