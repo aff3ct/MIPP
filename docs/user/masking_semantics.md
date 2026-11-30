@@ -91,7 +91,7 @@ The mask type follows the hardware of each target. How a masked operation is exe
 | **x86 SSE** | Full-vector masks (`__m128`, `__m128d`, `__m128i`). | Unmasked operation, then `_mm_blendv_*` (SSE4.1) or AND / ANDNOT (SSE2) (Merge- and Source-Masked), or an AND with the mask (Zero-Masked). |
 | **Scalar target** | Arrays of unsigned integers of the element width (`uint32_t m[N]`, ...). | Loop: `res[i] = m[i] ? f(a[i], b[i]) : a[i]`. |
 
-The level of each masked function on each target is listed in the masked [Hardware Support](../isas_support/index.md) pages (e.g. [AVX-512 masked](../isas_support/avx512_masked.md)).
+The level of each masked function on each target is in the Merge-Masked, Zero-Masked and Source-Masked tabs of the [Hardware Support](../isas_support/index.md) pages (e.g. [AVX-512](../isas_support/avx512.md)).
 
 !!! note "Hardware and MIPP limitations"
     - SSE, AVX and NEON have no predicated arithmetic: a blend (`blendv`, `vbsl`) after the unmasked operation is the expected implementation. The Zero-Masked variant needs no blend: it is the unmasked operation followed by an AND with the mask (`andb(op, tovd(m))`).

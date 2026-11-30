@@ -1,7 +1,7 @@
 /**
  * MIPP Documentation - Previous / next links kept within a section
  * The footer navigation of Material follows the whole site order, so it jumps
- * between sections (e.g. "Previous: SVE (Masked)" on the Developer Guide).
+ * between sections (e.g. "Previous: SVE" on the Developer Guide).
  * A link to a page of another top-level tab is hidden; the footer navigation
  * is hidden when no link is left.
  */

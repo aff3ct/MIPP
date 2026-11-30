@@ -465,18 +465,19 @@ def isa_display_name(isa_name):
 def category_title(category):
     return category[:1].upper() + category[1:]
 
-def write_isa_page_header(f, isa_name, masked):
+def write_isa_page_header(f, isa_name):
     name = isa_display_name(isa_name)
-    variants = "masked variants (`mask`, `maskz`, `masks`)" if masked else "unmasked functions"
     # No table of contents: the wide support matrices get the full content width
     print("---\nhide:\n  - toc\n---\n", file=f)
-    print(f"# {name}{' (Masked)' if masked else ''}\n", file=f)
+    print(f"# {name}\n", file=f)
     if isa_name == "intersection":
-        intro = (f"Worst implementation level among all the targets, for the {variants} at LMUL = 1: "
+        intro = ("Worst implementation level among all the targets, at LMUL = 1: "
                  "a function at <span class=\"mipp-badge lvl-0\">L0</span> here is native on every target.")
     else:
-        intro = (f"Implementation level of the {variants} on {name}, at LMUL = 1. "
+        intro = (f"Implementation level of the functions on {name}, at LMUL = 1. "
                  "When the level depends on a compiler flag, the best level is shown.")
+    intro += (" The tabs of each section give the unmasked functions and their three "
+              "[mask variants](../user/masking_semantics.md): a tab chosen in a section is chosen in all of them.")
     print(intro + " See the [legend](index.md#implementation-levels).", file=f)
 
 MASK_VARIANT_TITLES = {"mask": "Merge-Masked", "maskz": "Zero-Masked", "masks": "Source-Masked"}
@@ -517,10 +518,7 @@ def write_isas_support_nav(base_dir, isa_names):
     """Navigation of docs/isas_support/ (mkdocs-awesome-pages-plugin)."""
     # The index page is the section page (navigation.indexes): titled like the section
     lines = ["nav:", "  - Hardware Support: index.md", f"  - {INTERSECTION_TITLE}: intersection.md"]
-    for isa_name in isa_names:
-        name = isa_display_name(isa_name)
-        lines.append(f"  - {name}: {isa_name}.md")
-        lines.append(f"  - {name} (Masked): {isa_name}_masked.md")
+    lines += [f"  - {isa_display_name(isa_name)}: {isa_name}.md" for isa_name in isa_names]
     with open(os.path.join(base_dir, ".pages"), "w", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")
 
@@ -531,8 +529,12 @@ def write_funcs_support_nav(base_dir):
 
 # Functions on datatype pairs with a section of their own in the Hardware Support pages; the others of
 # is_pair_function are in the sections below (pair_function_groups)
-PAIR_FUNCS_DEDICATED = ("cvt", "cvtceil", "cvtfloor", "cvtround", "cvtroundeven", "wcvt", "cast", "cast_k")
+CVT_FUNCS = ("cvt", "cvtceil", "cvtfloor", "cvtround", "cvtroundeven")
+PAIR_FUNCS_DEDICATED = CVT_FUNCS + ("wcvt", "cast", "cast_k")
 GATHER_SCATTER = ("gather", "scatter")
+
+# The tabs of each section of a Hardware Support page: the unmasked functions, then the mask variants
+ISA_PAGE_VARIANTS = (None, "mask", "maskz", "masks")
 
 
 def _func_link(func):
@@ -549,10 +551,9 @@ def _ordered_pairs(funcs):
 
 def pair_function_groups(after=None):
     """(title, functions) of the functions on datatype pairs without a dedicated section: the narrowing
-    conversions (ncvt, ncvts...), the widening arithmetic (wmul, wpadd, dot2...) and the others; the
-    names of the functions shown are appended to the title by write_pair_table. `after`: the groups
-    written right after the section of this category (the widening arithmetic after arithmetic), None
-    for the ones written with the conversions"""
+    conversions (ncvt, ncvts...), the widening arithmetic (wmul, wpadd, dot2...) and the others. `after`:
+    the groups written right after the section of this category (the widening arithmetic after
+    arithmetic), None for the ones written with the conversions"""
     rest = [f for f in interfaces if is_pair_function(f) and f not in PAIR_FUNCS_DEDICATED and f not in GATHER_SCATTER]
     narrowing = [f for f in rest if f.startswith("ncvt")]
     arithmetic = [f for f in rest if f not in narrowing and interfaces[f]["main_category"] == "arithmetic"]
@@ -562,170 +563,109 @@ def pair_function_groups(after=None):
     return [(title, funcs) for title, funcs, cat in groups if funcs and cat == after]
 
 
-def write_pair_table(f, isa_info, title, funcs, mkind=None, heading="##"):
-    """a table of functions on datatype pairs: one row per function, one column per pair (src→dst)"""
-    funcs = [func for func in funcs if mkind is None or exists_msk_in_func(func, mkind)]
-    if not funcs:
-        return
-    pairs = _ordered_pairs(funcs)
-    print(f"\n{heading} {title} ({', '.join(f'`{func}`' for func in funcs)}){NO_SEARCH}\n", file=f)
-    print("| Function | " + " | ".join(pair_to_short(p) for p in pairs) + " |", file=f)
-    print("| :--- | " + " | ".join([":---:"] * len(pairs)) + " |", file=f)
-    for func in funcs:
-        func_info = isa_info.get_func_info(func)
-        line = f"| {_func_link(func)} | "
-        for pair in pairs:
-            if pair in interfaces[func]["datatypes"]:
-                lvl = func_info.get_level(pair, mkind) if func_info else 3
-                line += f"{level_to_badge(lvl)} | "
-            else:
-                line += f"{badge_na} | "
-        print(line, file=f)
-
-
-def write_gather_scatter_table(f, isa_info, mkind=None, heading="##"):
-    """gather and scatter: one row per function and index type, one column per datatype of the elements"""
-    funcs = [func for func in GATHER_SCATTER if func in interfaces and (mkind is None or exists_msk_in_func(func, mkind))]
-    if not funcs:
-        return
-    print(f"\n{heading} Gather & Scatter (per index type){NO_SEARCH}\n", file=f)
-    print("| Function | " + " | ".join(all_datatypes_short) + " |", file=f)
-    print("| :--- | " + " | ".join([":---:"] * len(all_datatypes)) + " |", file=f)
-    for func in funcs:
-        func_info = isa_info.get_func_info(func)
-        idx_types = list(dict.fromkeys(dt.split(",")[1] for dt in interfaces[func]["datatypes"]))
-        for idx in idx_types:
-            line = f"| {_func_link(func)} <small>`{idx}_t`&nbsp;indices</small> | "
-            for dtype in all_datatypes:
-                pair = f"{dtype},{idx}"
-                if pair in interfaces[func]["datatypes"]:
-                    lvl = func_info.get_level(pair, mkind) if func_info else 3
-                    line += f"{level_to_badge(lvl)} | "
-                else:
-                    line += f"{badge_na} | "
-            print(line, file=f)
-
-
-def write_mipp_infos(mipp_infos, base_dir):
-    for isa_info in mipp_infos.isa_infos:
-        file_path = os.path.join(base_dir, f"{isa_info.isa_name}.md")
-        with open(file_path, "w", encoding="utf-8") as f:
-            write_isa_page_header(f, isa_info.isa_name, masked=False)
-            for category, funcs in categories.items():
-                dttypes = all_datatypes
-                # The functions on datatype pairs (cvt, wcvt, ncvt, cast...) have
-                # their own sections below: no section for a category made only
-                # of them (e.g. convert), it would be an empty table
-                single_type_funcs = [func for func in funcs if not is_pair_function(func)]
-                if not single_type_funcs:
-                    continue
-                print(f"\n## {category_title(category)}{NO_SEARCH}\n", file=f)
-                print("| Function | " + " | ".join(all_datatypes_short) + " |", file=f)
-                print("| :--- | " + " | ".join([":---:"] * len(dttypes)) + " |", file=f)
-                for func in single_type_funcs:
-                    func_info = isa_info.get_func_info(func)
-                    line = f"| {_func_link(func)} | "
-                    for dtype in dttypes:
-                        if dtype in interfaces[func]["datatypes"]:
-                            lvl = func_info.get_level(dtype, None) if func_info else 3
-                            line += f"{level_to_badge(lvl)} | "
-                        else:
-                            line += f"{badge_na} | "
-                    print(line, file=f)
-                # the functions on datatype pairs of this category (Widening Arithmetic after Arithmetic)
-                for title, pair_funcs in pair_function_groups(after=category):
-                    write_pair_table(f, isa_info, title, pair_funcs)
-
-            # Type Conversions (cvt)
-            print(f"\n## Type Conversions (`cvt`, `cvtceil`, `cvtfloor`, `cvtround`, `cvtroundeven`){NO_SEARCH}\n", file=f)
-            print("| Function | " + " | ".join(all_datatypes_same_size_short) + " |", file=f)
-            print("| :--- | " + " | ".join([":---:"] * len(all_datatypes_same_size)) + " |", file=f)
-            # cvt, and the conversions with a rounding (floating-point -> integer of the same size)
-            for func in [fn for fn in ("cvt", "cvtceil", "cvtfloor", "cvtround", "cvtroundeven") if fn in interfaces]:
-                func_info = isa_info.get_func_info(func)
-                line = f"| [{func}](../funcs_support/convert/{func}.md) | "
-                for dtype in all_datatypes_same_size:
-                    if dtype in interfaces[func]["datatypes"]:
-                        lvl = func_info.get_level(dtype, None) if func_info else 3
-                        line += f"{level_to_badge(lvl)} | "
-                    else:
-                        line += f"{badge_na} | "
-                print(line, file=f)
-
-            # Widening Conversions (wcvt)
-            print(f"\n## Widening Conversions (`wcvt`){NO_SEARCH}\n", file=f)
-            print("| Function | " + " | ".join(all_datatypes_widenning_short) + " |", file=f)
-            print("| :--- | " + " | ".join([":---:"] * len(all_datatypes_widenning)) + " |", file=f)
-            func = "wcvt"
-            func_info = isa_info.get_func_info(func)
-            line = f"| [{func}](../funcs_support/convert/{func}.md) | "
-            for dtype in all_datatypes_widenning:
-                if dtype in interfaces[func]["datatypes"]:
-                    lvl = func_info.get_level(dtype, None) if func_info else 3
-                    line += f"{level_to_badge(lvl)} | "
-                else:
-                    line += f"{badge_na} | "
-            print(line, file=f)
-
-            # Narrowing conversions (ncvt, ncvts...)
-            for title, funcs in pair_function_groups():
-                write_pair_table(f, isa_info, title, funcs)
-
-            # Gather / scatter: the datatype of the elements and the one of the indices
-            write_gather_scatter_table(f, isa_info)
-
-            # Cartesian product table for cast and cast_k
-            print(f"\n## Type Reinterpretations (`cast` & `cast_k`){NO_SEARCH}\n", file=f)
-            print("| Function | " + " | ".join(all_datatypes_short_cart_prod) + " |", file=f)
-            print("| :--- | " + " | ".join([":---:"] * len(all_datatypes_cart_prod)) + " |", file=f)
-            for func in ["cast", "cast_k"]:
-                func_info = isa_info.get_func_info(func)
-                line = f"| [{func}](../funcs_support/reinterpret/{func}.md) | "
-                for dtype in all_datatypes_cart_prod:
-                    if dtype in interfaces[func]["datatypes"]:
-                        lvl = func_info.get_level(dtype, None) if func_info else 3
-                        line += f"{level_to_badge(lvl)} | "
-                    else:
-                        line += f"{badge_na} | "
-                print(line, file=f)
-
-
 def exists_msk_in_func(func, mkind):
     if func in interfaces and "variants" in interfaces[func]:
         return interfaces[func]["variants"].is_supported(mkind)
     return False
 
 
-def write_mipp_infos_masked(mipp_infos, base_dir):
+def _has_variant(func, mkind):
+    return mkind is None or exists_msk_in_func(func, mkind)
+
+
+def _level_cells(isa_info, func, dtypes, mkind):
+    func_info = isa_info.get_func_info(func)
+    return [level_to_badge(func_info.get_level(dt, mkind) if func_info else 3)
+            if dt in interfaces[func]["datatypes"] else badge_na for dt in dtypes]
+
+
+def _table_head(labels):
+    return ["| Function | " + " | ".join(labels) + " |", "| :--- | " + " | ".join([":---:"] * len(labels)) + " |"]
+
+
+def type_table(isa_info, funcs, dtypes, labels, mkind):
+    """lines of a table with one row per function with the variant `mkind`, one column per datatype (or
+    datatype pair, for cvt, wcvt, cast); [] when no function has the variant"""
+    funcs = [func for func in funcs if _has_variant(func, mkind)]
+    if not funcs:
+        return []
+    return _table_head(labels) + [f"| {_func_link(func)} | " + " | ".join(_level_cells(isa_info, func, dtypes, mkind)) + " |"
+                                  for func in funcs]
+
+
+def pair_table(isa_info, funcs, mkind):
+    """a table of functions on datatype pairs: one column per pair (src→dst) of the functions shown"""
+    pairs = _ordered_pairs([func for func in funcs if _has_variant(func, mkind)])
+    return type_table(isa_info, funcs, pairs, [pair_to_short(p) for p in pairs], mkind)
+
+
+def gather_scatter_table(isa_info, mkind):
+    """gather and scatter: one row per function and index type, one column per datatype of the elements"""
+    funcs = [func for func in GATHER_SCATTER if func in interfaces and _has_variant(func, mkind)]
+    if not funcs:
+        return []
+    lines = _table_head(all_datatypes_short)
+    for func in funcs:
+        idx_types = list(dict.fromkeys(dt.split(",")[1] for dt in interfaces[func]["datatypes"]))
+        for idx in idx_types:
+            cells = _level_cells(isa_info, func, [f"{dtype},{idx}" for dtype in all_datatypes], mkind)
+            lines.append(f"| {_func_link(func)} <small>`{idx}_t`&nbsp;indices</small> | " + " | ".join(cells) + " |")
+    return lines
+
+
+def isa_page_sections():
+    """(title, table) of the sections of a Hardware Support page, in order; table(isa_info, mkind) gives the
+    lines of the table of a variant"""
+    sections = []
+    for category, funcs in categories.items():
+        # The functions on datatype pairs (cvt, wcvt, ncvt, cast...) have their own sections: no section
+        # for a category made only of them (e.g. convert), it would be an empty table
+        single = [func for func in funcs if not is_pair_function(func)]
+        if single:
+            sections.append((category_title(category),
+                             lambda i, m, fs=single: type_table(i, fs, all_datatypes, all_datatypes_short, m)))
+        # the functions on datatype pairs of this category (Widening Arithmetic after Arithmetic)
+        for title, pair_funcs in pair_function_groups(after=category):
+            sections.append((title, lambda i, m, fs=pair_funcs: pair_table(i, fs, m)))
+    cvts = [fn for fn in CVT_FUNCS if fn in interfaces]
+    sections.append(("Type Conversions", lambda i, m: type_table(
+        i, cvts, all_datatypes_same_size, all_datatypes_same_size_short, m)))
+    sections.append(("Widening Conversions", lambda i, m: type_table(
+        i, ["wcvt"], all_datatypes_widenning, all_datatypes_widenning_short, m)))
+    # Narrowing conversions (ncvt, ncvts...)
+    for title, funcs in pair_function_groups():
+        sections.append((title, lambda i, m, fs=funcs: pair_table(i, fs, m)))
+    # Gather / scatter: the datatype of the elements and the one of the indices
+    sections.append(("Gather & Scatter", gather_scatter_table))
+    # Cartesian product of the datatypes for cast and cast_k
+    sections.append(("Type Reinterpretations", lambda i, m: type_table(
+        i, ["cast", "cast_k"], all_datatypes_cart_prod, all_datatypes_short_cart_prod, m)))
+    return sections
+
+
+def write_isa_page(isa_info, base_dir):
+    """the Hardware Support page of an ISA (or of all the targets): one section per category, with one tab
+    per variant (the titles of the implementation matrix of the Function Support pages: content.tabs.link
+    syncs them across the sections and the pages)"""
+    with open(os.path.join(base_dir, f"{isa_info.isa_name}.md"), "w", encoding="utf-8") as f:
+        write_isa_page_header(f, isa_info.isa_name)
+        for title, table in isa_page_sections():
+            tables = {mkind: table(isa_info, mkind) for mkind in ISA_PAGE_VARIANTS}
+            if not tables[None]:
+                continue
+            print(f"\n## {title}{NO_SEARCH}\n", file=f)
+            for mkind in ISA_PAGE_VARIANTS:
+                tab = SCALAR_VARIANT_TAB_TITLES["no_mask" if mkind is None else mkind]
+                lines = tables[mkind] or [f"*No function of this section has a {MASK_VARIANT_TITLES[mkind]} variant.*"]
+                print(f'=== "{tab}"\n', file=f)
+                for line in lines:
+                    print(f"    {line}", file=f)
+                print(file=f)
+
+
+def write_mipp_infos(mipp_infos, base_dir):
     for isa_info in mipp_infos.isa_infos:
-        file_path = os.path.join(base_dir, f"{isa_info.isa_name}_masked.md")
-        with open(file_path, "w", encoding="utf-8") as f:
-            write_isa_page_header(f, isa_info.isa_name, masked=True)
-            dttypes = all_datatypes
-            for mkind in ["mask", "maskz", "masks"]:
-                print(f"\n## {MASK_VARIANT_TITLES[mkind]} (`{mkind}`)\n", file=f)
-                for category, funcs in categories.items():
-                    rows = [func for func in funcs if exists_msk_in_func(func, mkind) and not is_pair_function(func)]
-                    if rows:
-                        print(f"\n### {category_title(category)}{NO_SEARCH}\n", file=f)
-                        print("| Function | " + " | ".join(all_datatypes_short) + " |", file=f)
-                        print("| :--- | " + " | ".join([":---:"] * len(dttypes)) + " |", file=f)
-                    for func in rows:
-                        func_info = isa_info.get_func_info(func)
-                        line = f"| {_func_link(func)} | "
-                        for dtype in dttypes:
-                            if dtype in interfaces[func]["datatypes"] and interfaces[func]["variants"].is_supported(mkind):
-                                lvl = func_info.get_level(dtype, mkind) if func_info else 3
-                                line += f"{level_to_badge(lvl)} | "
-                            else:
-                                line += f"{badge_na} | "
-                        print(line, file=f)
-                    for title, pair_funcs in pair_function_groups(after=category):
-                        write_pair_table(f, isa_info, title, pair_funcs, mkind=mkind, heading="###")
-                # the other functions on datatype pairs with this variant (ncvt..., gather, scatter)
-                for title, funcs in pair_function_groups():
-                    write_pair_table(f, isa_info, title, funcs, mkind=mkind, heading="###")
-                write_gather_scatter_table(f, isa_info, mkind=mkind, heading="###")
+        write_isa_page(isa_info, base_dir)
 
 
 # ---------------------------------------------------------------------------
@@ -1604,16 +1544,16 @@ Every MIPP function is resolved against a 4-level hierarchy (details and example
 Explore hardware acceleration matrices by instruction set architecture:
 
 ### x86 / x86-64 Architectures
-- [**SSE (Streaming SIMD Extensions)**](sse.md): 128-bit vector extensions (SSE2 through SSE4.2). ([Masked Variant Matrix](sse_masked.md))
-- [**AVX (Advanced Vector Extensions)**](avx.md): 256-bit vector extensions (AVX, AVX2, FMA3). ([Masked Variant Matrix](avx_masked.md))
-- [**AVX-512**](avx512.md): 512-bit vector extensions with native opmask registers ($k_0-k_7$). ([Masked Variant Matrix](avx512_masked.md))
+- [**SSE (Streaming SIMD Extensions)**](sse.md): 128-bit vector extensions (SSE2 through SSE4.2).
+- [**AVX (Advanced Vector Extensions)**](avx.md): 256-bit vector extensions (AVX, AVX2, FMA3).
+- [**AVX-512**](avx512.md): 512-bit vector extensions with native opmask registers ($k_0-k_7$).
 
 ### ARM Architectures
-- [**ARM NEON**](neon.md): 128-bit fixed-length vector processing for ARMv7 and ARMv8/AArch64. ([Masked Variant Matrix](neon_masked.md))
-- [**ARM SVE (Scalable Vector Extension)**](sve.md): Variable-length vector architecture with native predicate registers ($p_0-p_{15}$). ([Masked Variant Matrix](sve_masked.md))
+- [**ARM NEON**](neon.md): 128-bit fixed-length vector processing for ARMv7 and ARMv8/AArch64.
+- [**ARM SVE (Scalable Vector Extension)**](sve.md): Variable-length vector architecture with native predicate registers ($p_0-p_{15}$).
 
 ### RISC-V Architectures
-- [**RISC-V Vector (RVV 1.0)**](rvv.md): Variable-length vector extension with dynamic register grouping (LMUL) and active masking ($v_0$). ([Masked Variant Matrix](rvv_masked.md))
+- [**RISC-V Vector (RVV 1.0)**](rvv.md): Variable-length vector extension with dynamic register grouping (LMUL) and active masking ($v_0$).
 
 ---
 
@@ -1796,7 +1736,6 @@ def main(argv=None):
 
         print("[MIPP DocGen] Writing ISA capability matrices...")
         write_mipp_infos(mipp_infos, isas_support_dir)
-        write_mipp_infos_masked(mipp_infos, isas_support_dir)
 
         # Generate Intersection Matrix
         intersection = mipp_infos.get_intersection()
