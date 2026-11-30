@@ -529,6 +529,83 @@ def write_funcs_support_nav(base_dir):
     with open(os.path.join(base_dir, ".pages"), "w", encoding="utf-8") as f:
         f.write("nav:\n  - Function Support: index.md\n  - ...\n")
 
+# Functions on datatype pairs with a section of their own in the Hardware Support pages; the others of
+# is_pair_function are in the sections below (pair_function_groups)
+PAIR_FUNCS_DEDICATED = ("cvt", "cvtceil", "cvtfloor", "cvtround", "cvtroundeven", "wcvt", "cast", "cast_k")
+GATHER_SCATTER = ("gather", "scatter")
+
+
+def _func_link(func):
+    return f"[{func}](../funcs_support/{interfaces[func]['main_category']}/{page_of(func)}.md)"
+
+
+def _ordered_pairs(funcs):
+    """the datatype pairs of the functions, without duplicates, by source then destination datatype
+    (order of all_datatypes: f32->f64, i32->i64, i16->i32, i8->i16, i8->i32...)"""
+    pairs = set(dt for func in funcs for dt in interfaces[func]["datatypes"])
+    rank = {dt: i for i, dt in enumerate(all_datatypes)}
+    return sorted(pairs, key=lambda p: tuple(rank.get(t, len(rank)) for t in p.split(",")))
+
+
+def pair_function_groups(after=None):
+    """(title, functions) of the functions on datatype pairs without a dedicated section: the narrowing
+    conversions (ncvt, ncvts...), the widening arithmetic (wmul, wpadd, dot2...) and the others; the
+    names of the functions shown are appended to the title by write_pair_table. `after`: the groups
+    written right after the section of this category (the widening arithmetic after arithmetic), None
+    for the ones written with the conversions"""
+    rest = [f for f in interfaces if is_pair_function(f) and f not in PAIR_FUNCS_DEDICATED and f not in GATHER_SCATTER]
+    narrowing = [f for f in rest if f.startswith("ncvt")]
+    arithmetic = [f for f in rest if f not in narrowing and interfaces[f]["main_category"] == "arithmetic"]
+    others = [f for f in rest if f not in narrowing and f not in arithmetic]
+    groups = [("Narrowing Conversions", narrowing, None), ("Widening Arithmetic", arithmetic, "arithmetic"),
+              ("Other Functions on Datatype Pairs", others, None)]
+    return [(title, funcs) for title, funcs, cat in groups if funcs and cat == after]
+
+
+def write_pair_table(f, isa_info, title, funcs, mkind=None, heading="##"):
+    """a table of functions on datatype pairs: one row per function, one column per pair (src→dst)"""
+    funcs = [func for func in funcs if mkind is None or exists_msk_in_func(func, mkind)]
+    if not funcs:
+        return
+    pairs = _ordered_pairs(funcs)
+    print(f"\n{heading} {title} ({', '.join(f'`{func}`' for func in funcs)}){NO_SEARCH}\n", file=f)
+    print("| Function | " + " | ".join(pair_to_short(p) for p in pairs) + " |", file=f)
+    print("| :--- | " + " | ".join([":---:"] * len(pairs)) + " |", file=f)
+    for func in funcs:
+        func_info = isa_info.get_func_info(func)
+        line = f"| {_func_link(func)} | "
+        for pair in pairs:
+            if pair in interfaces[func]["datatypes"]:
+                lvl = func_info.get_level(pair, mkind) if func_info else 3
+                line += f"{level_to_badge(lvl)} | "
+            else:
+                line += f"{badge_na} | "
+        print(line, file=f)
+
+
+def write_gather_scatter_table(f, isa_info, mkind=None, heading="##"):
+    """gather and scatter: one row per function and index type, one column per datatype of the elements"""
+    funcs = [func for func in GATHER_SCATTER if func in interfaces and (mkind is None or exists_msk_in_func(func, mkind))]
+    if not funcs:
+        return
+    print(f"\n{heading} Gather & Scatter (per index type){NO_SEARCH}\n", file=f)
+    print("| Function | " + " | ".join(all_datatypes_short) + " |", file=f)
+    print("| :--- | " + " | ".join([":---:"] * len(all_datatypes)) + " |", file=f)
+    for func in funcs:
+        func_info = isa_info.get_func_info(func)
+        idx_types = list(dict.fromkeys(dt.split(",")[1] for dt in interfaces[func]["datatypes"]))
+        for idx in idx_types:
+            line = f"| {_func_link(func)} <small>`{idx}_t`&nbsp;indices</small> | "
+            for dtype in all_datatypes:
+                pair = f"{dtype},{idx}"
+                if pair in interfaces[func]["datatypes"]:
+                    lvl = func_info.get_level(pair, mkind) if func_info else 3
+                    line += f"{level_to_badge(lvl)} | "
+                else:
+                    line += f"{badge_na} | "
+            print(line, file=f)
+
+
 def write_mipp_infos(mipp_infos, base_dir):
     for isa_info in mipp_infos.isa_infos:
         file_path = os.path.join(base_dir, f"{isa_info.isa_name}.md")
@@ -547,15 +624,17 @@ def write_mipp_infos(mipp_infos, base_dir):
                 print("| :--- | " + " | ".join([":---:"] * len(dttypes)) + " |", file=f)
                 for func in single_type_funcs:
                     func_info = isa_info.get_func_info(func)
-                    line = f"| [{func}](../funcs_support/{interfaces[func]['main_category']}/{page_of(func)}.md) | "
+                    line = f"| {_func_link(func)} | "
                     for dtype in dttypes:
-                        dtype_check = f"{dtype},{dtype}" if func in ("gather", "scatter") else dtype
-                        if dtype_check in interfaces[func]["datatypes"]:
-                            lvl = func_info.get_level(dtype_check, None) if func_info else 3
+                        if dtype in interfaces[func]["datatypes"]:
+                            lvl = func_info.get_level(dtype, None) if func_info else 3
                             line += f"{level_to_badge(lvl)} | "
                         else:
                             line += f"{badge_na} | "
                     print(line, file=f)
+                # the functions on datatype pairs of this category (Widening Arithmetic after Arithmetic)
+                for title, pair_funcs in pair_function_groups(after=category):
+                    write_pair_table(f, isa_info, title, pair_funcs)
 
             # Type Conversions (cvt)
             print(f"\n## Type Conversions (`cvt`, `cvtceil`, `cvtfloor`, `cvtround`, `cvtroundeven`){NO_SEARCH}\n", file=f)
@@ -588,19 +667,12 @@ def write_mipp_infos(mipp_infos, base_dir):
                     line += f"{badge_na} | "
             print(line, file=f)
 
-            # Narrowing Conversions (ncvt)
-            if "ncvt" in interfaces:
-                ncvt_dts = interfaces["ncvt"]["datatypes"]
-                print(f"\n## Narrowing Conversions (`ncvt`){NO_SEARCH}\n", file=f)
-                print("| Function | " + " | ".join(pair_to_short(p) for p in ncvt_dts) + " |", file=f)
-                print("| :--- | " + " | ".join([":---:"] * len(ncvt_dts)) + " |", file=f)
-                func = "ncvt"
-                func_info = isa_info.get_func_info(func)
-                line = f"| [{func}](../funcs_support/convert/{func}.md) | "
-                for dtype in ncvt_dts:
-                    lvl = func_info.get_level(dtype, None) if func_info else 3
-                    line += f"{level_to_badge(lvl)} | "
-                print(line, file=f)
+            # Narrowing conversions (ncvt, ncvts...)
+            for title, funcs in pair_function_groups():
+                write_pair_table(f, isa_info, title, funcs)
+
+            # Gather / scatter: the datatype of the elements and the one of the indices
+            write_gather_scatter_table(f, isa_info)
 
             # Cartesian product table for cast and cast_k
             print(f"\n## Type Reinterpretations (`cast` & `cast_k`){NO_SEARCH}\n", file=f)
@@ -618,14 +690,6 @@ def write_mipp_infos(mipp_infos, base_dir):
                 print(line, file=f)
 
 
-def exists_msk_in_category(category, mkind):
-    for func in categories[category]:
-        if func in interfaces and "variants" in interfaces[func]:
-            if interfaces[func]["variants"].is_supported(mkind):
-                return True
-    return False
-
-
 def exists_msk_in_func(func, mkind):
     if func in interfaces and "variants" in interfaces[func]:
         return interfaces[func]["variants"].is_supported(mkind)
@@ -641,24 +705,27 @@ def write_mipp_infos_masked(mipp_infos, base_dir):
             for mkind in ["mask", "maskz", "masks"]:
                 print(f"\n## {MASK_VARIANT_TITLES[mkind]} (`{mkind}`)\n", file=f)
                 for category, funcs in categories.items():
-                    if not exists_msk_in_category(category, mkind):
-                        continue
-                    print(f"\n### {category_title(category)}{NO_SEARCH}\n", file=f)
-                    print("| Function | " + " | ".join(all_datatypes_short) + " |", file=f)
-                    print("| :--- | " + " | ".join([":---:"] * len(dttypes)) + " |", file=f)
-                    for func in funcs:
-                        if not exists_msk_in_func(func, mkind) or is_pair_function(func):
-                            continue
+                    rows = [func for func in funcs if exists_msk_in_func(func, mkind) and not is_pair_function(func)]
+                    if rows:
+                        print(f"\n### {category_title(category)}{NO_SEARCH}\n", file=f)
+                        print("| Function | " + " | ".join(all_datatypes_short) + " |", file=f)
+                        print("| :--- | " + " | ".join([":---:"] * len(dttypes)) + " |", file=f)
+                    for func in rows:
                         func_info = isa_info.get_func_info(func)
-                        line = f"| [{func}](../funcs_support/{interfaces[func]['main_category']}/{page_of(func)}.md) | "
+                        line = f"| {_func_link(func)} | "
                         for dtype in dttypes:
-                            dtype_check = f"{dtype},{dtype}" if func in ("gather", "scatter") else dtype
-                            if dtype_check in interfaces[func]["datatypes"] and interfaces[func]["variants"].is_supported(mkind):
-                                lvl = func_info.get_level(dtype_check, mkind) if func_info else 3
+                            if dtype in interfaces[func]["datatypes"] and interfaces[func]["variants"].is_supported(mkind):
+                                lvl = func_info.get_level(dtype, mkind) if func_info else 3
                                 line += f"{level_to_badge(lvl)} | "
                             else:
                                 line += f"{badge_na} | "
                         print(line, file=f)
+                    for title, pair_funcs in pair_function_groups(after=category):
+                        write_pair_table(f, isa_info, title, pair_funcs, mkind=mkind, heading="###")
+                # the other functions on datatype pairs with this variant (ncvt..., gather, scatter)
+                for title, funcs in pair_function_groups():
+                    write_pair_table(f, isa_info, title, funcs, mkind=mkind, heading="###")
+                write_gather_scatter_table(f, isa_info, mkind=mkind, heading="###")
 
 
 # ---------------------------------------------------------------------------
