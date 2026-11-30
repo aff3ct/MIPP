@@ -47,8 +47,17 @@ __int128 __multi3(__int128 a, __int128 b) {
 }
 """
 
-# the optional output scalar of argmin / argmax (`valout`: `float32_t* s0`); the pointers to memory are `p<n>`
-_VALOUT = re.compile(r"\*\s*s\d+$")
+# the outputs written through a pointer: a register (`regout`: `vd_scalar_int32_m1_t* vd1` of frexp) or a scalar
+# (`valout`: `float32_t* s0` of argmin / argmax); the pointers to memory (`p<n>`) are not simulated
+_OUT = re.compile(r"^((?:vd|vm)_scalar_\w+|\w+)\s*\*\s*(\w+)$")
+
+
+def _out_type(param):
+    """The type written by an output parameter of the simulator (a register or `s<n>`), None for another one."""
+    m = _OUT.match(param)
+    if not m or (not m.group(1).startswith(("vd_scalar_", "vm_scalar_")) and not re.fullmatch(r"s\d+", m.group(2))):
+        return None
+    return m.group(1)
 _SIG = re.compile(r"\A\s*(?:static\s+)?(?:inline\s+)?([\w ]+?)\s+(mipp_scalar_\w+)\s*\(([^)]*)\)", re.S)
 
 
@@ -106,8 +115,9 @@ def find_toolchain():
 
 def collect_functions(details):
     """{lmul key: {C name: (return type, [argument types])}} of the scalar references of mipp_api_details.json
-    that the simulator supports (no pointer or array argument, a result). The optional output scalars (`valout`,
-    `T* s0` of argmin / argmax) are written in the slots after the arguments: their argument type is ("out", T)."""
+    that the simulator supports (no pointer or array argument, a result). The outputs written through a pointer
+    (a register, `*vd1` of frexp, or a scalar `s<n>`, `*s0` of argmin) are written in the slots after the arguments:
+    their argument type is ("out", T)."""
     by_lmul = {k: {} for k in LMULS}
     for entry in details.values():
         for lmul, by_dt in (entry.get("reference_algos") or {}).items():
@@ -122,7 +132,7 @@ def collect_functions(details):
                         continue
                     ret, name, params = m.group(1).strip(), m.group(2), m.group(3)
                     params = [p.strip() for p in params.split(",") if p.strip() and p.strip() != "void"]
-                    params = [("out", p.split("*")[0].strip()) if _VALOUT.search(p) else p for p in params]
+                    params = [("out", _out_type(p)) if _out_type(p) else p for p in params]
                     if ret == "void" or any(isinstance(p, str) and ("*" in p or "[" in p) for p in params):
                         continue
                     by_lmul[lmul][name] = (ret, [p if isinstance(p, tuple) else p.rsplit(None, 1)[0].replace("const", "").strip()

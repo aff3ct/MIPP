@@ -5,8 +5,8 @@
  * The references are compiled for WebAssembly by the doc generator (generator/helpers_docs/simulator.py):
  * one module per register size and LMUL, 'assets/data/sim/scalar_<size>_<m1|...|d2>.wasm', which exports
  * every function under its C name. A function reads its arguments from fixed slots of the buffer of the
- * module (argument k at buffer() + (k + 1) * slot) and writes its result at buffer(); the output scalars
- * (`T* s0` of argmin / argmax: the extremum) in the slots after the arguments. The types and the
+ * module (argument k at buffer() + (k + 1) * slot) and writes its result at buffer(); the outputs written
+ * through a pointer (a register: `*vd1` of frexp, a scalar: `*s0` of argmin) in the slots after the arguments. The types and the
  * names of the arguments come from the prototype of the shown code.
  *
  * Values: decimal, 0x / 0b (the bits of the lane, IEEE 754 for the floating-point types), C hexadecimal
@@ -41,9 +41,14 @@ function typeInfo(t) {
 export function parseSignature(code) {
   const m = /^\s*(?:static\s+)?(?:inline\s+)?([\w ]+?)\s+(mipp_scalar_\w+)\s*\(([^)]*)\)/.exec(code || "");
   if (!m) return { unsupported: "no scalar function" };
-  // the optional output scalar of argmin / argmax (`float32_t* s0`): written by the function, shown after the result
+  // the outputs written by the function through a pointer, shown after the result: a register (`regout`, the
+  // exponents of frexp: `vd_scalar_int32_m1_t* vd1`) or a scalar (`valout`, the extremum of argmin: `float32_t* s0`);
+  // the other pointers (`p<n>`, memory) are not simulated
   const all = m[3].split(",").map((p) => p.trim()).filter((p) => p && p !== "void");
-  const isOut = (p) => /\*\s*s\d+$/.test(p);
+  const isOut = (p) => {
+    const o = /^([\w ]+?)\s*\*\s*(\w+)$/.exec(p);
+    return !!o && !/\bconst\b/.test(o[1]) && (/^(vd|vm)_scalar_/.test(o[1].trim()) || /^s\d+$/.test(o[2]));
+  };
   const outs = all.filter(isOut).map((p) => ({ name: p.split("*")[1].trim(), info: typeInfo(p.split("*")[0].trim()) }));
   const params = all.filter((p) => !isOut(p));
   if (m[1].trim() === "void" || params.some((p) => p.includes("*") || p.includes("["))) return { unsupported: "pointer" };
@@ -316,24 +321,24 @@ function renderResult(ctx, st) {
   if (st.error) return `<div class="mipp-sim-error" role="alert">${escapeHtml(st.error)}</div>`;
   const r = st.result;
   if (!r || r.name !== ctx.sig.name || r.size !== simSize) return "";
-  const info = ctx.sig.ret;
-  const cells = r.lanes.map((bits, i) => {
-    if (info.kind === "vm" && simFmt === "dec") {
-      const on = bits !== 0n;
-      return `<span class="mipp-sim-out mipp-sim-mask ${on ? "on" : "off"}" title="Lane ${i}: ${on ? "active" : "inactive"} (${formatLane(bits, info.dt, "hex")})"><span class="mipp-sim-lane-idx">${i}</span><span class="mipp-sim-out-val">${on ? "1" : "0"}</span></span>`;
-    }
-    const idx = info.kind === "s" ? "" : `<span class="mipp-sim-lane-idx">${i}</span>`;
-    return `<span class="mipp-sim-out">${idx}<span class="mipp-sim-out-val">${escapeHtml(formatLane(bits, info.dt, simFmt))}</span></span>`;
-  }).join("");
-  // the output scalars (`*s0` of argmin / argmax: the extremum)
-  const outs = (ctx.sig.outs || []).map((o, j) => `<div class="mipp-sim-arg mipp-sim-result${st.flash ? " mipp-sim-flash" : ""}">
-      <div class="mipp-sim-arg-head"><strong><code>*${escapeHtml(o.name)}</code></strong><span class="mipp-sim-arg-type">${escapeHtml(describe(o.info, 1))}, written by the function</span></div>
-      ${lanesOpen(o.info.dt, false)}<span class="mipp-sim-out"><span class="mipp-sim-out-val">${escapeHtml(formatLane((r.outs || [])[j] ?? 0n, o.info.dt, simFmt))}</span></span></div>
-    </div>`).join("");
-  return `<div class="mipp-sim-arg mipp-sim-result${st.flash ? " mipp-sim-flash" : ""}">
-      <div class="mipp-sim-arg-head"><strong>Result</strong><span class="mipp-sim-arg-type">${escapeHtml(describe(info, r.lanes.length))}</span></div>
+  const block = (title, info, lanes, note) => {
+    const cells = lanes.map((bits, i) => {
+      if (info.kind === "vm" && simFmt === "dec") {
+        const on = bits !== 0n;
+        return `<span class="mipp-sim-out mipp-sim-mask ${on ? "on" : "off"}" title="Lane ${i}: ${on ? "active" : "inactive"} (${formatLane(bits, info.dt, "hex")})"><span class="mipp-sim-lane-idx">${i}</span><span class="mipp-sim-out-val">${on ? "1" : "0"}</span></span>`;
+      }
+      const idx = info.kind === "s" ? "" : `<span class="mipp-sim-lane-idx">${i}</span>`;
+      return `<span class="mipp-sim-out">${idx}<span class="mipp-sim-out-val">${escapeHtml(formatLane(bits, info.dt, simFmt))}</span></span>`;
+    }).join("");
+    return `<div class="mipp-sim-arg mipp-sim-result${st.flash ? " mipp-sim-flash" : ""}">
+      <div class="mipp-sim-arg-head"><strong>${title}</strong><span class="mipp-sim-arg-type">${escapeHtml(describe(info, lanes.length) + note)}</span></div>
       ${lanesOpen(info.dt, info.kind === "vm" && simFmt === "dec")}${cells}</div>
-    </div>${outs}`;
+    </div>`;
+  };
+  // the outputs written through a pointer (`*vd1` of frexp, `*s0` of argmin), after the result
+  const outs = (ctx.sig.outs || []).map((o, j) =>
+    block(`<code>*${escapeHtml(o.name)}</code>`, o.info, (r.outs || [])[j] || [], ", written by the function")).join("");
+  return block("Result", ctx.sig.ret, r.lanes, "") + outs;
 }
 
 function renderPanel(card, ctx) {
@@ -502,7 +507,9 @@ async function evaluate(card, focus) {
     const after = new DataView(inst.exports.memory.buffer);
     const lanes = [];
     for (let i = 0; i < n; i++) lanes.push(readLane(after, base + i * (BITS[ret.dt] / 8), ret.dt));
-    const outVals = outs.map((o, j) => readLane(after, base + (ctx.sig.args.length + 1 + j) * slot, o.info.dt));
+    // the lanes of each output, in the slots after the arguments
+    const outVals = outs.map((o, j) => Array.from({ length: lanesOf(o.info, simSize) }, (_, i) =>
+      readLane(after, base + (ctx.sig.args.length + 1 + j) * slot + i * (BITS[o.info.dt] / 8), o.info.dt)));
     st.result = { name: ctx.sig.name, size: simSize, lanes, outs: outVals };
     st.flash = true; // even when the result is the same as before: the evaluation is visible
   } catch (e) {
