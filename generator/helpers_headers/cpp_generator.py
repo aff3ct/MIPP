@@ -410,8 +410,6 @@ def _generic_mask_decl_gather_scatter(file, cpp_func_name, proto, mask_kind):
             cnt_ptr += 1
         elif args["type"] == "Nele":
             tmp_str += "{{A}} vals[N<{{A}},LMUL,ISA_TYPE>()]"
-        elif args["type"] == "vindex":
-            tmp_str += "vd<int32_t,LMUL,ISA_TYPE> vi"
         else:
             tmp_str += "void* _"
 
@@ -499,8 +497,6 @@ def _generic_mask_decl(file, cpp_func_name, proto, mask_kind):
             cnt_ptr += 1
         elif arg["type"] == "Nele":
             s += f"{A} vals[N<{A},LMUL,ISA_TYPE>()]"
-        elif arg["type"] == "vindex":
-            s += "vd<int32_t,LMUL,ISA_TYPE> vi"
         else:
             s += "void* _"
 

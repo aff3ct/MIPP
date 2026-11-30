@@ -286,11 +286,8 @@ def build_type(type_str, datatype, isa, lmul=0, isa_name=True, cpp=False):
             return build_ptr(datatype, isa)
         elif type_str == "Nele":
             return datatype["cstd"]
-        elif type_str == "vindex":
-            same_size_integer_datatype = tools.find_one_data_types_from({"n_bits": datatype["n_bits"], "category": "int"})
-            return build_reg(same_size_integer_datatype, isa, lmul, isa_name, cpp)
         else:
-            print("error: type should be reg, msk, val, ptr, Nele or vindex")
+            print("error: type should be reg, regout, msk, val, ptr, valout or Nele")
             exit(-1)
     else:
         return "void"
@@ -633,8 +630,6 @@ def build_proto(proto, dt_par, dt_ret, isa, func_name, lmul=0, isa_name=True, cp
             cnt_ptr = cnt_ptr + 1
         elif arg["type"] == "Nele":
             p += " vals["+build_N(tools.datatypes[dt_par],isa,lmul,isa_name)+"]"
-        elif arg["type"] == "vindex":
-            p += " vi"
         is_first = False
 
     # In C (before C23), `f()` is not a prototype: declare parameterless functions `f(void)`
@@ -680,8 +675,6 @@ def build_proto_object(proto, dt_par, dt_ret, isa, func_name, lmul=0, isa_name=F
         elif arg["type"] == "ptr":
             p += " p" + str(cnt_ptr)
             cnt_ptr = cnt_ptr + 1
-        elif arg["type"] == "vindex":
-            p += " vi"
         is_first = False
 
     return p + ")"
@@ -728,8 +721,6 @@ def build_call(proto, dt_par, dt_ret, isa, func_name, lmul=0, isa_name=True, mas
             cnt_ptr = cnt_ptr + 1
         elif arg["type"] == "Nele":
             p += "vals"
-        elif arg["type"] == "vindex":
-            p += " vi"
         is_first = False
     return p + ")"
 

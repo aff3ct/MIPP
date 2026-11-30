@@ -426,17 +426,6 @@ def resolve_candidates(isa, funcs, lmul=0):
                                         if req_dt_ret not in auto_scalar_reqs.get("store", []):
                                             auto_scalar_reqs.setdefault("store", []).append(req_dt_ret)
 
-                    # Check for vindex argument type generics
-                    for arg in funcs[f]["proto"]["args"]:
-                        if arg["type"] == "vindex":
-                            single_dt_par = dt_par.split(",")[0]
-                            c_int = datatypes[single_dt_par].get("category", "int")
-                            same_size_integer_datatype = find_one_data_types_from({"n_bits": datatypes[single_dt_par]["n_bits"], "category": c_int})
-                            vi_dt_name = same_size_integer_datatype["name"]
-                            req_vi_dt = vi_dt_name + "," + vi_dt_name
-                            if req_vi_dt not in auto_scalar_reqs.get("store", []):
-                                auto_scalar_reqs.setdefault("store", []).append(req_vi_dt)
-
                     auto_scalar_cand_if = ""
                     layout = isa.get("layout", {})
                     vlen_guard_tpl = layout.get("vlen_guard_template", None)

@@ -118,8 +118,6 @@ def _params(proto, dt_par, isa, mask_kind, dt_ret=None):
         elif kind in cnt:
             name = {"reg": "vd", "msk": "vm", "val": "s", "ptr": "p"}[kind] + str(cnt[kind])
             cnt[kind] += 1
-        elif kind == "vindex":
-            name = "vi"
         elif kind == "Nele":
             name = "vals"
         else:
@@ -209,7 +207,7 @@ class _Ctx:
         lines = []
         for p in self.params:
             if p["name"] in names:
-                m1 = build_type(p["kind"] if p["kind"] != "vindex" else "reg", p["dt"], self.isa, 0, True, False)
+                m1 = build_type(p["kind"], p["dt"], self.isa, 0, True, False)
                 member = "vm" if p["kind"] == "msk" else "vd"
                 lines.append(f"{m1} w_{p['name']}; w_{p['name']}.{member} = {p['name']}.{member};")
         return "\n".join(lines)
@@ -261,7 +259,7 @@ def _wrapper_body(ctx, params):
     exponents of frexp) is an LMUL 1 register given to the function, then copied to the d2 one."""
     lines, args, outs = [], [], []
     for p in params:
-        if p["kind"] in ("reg", "msk", "vindex"):
+        if p["kind"] in ("reg", "msk"):
             lines.append(ctx.wrap(p["name"]))
             args.append("w_" + p["name"])
         elif p["kind"] == "regout":
@@ -296,8 +294,8 @@ def _wrapper_body_memcpy(ctx, params):
     """
     lines, args, outs = [], [], []
     for p in params:
-        if p["kind"] in ("reg", "msk", "vindex"):
-            m1 = build_type(p["kind"] if p["kind"] != "vindex" else "reg", p["dt"], ctx.isa, 0, True, False)
+        if p["kind"] in ("reg", "msk"):
+            m1 = build_type(p["kind"], p["dt"], ctx.isa, 0, True, False)
             n = p["name"]
             lines.append(f"{m1} w_{n}; memset(&w_{n}, 0, sizeof(w_{n})); memcpy(&w_{n}, &{n}, sizeof({n}));")
             args.append("w_" + n)
