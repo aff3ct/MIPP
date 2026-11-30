@@ -136,11 +136,32 @@ Other loads and stores access memory with another pattern than one register of c
 | :--- | :--- | :--- | :--- | :--- |
 | **Strided load** | `mipp_loadu_strided_[type]_[lmul](ptr, stride)` | `mipp::loadu_strided<T, LMUL>(ptr, stride)` | `mipp::loadu_strided_obj<T, LMUL>(ptr, stride)` | Lane `i` is `ptr[i * stride]`, `stride` (`int32_t`) counted in elements; `0` broadcasts `ptr[0]` |
 | **Strided store** | `mipp_storeu_strided_[type]_[lmul](ptr, r, stride)` | `mipp::storeu_strided(ptr, r, stride)` | `mipp::storeu_strided(ptr, r, stride)` | Lane `i` goes to `ptr[i * stride]`, `stride` $> 0$; the elements in between are left unchanged |
-| **First-faulting load** | `mipp_loadu_ff_[type]_[lmul](ptr, &n)` | `mipp::loadu_ff<T, LMUL>(ptr, &n)` | `mipp::loadu_ff_obj<T, LMUL>(ptr, &n)` | The lanes from `ptr` up to the first one whose access could fault, their number written to `n` (`NULL` / `nullptr`, the C++ default, to ignore it) |
+| **First-faulting load** | `mipp_loadu_ff_[type]_[lmul](ptr, &n)` | `mipp::loadu_ff<T, LMUL>(ptr, &n)` | `mipp::loadu_ff_obj<T, LMUL>(ptr, &n)` | The lanes from `ptr` that can be read without a fault, at least one, their number written to `n` (`NULL` / `nullptr`, the C++ default, to ignore it) |
 | **Structures of 2 to 4 fields** | `mipp_loadu_unzip2_[type]_[lmul](ptr, &a, &b)`, `mipp_storeu_zip2_[type]_[lmul](ptr, a, b)` | `mipp::loadu_unzip2(ptr, a, b)`, `mipp::storeu_zip2(ptr, a, b)` | `mipp::loadu_unzip2(ptr, a, b)`, `mipp::storeu_zip2(ptr, a, b)` | $2N$ consecutive elements, one register per field (also `3` and `4` fields) |
 
-- **Strided accesses.** A field of an array of structures is a strided access with the size of the structure as stride. They are native on RVV (`vlse` / `vsse`). Elsewhere, `loadu_strided` reads contiguous registers and separates them (`loadu` for a stride of 1, `loadu_unzip2` to `loadu_unzip4` for 2 to 4) when the elements read stay in the 4 KiB page of the last lane, and is a gather otherwise for the 32-bit and 64-bit types (an element by element copy for the 8-bit and 16-bit types, whose indices would be too narrow). `storeu_strided` is a scatter for the 32-bit and 64-bit types and an element by element copy otherwise: it never writes the elements in between.
-- **First-faulting load.** It reads a buffer whose end is unknown (a string ended by a `0`, a list ended by a sentinel) without a fault on the page after it: the loop processes the `n` lanes, then continues from `ptr + n`. At least the first lane is read (`ptr` itself must be valid); the lanes after the `n` first ones are unspecified. It is native on RVV (`vle<n>ff`) and SVE (`ldff1`). Elsewhere it reads up to the end of the 4 KiB page of `ptr`: `n` is $N$ when the lanes do not cross this page, fewer otherwise, even when the next page is readable.
+- **Strided accesses.** A field of an array of structures is a strided access with the size of the structure as stride. They are native on RVV (`vlse` / `vsse`). Elsewhere, `loadu_strided` reads contiguous registers and separates them (`loadu` for a stride of 1, `loadu_unzip2` to `loadu_unzip4` for 2 to 4) when the elements read stay in the page of the last lane (`MIPP_PAGE_SIZE`, below), and is a gather otherwise for the 32-bit and 64-bit types (an element by element copy for the 8-bit and 16-bit types, whose indices would be too narrow). `storeu_strided` is a scatter for the 32-bit and 64-bit types and an element by element copy otherwise: it never writes the elements in between.
+- **First-faulting load.** It reads a buffer whose length is unknown and whose end is marked in the data: the `0` of a string, a sentinel at the end of a list. On every target, `loadu_ff` reads at least the first lane (`ptr` must be accessible, as for any load), never faults on the next ones, writes their number $1 \le n \le N$ to `n`, and leaves the lanes after the first `n` unspecified. `n` says how far the load could go without risk, **not where the data ends**: it can be lower than $N$ while the memory after is readable, and equal to $N$ while the last lanes are past the end of the data. The end is found in the data: the loop looks for the sentinel in the `n` lanes; when it is not there, the buffer goes on, so `ptr + n` is accessible and the next iteration starts from there:
+
+    ```cpp
+    size_t strlen_simd(const char* str)
+    {
+        const int8_t* p = reinterpret_cast<const int8_t*>(str);
+        size_t len = 0;
+        for (;;) {
+            int32_t n;
+            auto v = mipp::loadu_ff<int8_t>(p, &n);                   // n >= 1 lanes, read without a fault
+            auto z = mipp::andb(mipp::cmpeq(v, mipp::set0<int8_t>()), // the lanes equal to 0...
+                                mipp::firstn<int8_t>(n));             // ...among the n lanes read
+            int32_t i = mipp::findfirst(z);
+            if (i >= 0) return len + i; // the end, found in the data
+            p += n;                     // no 0 in the n lanes: the string goes on, p + n is accessible
+            len += n;
+        }
+    }
+    ```
+
+    It is native on RVV (`vle<n>ff`) and SVE (`ldff1` and the first-fault register): in practice the lanes up to the first one that would fault, but both architectures allow a core to stop earlier, so a program must not expect $n = N$ when the memory is readable. Elsewhere, MIPP reads the lanes up to the end of the page of `ptr` (`MIPP_PAGE_SIZE`, below), which cannot fault since `ptr` is accessible, and stops there even when the next page is readable. The loop gives the same result; it only has more iterations, and few: when `ptr` is aligned on the size of its elements, the load cut at the end of a page makes the next one start at the beginning of a page, and the following ones never straddle two pages (the size of a register divides the size of a page), so a traversal is cut **once at most**, at its first page boundary.
+- **Page size.** The emulations of `loadu_ff` and `loadu_strided` (Level 2) rely on the size of the memory pages, the macro `MIPP_PAGE_SIZE` in bytes: 4096 by default, the smallest page of the targets, and safe everywhere. A larger value, defined before including MIPP (`-DMIPP_PAGE_SIZE=16384`, the page of macOS and iOS on Apple Silicon), makes these emulations stop less often, but the program then faults on a machine whose pages are smaller (Linux on AArch64 often uses 4 KiB pages): define it only for machines whose page is at least this size. It must be a power of two (checked at compile time).
 - **Structures.** `loadu_unzip2` to `loadu_unzip4` separate the fields of $N$ structures into one register each, and `storeu_zip2` to `storeu_zip4` store them back (array of structures to structure of arrays and back): see [Rearrangements §4](rearrangements.md#4-interleaved-data). `loadu_expand` and `storeu_compress` / `storeuf_compress` read or write as many consecutive elements as the mask has active lanes: see [Rearrangements §6](rearrangements.md#6-compress-and-expand).
 
 ---

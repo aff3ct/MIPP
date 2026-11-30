@@ -578,6 +578,7 @@ def generate_c_layer(isa, include_manager, native_implems, emu_implems):
     print(tpl_header, file=file_common)
     print("", file=file_common)
     print(FORCE_INLINE_DEFINE, file=file_common)
+    print(PAGE_SIZE_DEFINE, file=file_common)
     print("", file=file_common)
 
     # 2. Emit the defines and structures

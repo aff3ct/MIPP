@@ -122,6 +122,19 @@ FORCE_INLINE_DEFINE = """// Inlining forced on the functions whose integer argum
 #endif"""
 
 
+# Definition of MIPP_PAGE_SIZE, written in the common headers of the ISAs and of the interfaces
+PAGE_SIZE_DEFINE = """// Size in bytes of the smallest memory page of the machines that run the program: the emulations of loadu_ff and of
+// loadu_strided read up to the end of the page of an accessible element, which cannot fault. 4096 by default, the
+// smallest page of the targets; a larger value (-DMIPP_PAGE_SIZE=16384 on Apple Silicon) makes these emulations stop
+// less often, but a program built with it faults on a machine with smaller pages. It must be a power of two.
+#ifndef MIPP_PAGE_SIZE
+	#define MIPP_PAGE_SIZE 4096
+#endif
+#if (MIPP_PAGE_SIZE) <= 0 || ((MIPP_PAGE_SIZE) & ((MIPP_PAGE_SIZE) - 1)) != 0
+	#error "MIPP_PAGE_SIZE must be a power of two"
+#endif"""
+
+
 def force_inline_headers(include_dir, funcs):
     """
     The functions marked "imm" in the registry (and their masked variants, LMUL > 1 groups, aliases and the
