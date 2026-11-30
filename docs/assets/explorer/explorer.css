@@ -619,6 +619,12 @@ body.mipp-has-explorer .md-typeset>h1:first-child {
   animation: mippFadeIn 0.15s ease-out;
 }
 
+/* Opened to the right of the button when the right alignment leaves the window (search_bar.js) */
+.mipp-options-popover.mipp-options-popover--left {
+  left: 0;
+  right: auto;
+}
+
 [data-md-color-scheme="slate"] .mipp-options-popover {
   background: #0f172a;
   border-color: rgba(255, 255, 255, 0.15);

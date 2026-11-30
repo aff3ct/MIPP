@@ -386,6 +386,14 @@ export function bindSearchBarEvents(headerEl, onSearchChange) {
       const isVisible = optionsPopover.style.display !== "none";
       optionsPopover.style.display = isVisible ? "none" : "block";
       optionsBtn.setAttribute("aria-expanded", String(!isVisible));
+      if (!isVisible) {
+        // Right-aligned on the button; opened to the right when that leaves the window, the action
+        // buttons being on the left of their row (narrow layouts)
+        optionsPopover.classList.remove("mipp-options-popover--left");
+        if (optionsPopover.getBoundingClientRect().left < 8) {
+          optionsPopover.classList.add("mipp-options-popover--left");
+        }
+      }
     });
 
     document.addEventListener("click", (e) => {
