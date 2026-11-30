@@ -126,7 +126,7 @@ for the fine-grained headers.
 The documentation is online at [aff3ct.github.io/MIPP](https://aff3ct.github.io/MIPP/):
 
 - [Getting Started](https://aff3ct.github.io/MIPP/user/getting_started/): installation, compiler flags, a first vectorized loop
-- [API Explorer](https://aff3ct.github.io/MIPP/explorer/): search the 197 functions, including by vendor intrinsic
+- [API Explorer](https://aff3ct.github.io/MIPP/explorer/): search every function, including by vendor intrinsic
 - [Programming Model](https://aff3ct.github.io/MIPP/user/programming_model/): the C, C++ Functional and C++ Object APIs
 - [Why MIPPv2](https://aff3ct.github.io/MIPP/why_mippv2/): design and comparison with Highway, xsimd, Eve and others
 - [Migrating from MIPPv1](https://aff3ct.github.io/MIPP/user/migrating_from_mippv1/): what changes, the functions whose result changes, the correspondence tables
