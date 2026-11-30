@@ -14,7 +14,7 @@
             ],
             "as_tolerance": [
                 "{{dt}} tol = {{tol_expr}};",
-                "REQUIRE(abs_diff::abs_diff(({{dt}})({{r_get}}) - ({{dt}})({{s_get}})) <= tol);"
+                "REQUIRE(abs_diff::within(({{dt}})({{r_get}}), ({{dt}})({{s_get}}), tol));"
             ],
             "as_strict_eq": [
                 "REQUIRE({{r_get}} == {{s_get}});"

@@ -897,10 +897,10 @@ class TestsBuilderEngine:
                 val_lines.extend(tol_lines)
                 val_lines.append("if constexpr (std::is_floating_point_v<T>)")
                 val_lines.append("{")
-                val_lines.append(f"\tT diff = abs_diff::abs_diff({r_var}, {s_var});")
                 if nan_inf_skip_lines:
+                    val_lines.append(f"\tT diff = abs_diff::abs_diff({r_var}, {s_var});")
                     val_lines.append(f"\t{nan_inf_skip_lines}")
-                val_lines.append("\tREQUIRE(diff <= tol);")
+                val_lines.append(f"\tREQUIRE(abs_diff::within({r_var}, {s_var}, tol));")
                 val_lines.append("}")
                 val_lines.append("else")
                 val_lines.append("{")
@@ -928,10 +928,10 @@ class TestsBuilderEngine:
                 # Inline declaration inside the loop (standard case)
                 tol_lines = self.render_tolerance_declaration(func_name, "T", ref_var=s_get, indent="\t\t")
                 val_lines.extend(tol_lines)
-            val_lines.append(f"\t\tT diff = abs_diff::abs_diff({r_get}, {s_get});")
             if nan_inf_skip_lines:
+                val_lines.append(f"\t\tT diff = abs_diff::abs_diff({r_get}, {s_get});")
                 val_lines.append(f"\t\t{nan_inf_skip_lines}")
-            val_lines.append("\t\tREQUIRE(diff <= tol);")
+            val_lines.append(f"\t\tREQUIRE(abs_diff::within(({r_get}), ({s_get}), tol));")
             val_lines.append("\t}")
             val_lines.append("\telse")
             val_lines.append("\t{")
@@ -1226,7 +1226,7 @@ class TestsBuilderEngine:
                 elif has_tolerance and (dt2_raw in ("float32", "float64") or dt1_raw in ("float32", "float64")):
                     for tl in self.render_tolerance_declaration(func_name, f"{dt2_raw}_t", ref_var=s_expr, indent=indent):
                         res.append(tl)
-                    res.append(f"{indent}REQUIRE(abs_diff::abs_diff(({dt2_raw}_t)({r_expr}) - ({dt2_raw}_t)({s_expr})) <= tol);")
+                    res.append(f"{indent}REQUIRE(abs_diff::within(({dt2_raw}_t)({r_expr}), ({dt2_raw}_t)({s_expr}), tol));")
                 else:
                     tpl = self._tpl("assertions", "c", "as_strict_eq")
                     res.extend([f"{indent}{l}" for l in self.render_template(tpl, r_get=r_expr, s_get=s_expr)])
@@ -1302,7 +1302,7 @@ class TestsBuilderEngine:
             lines.append(f"{indent}REQUIRE((!!"+r_var+f") == (!!" + s_var + "));")
         elif has_tolerance and dt1_raw in ("float32", "float64"):
             lines.extend(self.render_tolerance_declaration(func_name, dt_cstd, ref_var=s_var, indent=indent))
-            lines.append(f"{indent}REQUIRE(abs_diff::abs_diff({r_var} - {s_var}) <= tol);")
+            lines.append(f"{indent}REQUIRE(abs_diff::within({r_var}, {s_var}, tol));")
         else:
             lines.append(f"{indent}REQUIRE({r_var} == {s_var});")
         return lines

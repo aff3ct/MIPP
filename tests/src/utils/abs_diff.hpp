@@ -62,4 +62,15 @@ constexpr auto abs_diff(T a, T b) noexcept {
     }
 }
 
+// A floating-point result within the tolerance of its reference: equal to it (the infinities, whose difference is
+// NaN), both NaN, or |r - ref| <= tol.
+template <class R, class S, class U>
+bool within(R r_, S ref_, U tol) noexcept {
+    using T = std::common_type_t<R, S>;
+    const T r = static_cast<T>(r_), ref = static_cast<T>(ref_);
+    using std::abs;
+    using std::isnan;
+    return r == ref || (isnan(r) && isnan(ref)) || abs(r - ref) <= static_cast<T>(tol);
+}
+
 } // namespace abs_diff
