@@ -24,6 +24,10 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          # The whole history and the tags: the latest release shown in the docs
+          # (why_mippv2.md) is the nearest tag (git describe)
+          fetch-depth: 0
 
       - name: Set up Python 3.14
         uses: actions/setup-python@v5

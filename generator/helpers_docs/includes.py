@@ -8,10 +8,15 @@ that they cannot drift from the generator. They are written to
 
     --8<-- "docs/includes/generated/<name>.md"
 
-The fragments contain no links: they are included in pages at different depths.
+The fragments contain no relative links: they are included in pages at different
+depths.
+
+The row of MIPPv2 in the Project Status table of why_mippv2.md is generated too,
+from the latest Git tag, so that a release needs no edit of the documentation.
 """
 import json
 import os
+import subprocess
 
 from datatypes import all_datatypes, all_ldiv, all_lmul
 from registry import categories, interfaces
@@ -214,6 +219,51 @@ def render_isa_bootstrap(generator_dir):
     return _header(source) + "\n".join(lines) + "\n"
 
 
+def _git(project_root, *args):
+    """Output of a Git command run in project_root (None if Git or the repository is missing)."""
+    try:
+        out = subprocess.run(["git", "-C", project_root, *args], check=True, capture_output=True, text=True)
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    return out.stdout.strip() or None
+
+
+def latest_release(project_root):
+    """(tag, date) of the latest release reachable from HEAD: the nearest tag vX.Y.Z and the
+    date of its creation (YYYY-MM-DD), (None, None) without Git or without tag (e.g. a
+    shallow clone: the CI fetches the whole history for that)."""
+    tag = _git(project_root, "describe", "--tags", "--abbrev=0", "--match", "v[0-9]*", "HEAD")
+    if tag is None:
+        return None, None
+    return tag, _git(project_root, "for-each-ref", "--format=%(creatordate:short)", f"refs/tags/{tag}")
+
+
+def render_mippv2_release_row(project_root):
+    """Row of MIPPv2 in the Project Status table of why_mippv2.md. A single line, without
+    the header comment of the other fragments and without final newline: snippets would
+    turn either into a line that ends the table."""
+    tag, date = latest_release(project_root)
+    if tag is None:
+        print("[MIPP DocGen] WARNING: no Git tag v* reachable from HEAD: the latest release of MIPPv2 is unknown "
+              "in why_mippv2.md.")
+        release = "Unknown"
+    else:
+        release = f"{tag} <small>{date}</small>" if date else tag
+    badge = "https://img.shields.io/github"
+    repo = "https://github.com/aff3ct/mipp"
+    style = "style=flat-square&label=&color=64748b"
+    cells = [
+        f"[MIPPv2]({repo}/tree/develop)",
+        release,
+        "MIT",
+        f"[![Stars]({badge}/stars/aff3ct/mipp?{style})]({repo})",
+        f"[![Commits per year]({badge}/commit-activity/y/aff3ct/mipp/develop?{style})]({repo}/commits/develop)",
+        f"[![Contributors]({badge}/contributors/aff3ct/mipp?{style})]({repo}/graphs/contributors)",
+        f"[![Last commit]({badge}/last-commit/aff3ct/mipp/develop?{style})]({repo}/commits/develop)",
+    ]
+    return "| " + " | ".join(cells) + " |"
+
+
 def write_includes(generator_dir, out_dir):
     """Writes the fragments into out_dir (deleted and rewritten)."""
     os.makedirs(out_dir, exist_ok=True)
@@ -227,6 +277,7 @@ def write_includes(generator_dir, out_dir):
         "variants.md": render_variants(),
         "forms.md": render_forms(),
         "isa_bootstrap.md": render_isa_bootstrap(generator_dir),
+        "mippv2_release_row.md": render_mippv2_release_row(os.path.dirname(os.path.abspath(generator_dir))),
     }
     for name, text in fragments.items():
         with open(os.path.join(out_dir, name), "w", encoding="utf-8") as f:

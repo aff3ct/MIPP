@@ -1628,8 +1628,8 @@ def build_arg_parser():
             "- 'dev_reference': command-line and registry reference of the Developer Guide "
             "('docs/developer/reference/cli.md' and 'docs/developer/reference/registries/');\n"
             "- 'includes': tables included in the hand-written pages ('docs/includes/generated/'): LMUL and "
-            "half-vector availability per target, datatypes, categories, 'variants' lists, scalar forms, the functions to write "
-            "first for a new ISA (about 30 s: the candidate resolver is run a few hundred times).\n\n"
+            "half-vector availability per target, datatypes, categories, 'variants' lists, scalar forms, the latest release of MIPPv2 "
+            "(nearest Git tag), the functions to write first for a new ISA (about 30 s: the candidate resolver is run a few hundred times).\n\n"
             "All these outputs are ignored by Git."
         ),
     )

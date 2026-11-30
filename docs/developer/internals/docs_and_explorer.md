@@ -172,6 +172,7 @@ Some tables of the hand-written pages restate the registries or the ISA descript
 | `categories.md` | `registry_categories.json` | [Add a Function](../tutorials/add_function.md#step-2-assign-a-category) |
 | `variants.md` | `registry_interfaces.json` | [Add a Function](../tutorials/add_function.md#step-1-declare-the-interface) |
 | `forms.md` | the `forms` of `registry_interfaces.json` (`forms.py`): the scalar forms of each function, with an example of C name and the C++ calls | [Scalar Forms](../../user/scalar_forms.md#6-functions-with-scalar-forms) |
+| `mippv2_release_row.md` | the nearest Git tag `v*` of `HEAD` (`git describe`) and its date: the row of MIPPv2, a single line without final newline (a newline or a comment would end the table) | [Why MIPPv2](../../why_mippv2.md#project-status) |
 | `isa_bootstrap.md` | the candidate resolver, run on an ISA with empty implementation files (`helpers_docs/isa_bootstrap.py`, with the descriptor of NEON): the core of functions to write first, and what each one unlocks | [Add an ISA](../tutorials/add_isa.md#which-functions-first) |
 
 `docs/includes/` is excluded from the site (`exclude_docs` in `mkdocs.yml`): its files are fragments, not pages. A fragment is included in pages at different depths, so it contains no relative link. To add one, write a `render_*()` function and add its output to `write_includes()`.
