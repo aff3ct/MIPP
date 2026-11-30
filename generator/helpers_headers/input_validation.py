@@ -549,12 +549,11 @@ def audit_and_validate_implementation_levels(isa, implems, implems_emu):
     
     isa_known_true = [isa["define"]] if "define" in isa and isa["define"] else []
     
-    def collect_impls(table, table_name, default_level):
+    def collect_impls(table, table_name, lvl):
         for func, choices in table.items():
             if func not in func_impls:
                 func_impls[func] = {}
             for choice in choices:
-                lvl = choice.get("level", default_level)
                 dts = resolve_datatypes(choice.get("datatypes", []))
                 mv = ff_mask_kind(choice) or "no_mask"
                 cond = choice.get("if", "")

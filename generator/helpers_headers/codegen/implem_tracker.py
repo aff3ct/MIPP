@@ -80,26 +80,3 @@ def update_emulated(funcs, f, dt_key, ff, ifd, mask_kind=None):
         bucket = get_implem_bucket(funcs, f, dt_key, mask_kind)
         if bucket:
             bucket[len(bucket) - 1]["if"] = ifd
-
-def _gen_isdef_neg(funcs, f, dt_key):
-    """
-    generates the negation of an ifdef.
-    """
-    ret = build_ifdef_rec(funcs, f, dt_key)
-    return "#if !" + ret + "" if ret else ""
-
-def _add_guard_if_isdef(funcs, f, dt_key, file):
-    """
-    used in gen_c_generic_functions, creates the negation of an ifdef and writes it to the file. 
-    It's used to guard the generic implementation with the negation of the conditions of previous implementations, if any.
-    """
-    if is_ifdef(funcs, f, dt_key):
-        guard = _gen_isdef_neg(funcs, f, dt_key)
-        print(guard, file=file)
-
-def _add_endif_if_isdef(funcs, f, dt_key, file):
-    """
-    used in combination with _add_guard_if_isdef, writes #endif to file if there was an ifdef.
-    """
-    if is_ifdef(funcs, f, dt_key):
-        print("#endif", file=file)

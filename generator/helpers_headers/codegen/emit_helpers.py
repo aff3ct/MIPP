@@ -56,9 +56,6 @@ def emit_function_body(funcs, f, isa, dt, dt_par, dt_ret, ff, post_rendering, fi
 
     print("static " + build_proto(funcs[f]["proto"], dt_par, dt_ret, isa, func_name, masked_version = masked_version, lmul=lmul) + " {", file=file)
 
-    if level is None and ff is not None:
-        level = ff.get("level", 1 if ("type" in ff and ff["type"] == "emulated") else 0)
-
     if level is not None:
         level_comments = {
             0: "Level 0 (Native Hardware)",

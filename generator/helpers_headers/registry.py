@@ -293,7 +293,7 @@ def _load_generic_emu():
     with open(jinja_kw_path, "r", encoding="utf-8") as f:
         jinja_keywords = set(json.load(f))
 
-    def process_table(raw_table, default_type=None, default_level=None):
+    def process_table(raw_table, default_type=None):
         processed = {}
         for func_name, items in raw_table.items():
             processed[func_name] = []
@@ -347,12 +347,10 @@ def _load_generic_emu():
                                             
                 processed_item["dependencies"] = auto_deps
                 
-                # Set default type/level
+                # Set default type
                 if "type" not in processed_item:
                     if default_type is not None:
                         processed_item["type"] = default_type
-                if default_level is not None:
-                    processed_item["level"] = default_level
                     
                 processed[func_name].append(processed_item)
         return processed
@@ -365,9 +363,9 @@ def _load_generic_emu():
         for name, items in extra.items():
             table.setdefault(name, []).extend(items)
 
-    implems_generic_emu = process_table(data_implems["implems_generic_emu"], default_type="emulated", default_level=2)
-    implems_mask_generic_emu = process_table(data_implems["implems_mask_generic_emu"], default_type="emulated", default_level=2)
-    implems_horiz_lmul_generic_emu = process_table(data_implems["implems_horiz_lmul_generic_emu"], default_level=2)
+    implems_generic_emu = process_table(data_implems["implems_generic_emu"], default_type="emulated")
+    implems_mask_generic_emu = process_table(data_implems["implems_mask_generic_emu"], default_type="emulated")
+    implems_horiz_lmul_generic_emu = process_table(data_implems["implems_horiz_lmul_generic_emu"])
     
     return implems_generic_emu, implems_mask_generic_emu, implems_horiz_lmul_generic_emu
 

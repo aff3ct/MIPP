@@ -441,7 +441,7 @@ def gen_c_structures(isa, file, is_scalar=False, vla_size=None, parts=("pos", "l
         gen_ldiv_defines_mask(isa, file)
         gen_ldiv_structs_mask(isa, file)
 
-def register_candidates(isa, funcs, implems, cand_type="native_or_emu", lmul=0, default_level=None):
+def register_candidates(isa, funcs, implems, cand_type, lmul, level):
     if "candidates" not in isa:
         isa["candidates"] = []
     for f in implems:
@@ -474,13 +474,6 @@ def register_candidates(isa, funcs, implems, cand_type="native_or_emu", lmul=0, 
                     else:
                         ff_local["if"] = guard
 
-                if default_level is not None:
-                    level = ff.get("level", default_level)
-                else:
-                    level = ff.get("level", 1 if ("type" in ff and ff["type"] == "emulated") else 0)
-                    if cand_type == "generic_emu":
-                        level = 2
-
                 c_dict = {
                     "type": cand_type,
                     "f": f,
@@ -493,16 +486,12 @@ def register_candidates(isa, funcs, implems, cand_type="native_or_emu", lmul=0, 
                     isa["candidates"].append(c_dict)
 
 def register_all_candidates(isa, funcs, native_implems, emu_implems, lmul=0):
-    register_candidates(isa, funcs, native_implems, cand_type="native_or_emu", lmul=lmul, default_level=0)
-    register_candidates(isa, funcs, emu_implems, cand_type="native_or_emu", lmul=lmul, default_level=1)
-    register_candidates(isa, funcs, implems_generic_emu, cand_type="generic_emu", lmul=lmul, default_level=2)
-    register_candidates(isa, funcs, implems_mask_generic_emu, cand_type="generic_emu", lmul=lmul, default_level=2)
-
-def gen_c_functions(isa, file, funcs, implems, lmul=0):
-    register_candidates(isa, funcs, implems, cand_type="native_or_emu", lmul=lmul)
-
-def gen_c_generic_functions(isa, file, funcs, implems, lmul=0):
-    register_candidates(isa, funcs, implems, cand_type="generic_emu", lmul=lmul)
+    # the level of an implementation is the one of its file (native: 0, emu: 1, generic: 2), which the level audit
+    # checks against its code
+    register_candidates(isa, funcs, native_implems, "native_or_emu", lmul, 0)
+    register_candidates(isa, funcs, emu_implems, "native_or_emu", lmul, 1)
+    register_candidates(isa, funcs, implems_generic_emu, "generic_emu", lmul, 2)
+    register_candidates(isa, funcs, implems_mask_generic_emu, "generic_emu", lmul, 2)
 
 def gen_c_missing_functions(isa, file, funcs):
     resolve_and_emit_missing_functions(isa, file, funcs, lmul=0, emit_separators=False)
