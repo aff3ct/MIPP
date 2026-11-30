@@ -66,23 +66,63 @@
             "comparison": "tolerance"
         },
         "acosh": {
+            "comparison": "tolerance",
             "domain": {
                 "min": 1.0,
-                "max": 10.0
+                "max": 10000.0
+            },
+            "special_values": {
+                "by_datatype": {
+                    "float32": [
+                        0.0,
+                        -0.0,
+                        "inf",
+                        "-inf",
+                        "nan",
+                        1.0,
+                        1.0000001,
+                        0.5,
+                        -1.0,
+                        16777215.0,
+                        16777216.0,
+                        1e+20,
+                        1e-30,
+                        1e+30,
+                        3.4028235e+38
+                    ],
+                    "float64": [
+                        0.0,
+                        -0.0,
+                        "inf",
+                        "-inf",
+                        "nan",
+                        1.0,
+                        1.0000000000000002,
+                        0.5,
+                        -1.0,
+                        9007199254740991.0,
+                        9007199254740992.0,
+                        1e+20,
+                        1e-300,
+                        1e+300,
+                        1.7976931348623157e+308
+                    ]
+                }
             },
             "tolerance": {
                 "by_datatype": {
                     "float32": {
-                        "type": "max_abs_diff",
-                        "value": 3e-06
+                        "type": "hybrid",
+                        "abs_value": 1.5e-45,
+                        "rel_value": 5e-07
                     },
                     "float64": {
-                        "type": "max_abs_diff",
-                        "value": 1e-08
+                        "type": "hybrid",
+                        "abs_value": 5e-324,
+                        "rel_value": 1e-15
                     }
                 }
-            },
-            "comparison": "tolerance"
+            }
         },
         "add": {
             "overflow_check": "add",
@@ -368,23 +408,76 @@
             "comparison": "tolerance"
         },
         "asinh": {
+            "comparison": "tolerance",
             "domain": {
                 "min": -10.0,
                 "max": 10.0
             },
+            "skip_condition": {
+                "type": "subnormal_on_armv7"
+            },
+            "special_values": {
+                "by_datatype": {
+                    "float32": [
+                        0.0,
+                        -0.0,
+                        "inf",
+                        "-inf",
+                        "nan",
+                        1e-30,
+                        -1e-30,
+                        16777215.0,
+                        16777216.0,
+                        -16777216.0,
+                        1e+20,
+                        1e-45,
+                        1e-40,
+                        1.1754942e-38,
+                        1.1754944e-38,
+                        -1e-45,
+                        1e-30,
+                        1e+30,
+                        3.4028235e+38,
+                        -3.4028235e+38
+                    ],
+                    "float64": [
+                        0.0,
+                        -0.0,
+                        "inf",
+                        "-inf",
+                        "nan",
+                        1e-30,
+                        -1e-30,
+                        9007199254740991.0,
+                        9007199254740992.0,
+                        -9007199254740992.0,
+                        1e+20,
+                        5e-324,
+                        1e-320,
+                        2.225073858507201e-308,
+                        2.2250738585072014e-308,
+                        -5e-324,
+                        1e-300,
+                        1e+300,
+                        1.7976931348623157e+308,
+                        -1.7976931348623157e+308
+                    ]
+                }
+            },
             "tolerance": {
                 "by_datatype": {
                     "float32": {
-                        "type": "max_abs_diff",
-                        "value": 1e-06
+                        "type": "hybrid",
+                        "abs_value": 1.5e-45,
+                        "rel_value": 5e-07
                     },
                     "float64": {
-                        "type": "max_abs_diff",
-                        "value": 1e-08
+                        "type": "hybrid",
+                        "abs_value": 5e-324,
+                        "rel_value": 1e-15
                     }
                 }
-            },
-            "comparison": "tolerance"
+            }
         },
         "atan": {
             "domain": {
@@ -425,23 +518,72 @@
             "comparison": "tolerance"
         },
         "atanh": {
+            "comparison": "tolerance",
             "domain": {
-                "min": -0.99,
-                "max": 0.99
+                "min": -0.9999,
+                "max": 0.9999
+            },
+            "skip_condition": {
+                "type": "subnormal_on_armv7"
+            },
+            "special_values": {
+                "by_datatype": {
+                    "float32": [
+                        0.0,
+                        -0.0,
+                        "inf",
+                        "-inf",
+                        "nan",
+                        1.0,
+                        -1.0,
+                        2.0,
+                        -2.0,
+                        0.5,
+                        -0.5,
+                        1e-30,
+                        -1e-30,
+                        1e-45,
+                        1e-40,
+                        1.1754942e-38,
+                        1.1754944e-38,
+                        -1e-45
+                    ],
+                    "float64": [
+                        0.0,
+                        -0.0,
+                        "inf",
+                        "-inf",
+                        "nan",
+                        1.0,
+                        -1.0,
+                        2.0,
+                        -2.0,
+                        0.5,
+                        -0.5,
+                        1e-30,
+                        -1e-30,
+                        5e-324,
+                        1e-320,
+                        2.225073858507201e-308,
+                        2.2250738585072014e-308,
+                        -5e-324
+                    ]
+                }
             },
             "tolerance": {
                 "by_datatype": {
                     "float32": {
-                        "type": "max_abs_diff",
-                        "value": 1e-06
+                        "type": "hybrid",
+                        "abs_value": 1.5e-45,
+                        "rel_value": 5e-07
                     },
                     "float64": {
-                        "type": "max_abs_diff",
-                        "value": 1e-09
+                        "type": "hybrid",
+                        "abs_value": 5e-324,
+                        "rel_value": 1e-15
                     }
                 }
-            },
-            "comparison": "tolerance"
+            }
         },
         "bcast": {
             "support_obj": true,
@@ -480,25 +622,78 @@
             "comparison": "logical"
         },
         "cbrt": {
+            "comparison": "tolerance",
             "domain": {
                 "min": -1000.0,
                 "max": 1000.0
+            },
+            "skip_condition": {
+                "type": "subnormal_on_armv7"
+            },
+            "special_values": {
+                "by_datatype": {
+                    "float32": [
+                        0.0,
+                        -0.0,
+                        "inf",
+                        "-inf",
+                        "nan",
+                        1.0,
+                        -1.0,
+                        8.0,
+                        -27.0,
+                        1e-45,
+                        1e-40,
+                        1.1754942e-38,
+                        1.1754944e-38,
+                        -1e-45,
+                        -1e-40,
+                        -1.1754942e-38,
+                        -1.1754944e-38,
+                        1e-30,
+                        1e+30,
+                        3.4028235e+38,
+                        -3.4028235e+38
+                    ],
+                    "float64": [
+                        0.0,
+                        -0.0,
+                        "inf",
+                        "-inf",
+                        "nan",
+                        1.0,
+                        -1.0,
+                        8.0,
+                        -27.0,
+                        5e-324,
+                        1e-320,
+                        2.225073858507201e-308,
+                        2.2250738585072014e-308,
+                        -5e-324,
+                        -1e-320,
+                        -2.225073858507201e-308,
+                        -2.2250738585072014e-308,
+                        1e-300,
+                        1e+300,
+                        1.7976931348623157e+308,
+                        -1.7976931348623157e+308
+                    ]
+                }
             },
             "tolerance": {
                 "by_datatype": {
                     "float32": {
                         "type": "hybrid",
-                        "abs_value": 1e-06,
-                        "rel_value": 1e-06
+                        "abs_value": 1.5e-45,
+                        "rel_value": 4e-07
                     },
                     "float64": {
                         "type": "hybrid",
-                        "abs_value": 1e-12,
-                        "rel_value": 1e-12
+                        "abs_value": 5e-324,
+                        "rel_value": 7e-16
                     }
                 }
-            },
-            "comparison": "tolerance"
+            }
         },
         "cdiv": {
             "support_obj": true,
@@ -1480,25 +1675,64 @@
             "support_obj": true
         },
         "expm1": {
+            "comparison": "tolerance",
             "domain": {
                 "min": -3.0,
                 "max": 3.0
+            },
+            "skip_condition": {
+                "type": "subnormal_on_armv7"
+            },
+            "special_values": {
+                "by_datatype": {
+                    "float32": [
+                        0.0,
+                        -0.0,
+                        "inf",
+                        "-inf",
+                        "nan",
+                        0.5,
+                        -0.5,
+                        1e-30,
+                        -1e-30,
+                        1e-45,
+                        1e-40,
+                        1.1754942e-38,
+                        1.1754944e-38,
+                        -1e-45
+                    ],
+                    "float64": [
+                        0.0,
+                        -0.0,
+                        "inf",
+                        "-inf",
+                        "nan",
+                        0.5,
+                        -0.5,
+                        1e-30,
+                        -1e-30,
+                        5e-324,
+                        1e-320,
+                        2.225073858507201e-308,
+                        2.2250738585072014e-308,
+                        -5e-324
+                    ]
+                }
             },
             "tolerance": {
                 "by_datatype": {
                     "float32": {
                         "type": "hybrid",
-                        "abs_value": 1e-06,
-                        "rel_value": 1e-06
+                        "abs_value": 1.5e-45,
+                        "rel_value": 4e-07
                     },
                     "float64": {
                         "type": "hybrid",
-                        "abs_value": 1e-08,
-                        "rel_value": 1e-08
+                        "abs_value": 5e-324,
+                        "rel_value": 7e-16
                     }
                 }
-            },
-            "comparison": "tolerance"
+            }
         },
         "ldexp": {
             "skip_condition": {
@@ -1841,78 +2075,282 @@
             "support_obj": true
         },
         "log": {
+            "comparison": "tolerance",
             "domain": {
                 "min": 0.001,
                 "max": 1000.0
             },
-            "tolerance": {
-                "type": "relative_percent",
-                "value": 0.01
+            "skip_condition": {
+                "type": "subnormal_on_armv7"
             },
-            "comparison": "tolerance"
-        },
-        "log10": {
-            "domain": {
-                "min": 0.001,
-                "max": 1000.0
+            "special_values": {
+                "by_datatype": {
+                    "float32": [
+                        0.0,
+                        -0.0,
+                        "inf",
+                        "-inf",
+                        "nan",
+                        -1.0,
+                        1.0,
+                        0.5,
+                        2.0,
+                        0.70710677,
+                        0.70710683,
+                        1.4142135,
+                        1e-45,
+                        1e-40,
+                        1.1754942e-38,
+                        1.1754944e-38,
+                        1e-30,
+                        1e+30,
+                        3.4028235e+38
+                    ],
+                    "float64": [
+                        0.0,
+                        -0.0,
+                        "inf",
+                        "-inf",
+                        "nan",
+                        -1.0,
+                        1.0,
+                        0.5,
+                        2.0,
+                        0.7071067811865475,
+                        0.7071067811865476,
+                        1.4142135623730951,
+                        5e-324,
+                        1e-320,
+                        2.225073858507201e-308,
+                        2.2250738585072014e-308,
+                        1e-300,
+                        1e+300,
+                        1.7976931348623157e+308
+                    ]
+                }
             },
             "tolerance": {
                 "by_datatype": {
                     "float32": {
                         "type": "hybrid",
-                        "abs_value": 1e-06,
-                        "rel_value": 1e-06
+                        "abs_value": 1.5e-45,
+                        "rel_value": 2.5e-07
                     },
                     "float64": {
                         "type": "hybrid",
-                        "abs_value": 1e-08,
-                        "rel_value": 1e-08
+                        "abs_value": 5e-324,
+                        "rel_value": 5e-16
                     }
                 }
+            }
+        },
+        "log10": {
+            "comparison": "tolerance",
+            "domain": {
+                "min": 0.001,
+                "max": 1000.0
             },
-            "comparison": "tolerance"
+            "skip_condition": {
+                "type": "subnormal_on_armv7"
+            },
+            "special_values": {
+                "by_datatype": {
+                    "float32": [
+                        0.0,
+                        -0.0,
+                        "inf",
+                        "-inf",
+                        "nan",
+                        -1.0,
+                        1.0,
+                        0.5,
+                        2.0,
+                        0.70710677,
+                        0.70710683,
+                        1.4142135,
+                        1e-45,
+                        1e-40,
+                        1.1754942e-38,
+                        1.1754944e-38,
+                        1e-30,
+                        1e+30,
+                        3.4028235e+38
+                    ],
+                    "float64": [
+                        0.0,
+                        -0.0,
+                        "inf",
+                        "-inf",
+                        "nan",
+                        -1.0,
+                        1.0,
+                        0.5,
+                        2.0,
+                        0.7071067811865475,
+                        0.7071067811865476,
+                        1.4142135623730951,
+                        5e-324,
+                        1e-320,
+                        2.225073858507201e-308,
+                        2.2250738585072014e-308,
+                        1e-300,
+                        1e+300,
+                        1.7976931348623157e+308
+                    ]
+                }
+            },
+            "tolerance": {
+                "by_datatype": {
+                    "float32": {
+                        "type": "hybrid",
+                        "abs_value": 1.5e-45,
+                        "rel_value": 3.5e-07
+                    },
+                    "float64": {
+                        "type": "hybrid",
+                        "abs_value": 5e-324,
+                        "rel_value": 6e-16
+                    }
+                }
+            }
         },
         "log1p": {
+            "comparison": "tolerance",
             "domain": {
                 "min": -0.9,
                 "max": 10.0
             },
+            "skip_condition": {
+                "type": "subnormal_on_armv7"
+            },
+            "special_values": {
+                "by_datatype": {
+                    "float32": [
+                        0.0,
+                        -0.0,
+                        "inf",
+                        "-inf",
+                        "nan",
+                        -1.0,
+                        -2.0,
+                        -0.5,
+                        0.5,
+                        -1e-30,
+                        1e-45,
+                        1e-40,
+                        1.1754942e-38,
+                        1.1754944e-38,
+                        -1e-45,
+                        1e-30,
+                        1e+30,
+                        3.4028235e+38
+                    ],
+                    "float64": [
+                        0.0,
+                        -0.0,
+                        "inf",
+                        "-inf",
+                        "nan",
+                        -1.0,
+                        -2.0,
+                        -0.5,
+                        0.5,
+                        -1e-30,
+                        5e-324,
+                        1e-320,
+                        2.225073858507201e-308,
+                        2.2250738585072014e-308,
+                        -5e-324,
+                        1e-300,
+                        1e+300,
+                        1.7976931348623157e+308
+                    ]
+                }
+            },
             "tolerance": {
                 "by_datatype": {
                     "float32": {
                         "type": "hybrid",
-                        "abs_value": 1e-06,
-                        "rel_value": 1e-06
+                        "abs_value": 1.5e-45,
+                        "rel_value": 4e-07
                     },
                     "float64": {
                         "type": "hybrid",
-                        "abs_value": 1e-08,
-                        "rel_value": 1e-08
+                        "abs_value": 5e-324,
+                        "rel_value": 8e-16
                     }
                 }
-            },
-            "comparison": "tolerance"
+            }
         },
         "log2": {
+            "comparison": "tolerance",
             "domain": {
                 "min": 0.001,
                 "max": 1000.0
             },
+            "skip_condition": {
+                "type": "subnormal_on_armv7"
+            },
+            "special_values": {
+                "by_datatype": {
+                    "float32": [
+                        0.0,
+                        -0.0,
+                        "inf",
+                        "-inf",
+                        "nan",
+                        -1.0,
+                        1.0,
+                        0.5,
+                        2.0,
+                        0.70710677,
+                        0.70710683,
+                        1.4142135,
+                        1e-45,
+                        1e-40,
+                        1.1754942e-38,
+                        1.1754944e-38,
+                        1e-30,
+                        1e+30,
+                        3.4028235e+38
+                    ],
+                    "float64": [
+                        0.0,
+                        -0.0,
+                        "inf",
+                        "-inf",
+                        "nan",
+                        -1.0,
+                        1.0,
+                        0.5,
+                        2.0,
+                        0.7071067811865475,
+                        0.7071067811865476,
+                        1.4142135623730951,
+                        5e-324,
+                        1e-320,
+                        2.225073858507201e-308,
+                        2.2250738585072014e-308,
+                        1e-300,
+                        1e+300,
+                        1.7976931348623157e+308
+                    ]
+                }
+            },
             "tolerance": {
                 "by_datatype": {
                     "float32": {
                         "type": "hybrid",
-                        "abs_value": 1e-06,
-                        "rel_value": 1e-06
+                        "abs_value": 1.5e-45,
+                        "rel_value": 3.5e-07
                     },
                     "float64": {
                         "type": "hybrid",
-                        "abs_value": 1e-08,
-                        "rel_value": 1e-08
+                        "abs_value": 5e-324,
+                        "rel_value": 6e-16
                     }
                 }
-            },
-            "comparison": "tolerance"
+            }
         },
         "lshift": {
             "support_obj": true,

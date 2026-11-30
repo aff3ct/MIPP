@@ -12,7 +12,7 @@
     "latex": "\\text{res}_i = \\arccos(vd0_i)"
   },
   "acosh": {
-    "description": "Computes the inverse hyperbolic cosine of each floating-point element. On the SIMD targets (measured on SSE, AVX and NEON), the relative error is below 2e-5 in `float32` (1e-4 near 1) and 5e-9 in `float64`. $+\\infty$ gives `88.7` in `float32` and `709.8` in `float64`, and a NaN gives a number. The scalar target calls the C library.",
+    "description": "Computes the inverse hyperbolic cosine of each floating-point element. On the SIMD targets (measured on SSE, AVX and NEON), it uses the formula of fdlibm, $\\operatorname{log1p}(t + \\sqrt{t (t + 2)})$ with $t = x - 1$, accurate near 1, and $\\ln x + \\ln 2$ from $x = 2^{24}$ in `float32` / $2^{53}$ in `float64`, where $x^2$ would overflow: the relative error is below 3e-7 in `float32` and 5e-16 in `float64`. The special values are the ones of the C library: $x < 1$ and NaN give NaN, and $+\\infty$ gives $+\\infty$. The scalar target calls the C library.",
     "latex": "\\text{res}_i = \\operatorname{arcosh}(vd0_i)"
   },
   "add": {
@@ -66,7 +66,7 @@
     "latex": "\\text{res}_i = \\arcsin(vd0_i)"
   },
   "asinh": {
-    "description": "Computes the inverse hyperbolic sine of each floating-point element. On the SIMD targets (measured on SSE, AVX and NEON), the relative error is below 1e-6 in `float32` for $|x| \\ge 0.1$, and 4e-9 in `float64`. Near 0, the error is absolute (a few 1e-8 in `float32`): below $|x| = 0.1$ the relative error grows (about 1e-4 at $|x| = 0.001$ in `float32`), and a tiny $x$ (`1e-30`) gives 0. $\\pm\\infty$ gives $\\pm 88.7$ in `float32` and $\\pm 709.8$ in `float64`, and a NaN gives a number. The scalar target calls the C library.",
+    "description": "Computes the inverse hyperbolic sine of each floating-point element. On the SIMD targets (measured on SSE, AVX and NEON), it uses the formula of fdlibm, $\\operatorname{log1p}(a + a^2 / (1 + \\sqrt{1 + a^2}))$ with $a = |x|$, accurate near 0, and $\\ln a + \\ln 2$ from $a = 2^{24}$ in `float32` / $2^{53}$ in `float64`, where $a^2$ would overflow, then the sign of $x$: the relative error is below 3e-7 in `float32` and 5e-16 in `float64`, tiny $x$ included (the result is then $x$). The special values are the ones of the C library: $\\pm\\infty$ gives $\\pm\\infty$ and a NaN gives NaN. The scalar target calls the C library.",
     "latex": "\\text{res}_i = \\operatorname{arsinh}(vd0_i)"
   },
   "atan": {
@@ -78,7 +78,7 @@
     "latex": "\\text{res}_i = \\operatorname{atan2}(vd0_i, vd1_i)"
   },
   "atanh": {
-    "description": "Computes the inverse hyperbolic tangent of each floating-point element. On the SIMD targets (measured on SSE, AVX and NEON), the relative error is below 1e-6 in `float32` for $|x| \\ge 0.1$, and 4e-9 in `float64`. Near 0, the error is absolute (a few 1e-8 in `float32`): below $|x| = 0.1$ the relative error grows (about 1e-4 at $|x| = 0.001$ in `float32`), and a tiny $x$ (`1e-30`) gives 0. $\\pm 1$ gives a finite value ($\\pm 44.4$ in `float32`, $\\pm 354.9$ in `float64`) instead of $\\pm\\infty$, and $\\pm\\infty$ and NaN give a number instead of NaN. The scalar target calls the C library.",
+    "description": "Computes the inverse hyperbolic tangent of each floating-point element. On the SIMD targets (measured on SSE, AVX and NEON), it uses the formula of fdlibm, $\\operatorname{log1p}(2a + 2a \\cdot a / (1 - a)) / 2$ with $a = |x|$, accurate near 0, then the sign of $x$: the relative error is below 3e-7 in `float32` and 5e-16 in `float64`, tiny $x$ included (the result is then $x$). The special values are the ones of the C library: $\\pm 1$ gives $\\pm\\infty$, and $|x| > 1$ (the infinities included) and NaN give NaN. The scalar target calls the C library.",
     "latex": "\\text{res}_i = \\operatorname{artanh}(vd0_i)"
   },
   "avg": {
@@ -110,7 +110,7 @@
     "latex": "m_{\\text{dst}} = \\operatorname{bit\\_cast}\\langle \\operatorname{vm}\\langle T_{\\text{dst}}\\rangle \\rangle(vm0)"
   },
   "cbrt": {
-    "description": "Computes the cube root of each floating-point element, negative elements included. On the SIMD targets (measured on SSE, AVX, AVX-512, NEON, SVE and RVV), it is computed as $e^{\\ln |x| / 3}$ followed by a Newton step, with the sign of $x$: the relative error is below 3e-7 in `float32` and 7e-16 in `float64`, from the smallest normal number to the largest values. The subnormals are not handled: `log` counts them as the smallest normal number and the Newton step does not correct it (`cbrt(1e-40f)` gives about `1.5e-13` instead of `4.6e-14`). $\\pm 0$, $\\pm\\infty$ and NaN are returned as they are. The scalar target calls the C library.",
+    "description": "Computes the cube root of each floating-point element, negative elements included. On the SIMD targets (measured on SSE, AVX and NEON), it is computed as $e^{\\ln |x| / 3}$ followed by a Newton step, with the sign of $x$: the relative error is below 3e-7 in `float32` and 7e-16 in `float64`, the subnormals included. $\\pm 0$, $\\pm\\infty$ and NaN are returned as they are. The scalar target calls the C library.",
     "latex": "\\text{res}_i = \\sqrt[3]{vd0_i}"
   },
   "cdiv": {
@@ -334,7 +334,7 @@
     "latex": "\\text{res}_i = vm0_i\\ ?\\ vd0_{\\#\\{j < i \\mid vm0_j\\}} : 0"
   },
   "expm1": {
-    "description": "Computes $e^x - 1$ for each floating-point element, without the loss of precision of `exp(x) - 1` near 0. On the SIMD targets (measured on SSE, AVX, AVX-512, NEON, SVE and RVV), it uses the identity $(u - 1)\\,x / \\ln u$ with $u = e^x$ for $|x| < 0.5$ (W. Kahan) and $u - 1$ elsewhere: the relative error is below 3e-7 in `float32` and 4e-9 in `float64`, tiny $x$ included (the result is then $x$). The special values follow `exp`: $+\\infty$ gives $+\\infty$, $-\\infty$ gives $-1$, and a NaN gives NaN. The scalar target calls the C library.",
+    "description": "Computes $e^x - 1$ for each floating-point element, without the loss of precision of `exp(x) - 1` near 0. On the SIMD targets (measured on SSE, AVX and NEON), it uses the identity $(u - 1)\\,x / \\ln u$ with $u = e^x$ for $|x| < 0.5$ (W. Kahan) and $u - 1$ elsewhere: the relative error is below 3e-7 in `float32` and 4e-16 in `float64`, tiny $x$ included (the result is then $x$). The special values follow `exp`: $+\\infty$ gives $+\\infty$, $-\\infty$ gives $-1$, and a NaN gives NaN. The scalar target calls the C library.",
     "latex": "\\text{res}_i = e^{vd0_i} - 1"
   },
   "loadu_expand": {
@@ -469,19 +469,19 @@
     "latex": "\\text{res}_i = \\text{p0}[i]"
   },
   "log": {
-    "description": "Computes the natural (base-e) logarithm of each floating-point element. On the SIMD targets (measured on SSE, AVX and NEON), the relative error is below 1e-7 in `float32` and 4e-9 in `float64`. `log(0)` gives NaN instead of $-\\infty$, $+\\infty$ gives the logarithm of the largest finite value (`88.7` in `float32`, `709.8` in `float64`), a NaN gives a number, and the subnormals count as the smallest normal number. The scalar target calls the C library.",
+    "description": "Computes the natural (base-e) logarithm of each floating-point element. On the SIMD targets (measured on SSE, AVX and NEON), the relative error is below 2e-7 in `float32` and 3e-16 in `float64` (one unit in the last place), the subnormals included; the `float64` version uses the algorithm of fdlibm. The special values are the ones of the C library: $\\pm 0$ gives $-\\infty$, $+\\infty$ gives $+\\infty$, and a negative element or a NaN gives NaN. When every element is a positive normal number (the usual case), the subnormals and the special values are not looked at; otherwise, the computation is done again with the subnormals scaled, a few more operations for the whole register. On NEON of ARMv7, which flushes the subnormals to zero, a subnormal element counts as 0. The scalar target calls the C library.",
     "latex": "\\text{res}_i = \\ln(vd0_i)"
   },
   "log10": {
-    "description": "Computes the base-10 logarithm of each floating-point element, as $\\ln x / \\ln 10$. On the SIMD targets (measured on SSE, AVX, AVX-512, NEON, SVE and RVV), the relative error is below 2e-7 in `float32` and 4e-9 in `float64`; the special values follow `log`: `log10(0)` and the negative elements give NaN, $+\\infty$ gives a finite value (`38.5` in `float32`) and a NaN gives a number. The scalar target calls the C library.",
+    "description": "Computes the base-10 logarithm of each floating-point element, as $\\ln x / \\ln 10$. On the SIMD targets (measured on SSE, AVX and NEON), the relative error is below 2e-7 in `float32` and 3e-16 in `float64`, the subnormals included; the special values follow `log` (those of the C library: $\\pm 0$ gives $-\\infty$, $+\\infty$ gives $+\\infty$, a negative element or a NaN gives NaN). The scalar target calls the C library.",
     "latex": "\\text{res}_i = \\log_{10}(vd0_i)"
   },
   "log1p": {
-    "description": "Computes $\\ln(1 + x)$ for each floating-point element, without the loss of precision of `log(1 + x)` near 0. On the SIMD targets (measured on SSE, AVX, AVX-512, NEON, SVE and RVV), it uses the identity $\\ln(u)\\,x / (u - 1)$ with $u = 1 + x$ for $|x| < 0.5$ (D. Goldberg) and $\\ln u$ elsewhere: the relative error is below 3e-7 in `float32` and 4e-9 in `float64`, tiny $x$ included (the result is then $x$). The special values follow `log`: `log1p(-1)` gives NaN instead of $-\\infty$, $+\\infty$ gives a finite value (`88.7` in `float32`) and a NaN gives a number. The scalar target calls the C library.",
+    "description": "Computes $\\ln(1 + x)$ for each floating-point element, without the loss of precision of `log(1 + x)` near 0. On the SIMD targets (measured on SSE, AVX and NEON), it uses the identity $\\ln(u)\\,x / (u - 1)$ with $u = 1 + x$ for $|x| < 0.5$ (D. Goldberg) and $\\ln u$ elsewhere: the relative error is below 3e-7 in `float32` and 4e-16 in `float64`, tiny $x$ included (the result is then $x$). The special values are the ones of the C library: `log1p(-1)` gives $-\\infty$, $+\\infty$ gives $+\\infty$, and $x < -1$ or a NaN gives NaN. The scalar target calls the C library.",
     "latex": "\\text{res}_i = \\ln(1 + vd0_i)"
   },
   "log2": {
-    "description": "Computes the base-2 logarithm of each floating-point element, as $\\ln x / \\ln 2$. On the SIMD targets (measured on SSE, AVX, AVX-512, NEON, SVE and RVV), the relative error is below 2e-7 in `float32` and 4e-9 in `float64`; the special values follow `log`: `log2(0)` and the negative elements give NaN, $+\\infty$ gives `128` in `float32` and a NaN gives a number. The scalar target calls the C library.",
+    "description": "Computes the base-2 logarithm of each floating-point element, as $\\ln x / \\ln 2$. On the SIMD targets (measured on SSE, AVX and NEON), the relative error is below 2e-7 in `float32` and 3e-16 in `float64`, the subnormals included; the special values follow `log` (those of the C library: $\\pm 0$ gives $-\\infty$, $+\\infty$ gives $+\\infty$, a negative element or a NaN gives NaN). The scalar target calls the C library.",
     "latex": "\\text{res}_i = \\log_2(vd0_i)"
   },
   "ldexp": {
@@ -569,7 +569,7 @@
     "latex": "\\text{res}_{b+l} = vd0_{b + vd1_{b+l}}"
   },
   "pow": {
-    "description": "Computes the first vector register raised to the power of the second element-wise. On the SIMD targets (measured on SSE, AVX and NEON), it is computed as $e^{y \\ln x}$ and is defined for $x > 0$ only: a zero or negative base gives a wrong result (NaN, or a huge value on SSE and AVX), even with an integer exponent (`pow(-2, 3)`, `pow(0, 0)`), and the infinities and NaN are not handled. The relative error is below 5e-6 in `float32` and 2e-8 in `float64`. On the unsigned types, the integer power wraps around (modulo $2^n$) and `pow(0, 0)` is 1.",
+    "description": "Computes the first vector register raised to the power of the second element-wise. On the SIMD targets (measured on SSE, AVX and NEON), it is computed as $e^{y \\ln x}$: a zero base gives 0 or $+\\infty$ by the sign of $y$, and the infinities and NaN follow the C library, except `pow(0, 0)`, `pow(1, \\pm\\infty)` and `pow(1, NaN)`, which give NaN instead of 1; a negative base gives NaN, even with an integer exponent (`pow(-2, 3)`). The relative error grows with $|y \\ln x|$ (the error of $\\ln x$ is multiplied by it): below 5e-6 in `float32` and 1e-14 in `float64` for results between 1e-17 and 1e17. On the unsigned types, the integer power wraps around (modulo $2^n$) and `pow(0, 0)` is 1.",
     "latex": "\\text{res}_i = vd0_i^{vd1_i}"
   },
   "pow2": {

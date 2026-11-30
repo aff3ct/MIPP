@@ -512,16 +512,6 @@
             "if": "defined(__AVX2__)"
         }
     ],
-    "log": [
-        {
-            "instr_name": "log",
-            "datatypes": [
-                "float32"
-            ],
-            "template": "log_f32",
-            "if": "defined(__AVX2__)"
-        }
-    ],
     "lshift_vs": [
         {
             "instr_name": "lshift_vs",
