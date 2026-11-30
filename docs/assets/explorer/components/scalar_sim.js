@@ -39,7 +39,7 @@ function typeInfo(t) {
 
 /** {name, ret, args: [{type, name, info}], outs: [{name, info}]} of the scalar function of `code`, or {unsupported: reason}. */
 export function parseSignature(code) {
-  const m = /static\s+(?:inline\s+)?([\w ]+?)\s+(mipp_scalar_\w+)\s*\(([^)]*)\)/.exec(code || "");
+  const m = /^\s*(?:static\s+)?(?:inline\s+)?([\w ]+?)\s+(mipp_scalar_\w+)\s*\(([^)]*)\)/.exec(code || "");
   if (!m) return { unsupported: "no scalar function" };
   // the optional output scalar of argmin / argmax (`float32_t* s0`): written by the function, shown after the result
   const all = m[3].split(",").map((p) => p.trim()).filter((p) => p && p !== "void");

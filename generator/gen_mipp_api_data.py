@@ -142,20 +142,19 @@ def extract_required_features(cond, isa_features=None):
 
 def format_scalar_proto(code):
     """
-    Formats scalar function prototypes with 'static' on the first line,
-    return type and function name on the second line, and parameters aligned
-    one per line matching MIPP C styling.
+    Formats scalar function prototypes without the 'static inline' of the headers: the return type and the
+    function name on the first line, and the parameters aligned one per line matching MIPP C styling.
     """
     code = code.strip()
     match = re.match(r"^(?:static\s+)?(?:inline\s+)?([a-zA-Z0-9_]+)\s+([a-zA-Z0-9_]+)\s*\((.*?)\)\s*\{", code, re.DOTALL)
     if not match:
-        return code
+        return re.sub(r"^(?:static\s+)?(?:inline\s+)?", "", code)
     ret_type, func_name, args_str = match.groups()
     body = code[match.end():]
     body = re.sub(r"^[ \t]*//[ \t]*Level[ \t]+\d[^\n]*\r?\n?", "", body, flags=re.MULTILINE)
     args = [a.strip() for a in args_str.split(",") if a.strip()]
     if not args:
-        header = f"static\n{ret_type} {func_name}()\n{{"
+        header = f"{ret_type} {func_name}()\n{{"
         return header + body
 
     parsed_args = []
@@ -183,7 +182,7 @@ def format_scalar_proto(code):
             else:
                 formatted_lines.append(f"{indent_spaces}{aligned_t} {n}{suffix}")
 
-    header = "static\n" + "\n".join(formatted_lines) + "\n{"
+    header = "\n".join(formatted_lines) + "\n{"
     return header + body
 
 

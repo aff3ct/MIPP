@@ -49,7 +49,7 @@ __int128 __multi3(__int128 a, __int128 b) {
 
 # the optional output scalar of argmin / argmax (`valout`: `float32_t* s0`); the pointers to memory are `p<n>`
 _VALOUT = re.compile(r"\*\s*s\d+$")
-_SIG = re.compile(r"static\s+(?:inline\s+)?([\w ]+?)\s+(mipp_scalar_\w+)\s*\(([^)]*)\)", re.S)
+_SIG = re.compile(r"\A\s*(?:static\s+)?(?:inline\s+)?([\w ]+?)\s+(mipp_scalar_\w+)\s*\(([^)]*)\)", re.S)
 
 
 def _supports_wasm(clang):

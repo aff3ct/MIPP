@@ -725,9 +725,9 @@ def match_args_type_c(arg_type, cast=False, ret=False, fixed_dtype=False):
     return "int32_t"
 
 
-def _static_inline(proto):
-    """C prototype as declared by the headers: `static inline`."""
-    return "static " + proto if proto.startswith("inline ") else proto
+def _c_proto(proto):
+    """C prototype as shown in the documentation: without the `static inline` of the headers."""
+    return re.sub(r"^(?:static\s+)?(?:inline\s+)?", "", proto)
 
 
 def _nele_param(type_str, lmul_arg):
@@ -1109,13 +1109,13 @@ class SpecFuncInfo:
                 dt_par, dt_ret = dt.split(",")
                 full_func_name = build_func_name({}, dt_par, dt_ret, self.func_name, isa_name=False, lmul=lmul, masked_version=mask_kind)
                 proto = build_proto(interfaces[self.func_name]["proto"], dt_par, dt_ret, {}, full_func_name, lmul=lmul, isa_name=False, masked_version=mask_kind)
-                lines.append(_static_inline(proto) + ";")
+                lines.append(_c_proto(proto) + ";")
         else:
             for dt in self.dttypes:
                 dt_single = dt.split(",")[0]
                 full_func_name = build_func_name_short({}, dt_single, self.func_name, isa_name=False, lmul=lmul, masked_version=mask_kind)
                 proto = build_proto(interfaces[self.func_name]["proto"], dt_single, dt_single, {}, full_func_name, lmul=lmul, isa_name=False, masked_version=mask_kind)
-                lines.append(_static_inline(proto) + ";")
+                lines.append(_c_proto(proto) + ";")
         return "\n".join(lines)
 
     def write_func_algo(self, file):
@@ -1142,7 +1142,9 @@ class SpecFuncInfo:
             buf = io.StringIO()
             gen_c_functions_scalar_one(isa, buf, funcs, f, dict(ff, variants=[variant]), dt, lmul=lmul)
             # the level comment of the headers means nothing for the reference itself
-            return re.sub(r"^[ \t]*// Level \d[^\n]*\n", "", buf.getvalue(), flags=re.M).strip("\n")
+            code = re.sub(r"^[ \t]*// Level \d[^\n]*\n", "", buf.getvalue(), flags=re.M).strip("\n")
+            # without the `static inline` of the headers, as the prototypes of the page
+            return re.sub(r"^static\s+(?:inline\s+)?", "", code, flags=re.M)
 
         def code_block(code, indent):
             pad = " " * indent
