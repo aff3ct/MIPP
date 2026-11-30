@@ -685,12 +685,12 @@
                     "float32": {
                         "type": "hybrid",
                         "abs_value": 1.5e-45,
-                        "rel_value": 4e-07
+                        "rel_value": 2.5e-07
                     },
                     "float64": {
                         "type": "hybrid",
                         "abs_value": 5e-324,
-                        "rel_value": 7e-16
+                        "rel_value": 5e-16
                     }
                 }
             }

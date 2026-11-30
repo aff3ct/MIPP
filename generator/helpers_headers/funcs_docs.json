@@ -110,7 +110,7 @@
     "latex": "m_{\\text{dst}} = \\operatorname{bit\\_cast}\\langle \\operatorname{vm}\\langle T_{\\text{dst}}\\rangle \\rangle(vm0)"
   },
   "cbrt": {
-    "description": "Computes the cube root of each floating-point element, negative elements included. On the SIMD targets (measured on SSE, AVX and NEON), it is computed as $e^{\\ln |x| / 3}$ followed by a Newton step, with the sign of $x$: the relative error is below 3e-7 in `float32` and 7e-16 in `float64`, the subnormals included. $\\pm 0$, $\\pm\\infty$ and NaN are returned as they are. The scalar target calls the C library.",
+    "description": "Computes the cube root of each floating-point element, negative elements included. On the SIMD targets (measured on SSE, AVX and NEON), it uses the algorithm of the C library (fdlibm, musl): a first estimate from the bits of $|x|$ (its exponent divided by 3), a polynomial, then one Newton-like step, with the sign of $x$, without `exp` nor `log`: the relative error is below 1.2e-7 in `float32` (one unit in the last place, checked on every `float32`) and 2.3e-16 in `float64`, the subnormals included. $\\pm 0$, $\\pm\\infty$ and NaN are returned as they are. The scalar target calls the C library.",
     "latex": "\\text{res}_i = \\sqrt[3]{vd0_i}"
   },
   "cdiv": {
