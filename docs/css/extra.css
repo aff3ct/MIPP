@@ -1663,6 +1663,18 @@ body:has(.mipp-hero) #mipp-toc-restore-btn {
   }
 }
 
+/* Between the phones and the full header (60em to 76.25em, no tabs): the same top spacing as above
+   76.25em. Material's margin of 1.5rem stayed there, added to the one of the API Explorer. */
+@media screen and (min-width: 60em) and (max-width: 76.1875em) {
+  .md-main__inner {
+    margin-top: 0;
+  }
+
+  .md-content__inner {
+    padding-top: 1.5rem;
+  }
+}
+
 /* --------------------------------------------------------------------------
    8. Navigation drawer (< 1220px)
    -------------------------------------------------------------------------- */
