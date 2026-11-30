@@ -17,7 +17,7 @@ For any binary operation $f(a, b)$ and mask vector $m \in \{0, 1\}^N$:
 | Variant | C++ Variant | C API Suffix | Masking behavior |
 | :--- | :--- | :--- | :--- |
 | **Unmasked** | *(no mask argument)* or `U` | *(none)* | $\text{res}_i = f(a_i, b_i)$ |
-| **Merge-Masked** | `M` | `_mask` | $\text{res}_i = \begin{cases} f(a_i, b_i) & \text{if } m_i = 1 \\ a_i & \text{if } m_i = 0 \end{cases}$ |
+| **Merge-Masked** | `M` | `_maskm` | $\text{res}_i = \begin{cases} f(a_i, b_i) & \text{if } m_i = 1 \\ a_i & \text{if } m_i = 0 \end{cases}$ |
 | **Zero-Masked** | `Z` | `_maskz` | $\text{res}_i = \begin{cases} f(a_i, b_i) & \text{if } m_i = 1 \\ 0 & \text{if } m_i = 0 \end{cases}$ |
 | **Source-Masked** | `S` | `_masks` | $\text{res}_i = \begin{cases} f(a_i, b_i) & \text{if } m_i = 1 \\ \text{src}_i & \text{if } m_i = 0 \end{cases}$ |
 
@@ -41,7 +41,7 @@ The memory accesses have a subset of the variants: the loads (`load`, `loadu`, `
 
 === "C API"
 
-    Functions encode the variant directly in their name (`_mask`, `_maskz`, `_masks`):
+    Functions encode the variant directly in their name (`_maskm`, `_maskz`, `_masks`: `mask` followed by the letter of the variant, as in C++):
 
     ```c
     --8<-- "examples/doc/masking_semantics/c.c:variants"

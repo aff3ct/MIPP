@@ -10,6 +10,9 @@ Responsibility: pure syntax/expression formatting only.
 from abc import ABC, abstractmethod
 from typing import List
 
+# C suffix of the mask variants: the internal id "mask" (Merge-Masked) is spelled "_maskm" in C
+_C_MASK_SUFFIX = {"mask": "maskm"}
+
 
 class DialectAdapter(ABC):
     @property
@@ -267,13 +270,13 @@ class CDialectAdapter(DialectAdapter):
     def format_func_call(self, func_name: str, dt_ext: str, args_str: str, lmul_suffix: str = "", mkind: str = "") -> str:
         sfx = self._suffix(lmul_suffix)
         if mkind in ("mask", "maskz", "masks"):
-            return f"mipp_{func_name}_{dt_ext}_{mkind}{sfx}({args_str})"
+            return f"mipp_{func_name}_{dt_ext}_{_C_MASK_SUFFIX.get(mkind, mkind)}{sfx}({args_str})"
         return f"mipp_{func_name}_{dt_ext}{sfx}({args_str})"
 
     def format_scalar_func_call(self, func_name: str, dt_ext: str, args_str: str, lmul_suffix: str = "", mkind: str = "") -> str:
         sfx = self._suffix(lmul_suffix)
         if mkind in ("mask", "maskz", "masks"):
-            return f"mipp_scalar_{func_name}_{dt_ext}_{mkind}{sfx}({args_str})"
+            return f"mipp_scalar_{func_name}_{dt_ext}_{_C_MASK_SUFFIX.get(mkind, mkind)}{sfx}({args_str})"
         return f"mipp_scalar_{func_name}_{dt_ext}{sfx}({args_str})"
 
     def format_N(self, dt_type: str) -> str:

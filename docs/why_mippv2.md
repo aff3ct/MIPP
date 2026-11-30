@@ -52,7 +52,7 @@ See [Vector Types & LMUL](user/vector_types_and_lmul.md).
 Standardized execution semantics across all operations:
 
 - **Unmasked** (`U`, no suffix): Unconditional vector computation.
-- **Merge-Masked** (`M`, `_mask`): Inactive elements keep the first operand: $\text{res}_i = \begin{cases} f(a_i, b_i) & \text{if } m_i = 1 \\ a_i & \text{if } m_i = 0 \end{cases}$
+- **Merge-Masked** (`M`, `_maskm`): Inactive elements keep the first operand: $\text{res}_i = \begin{cases} f(a_i, b_i) & \text{if } m_i = 1 \\ a_i & \text{if } m_i = 0 \end{cases}$
 - **Zero-Masked** (`Z`, `_maskz`): Zeroes inactive elements: $\text{res}_i = \begin{cases} f(a_i, b_i) & \text{if } m_i = 1 \\ 0 & \text{if } m_i = 0 \end{cases}$
 - **Source-Masked** (`S`, `_masks`): Inactive elements take the values of a source vector: $\text{res}_i = \begin{cases} f(a_i, b_i) & \text{if } m_i = 1 \\ \text{src}_i & \text{if } m_i = 0 \end{cases}$
 

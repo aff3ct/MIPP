@@ -48,7 +48,7 @@ The forms exist for every datatype, mask variant and LMUL of their function. [§
 
 ## 3. Masked Forms
 
-The [mask variants](masking_semantics.md) apply to the forms. The merge masking (`M`, `_mask`) keeps the **first vector** of the form in the inactive lanes: for `sub_sv(s, b)`, the inactive lanes are $b_i$ (a scalar cannot be merged into). It is the convention of SVE (`svsubr_n_f32_m`).
+The [mask variants](masking_semantics.md) apply to the forms. The merge masking (`M`, `_maskm`) keeps the **first vector** of the form in the inactive lanes: for `sub_sv(s, b)`, the inactive lanes are $b_i$ (a scalar cannot be merged into). It is the convention of SVE (`svsubr_n_f32_m`).
 
 === "C API"
 

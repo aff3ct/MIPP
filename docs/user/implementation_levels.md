@@ -11,9 +11,9 @@ Because all MIPP functions are declared `static inline`, the compiler inlines th
 ![MIPP 4-level fallback hierarchy: L0 native hardware (one intrinsic), otherwise L1 dedicated emulation (sequence of intrinsics for this ISA), otherwise L2 generic emulation (composition of MIPP primitives), otherwise L3 scalar fallback (loop over the elements), with one example per level](../assets/images/fallback_levels.svg){ width="680" }
 
 ### <span class="mipp-isa-badge lvl-0">L0</span> Level 0: Native Hardware
-- **Definition**: Direct 1:1 mapping to a single hardware vector instruction or vendor intrinsic provided natively by the target ISA for that datatype. The constants it needs do not count: a broadcast of a literal (`_mm512_set1_epi32(INT32_MIN)`, `vdupq_n_f32(0.5f)`) or an all-true predicate (`svptrue_b32()`) is materialized once, out of the loops, and a reinterpretation of a register (`svreinterpret_u32_s32`, `vreinterpretq_u32_f32`, the change of LMUL `__riscv_vlmul_trunc_*` of RVV) generates no instruction. For example `mipp_neg_float32_mask` on AVX-512 is `_mm512_mask_xor_epi32` with the sign bit, and the unpredicated SVE operations are their `_x` form under `svptrue`.
+- **Definition**: Direct 1:1 mapping to a single hardware vector instruction or vendor intrinsic provided natively by the target ISA for that datatype. The constants it needs do not count: a broadcast of a literal (`_mm512_set1_epi32(INT32_MIN)`, `vdupq_n_f32(0.5f)`) or an all-true predicate (`svptrue_b32()`) is materialized once, out of the loops, and a reinterpretation of a register (`svreinterpret_u32_s32`, `vreinterpretq_u32_f32`, the change of LMUL `__riscv_vlmul_trunc_*` of RVV) generates no instruction. For example `mipp_neg_float32_maskm` on AVX-512 is `_mm512_mask_xor_epi32` with the sign bit, and the unpredicated SVE operations are their `_x` form under `svptrue`.
 - **Characteristics**: Lowest possible instruction count, minimum latency, and maximum hardware pipeline throughput.
-- **Conventions**: On the scalar target, the loops over the elements are the reference implementation and are reported as Level 0. A [scalar form](scalar_forms.md) (`add_vs`, `sub_sv`...) gets the level of its base function for the same datatype and mask variant, whatever its body: on SVE, `mipp_sub_sv_float32_mask` is `select(m, sub(set1(s), b), b)` and is reported as Level 0, like the masked `sub`.
+- **Conventions**: On the scalar target, the loops over the elements are the reference implementation and are reported as Level 0. A [scalar form](scalar_forms.md) (`add_vs`, `sub_sv`...) gets the level of its base function for the same datatype and mask variant, whatever its body: on SVE, `mipp_sub_sv_float32_maskm` is `select(m, sub(set1(s), b), b)` and is reported as Level 0, like the masked `sub`.
 - **Examples**:
     - `mipp_add_float32` on AVX $\to$ `_mm256_add_ps`
     - `mipp_add_float32` on RVV $\to$ `__riscv_vfadd_vv_f32m1`
@@ -109,7 +109,7 @@ $$\text{EffectiveLevel}(F) = \max \Big( \text{BaseLevel}(F), \; \max_{D \in \tex
   It is classified and documented as **Level 3 (Scalar Fallback)**.
 
 !!! note
-    **Concrete Example**: On AVX, the masked `rshift` on `int8` is the generic composition `select(m, rshift(a, b), a)` (Level 2). `select` is vectorized (`_mm256_blendv_epi8` with AVX2), but `rshift` on `int8` is a scalar fallback (see [§2.1](#21-header-comments)), so `mipp_avx_rshift_int8_mask` is reported as **Level 3** even though the `select` stays vectorized.
+    **Concrete Example**: On AVX, the masked `rshift` on `int8` is the generic composition `select(m, rshift(a, b), a)` (Level 2). `select` is vectorized (`_mm256_blendv_epi8` with AVX2), but `rshift` on `int8` is a scalar fallback (see [§2.1](#21-header-comments)), so `mipp_avx_rshift_int8_maskm` is reported as **Level 3** even though the `select` stays vectorized.
 
 ---
 

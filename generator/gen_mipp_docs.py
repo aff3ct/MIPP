@@ -807,7 +807,7 @@ def _nele_param(type_str, lmul_arg):
 
 # Behaviour of the inactive lanes of each mask variant (bullet list of "Mask Execution Variants"). The default
 # depends on what the function returns; an entry "variants" of funcs_docs.json replaces it for one function.
-MASK_VARIANT_LABELS = (("mask", "Merge-Masked", "_mask", "mipp::M"), ("maskz", "Zero-Masked", "_maskz", "mipp::Z"),
+MASK_VARIANT_LABELS = (("mask", "Merge-Masked", "_maskm", "mipp::M"), ("maskz", "Zero-Masked", "_maskz", "mipp::Z"),
                        ("masks", "Source-Masked", "_masks", "mipp::S"))
 
 

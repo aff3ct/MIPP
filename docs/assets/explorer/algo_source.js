@@ -390,8 +390,8 @@ export function effectiveLevel(rootName, sources, macros, memo = new Map()) {
   const sym = resolve(rootName, sources, macros);
   if (!sym || sym.kind !== "func") { memo.set(rootName, 0); return 0; }
   const code = cleanCode(sym, macros);
-  const p = String(rootName).match(/_(mask|maskz|masks)_(?:m\d|d2)$/);
-  const src = sourceOf(code, sym.table, p ? p[1] : "unmasked");
+  const p = String(rootName).match(/_(maskm|maskz|masks)_(?:m\d|d2)$/);
+  const src = sourceOf(code, sym.table, p ? variantOfSuffix(p[1]) : "unmasked");
   const own = src.level !== undefined ? src.level : KIND_LEVEL[src.kind];
   let lv = own === null || own === undefined ? 0 : own;
   if (sym.table !== "scalar" || rootName.startsWith("mipp_scalar_")) {
@@ -412,7 +412,12 @@ export function effectiveLevel(rootName, sources, macros, memo = new Map()) {
 // ---------------------------------------------------------------------------------------------
 // Names
 // ---------------------------------------------------------------------------------------------
-const VARIANT_SUFFIX = { unmasked: "", mask: "_mask", maskz: "_maskz", masks: "_masks" };
+// C suffix of a mask variant: the internal id "mask" (Merge-Masked) is spelled "_maskm" in the C API
+const VARIANT_SUFFIX = { unmasked: "", mask: "_maskm", maskz: "_maskz", masks: "_masks" };
+/** Suffix of the variant `mask` ("unmasked", "mask", "maskz" or "masks") in a C name: "", "_maskm", "_maskz", "_masks". */
+export function variantSuffix(mask) { return VARIANT_SUFFIX[mask] || ""; }
+/** Variant id ("mask", "maskz", "masks") of a C suffix without its "_" ("maskm", "maskz", "masks"). */
+function variantOfSuffix(sfx) { return sfx === "maskm" ? "mask" : sfx; }
 export function lmulSuffix(lmul) {
   const l = String(lmul);
   return l === "-2" || l === "0.5" ? "d2" : `m${Number(l) || 1}`;
@@ -1120,7 +1125,7 @@ export function buildAbstractCode(entry, sources, cfg) {
   // on the scalar target the body calls the C math library (EXPD -> exp): do not shadow it
   const LIBM = /^(exp|exp2|log|log2|log10|pow|sqrt|cbrt|sin|cos|tan|asin|acos|atan|atan2|sinh|cosh|tanh|asinh|acosh|atanh|erf|round|trunc|floor|ceil|fmod|abs|fabs|min|max)$/;
   const base = isa === "scalar" && LIBM.test(head) ? `${head}_scalar` : head;
-  const defName = mask === "unmasked" ? base : `${base}_${mask}`;
+  const defName = `${base}${variantSuffix(mask)}`;
   code = code.replace(new RegExp(`\\b${rootName}\\b`), defName);
   code = code.replace(/^static\s+inline\s+/, "");
   // calls of the target ISA -> C++ Functional API. LMUL 1 is the default template argument; a call
@@ -1161,14 +1166,14 @@ export function buildAbstractCode(entry, sources, cfg) {
 // ---------------------------------------------------------------------------------------------
 // Call tree, names and sources (navigation in the Algorithm modal)
 // ---------------------------------------------------------------------------------------------
-const C_NAME_RE = /^mipp_([a-z0-9]+)_(\w+?)_((?:float|u?int)\d+(?:_(?:float|u?int)\d+)?)(?:_(mask|maskz|masks))?_(m\d|d2)$/;
+const C_NAME_RE = /^mipp_([a-z0-9]+)_(\w+?)_((?:float|u?int)\d+(?:_(?:float|u?int)\d+)?)(?:_(maskm|maskz|masks))?_(m\d|d2)$/;
 
 /** {isa, func, dt (Explorer format: "float32" or "float32,int32"), mask, lmul ("1", "2", "-2")} */
 export function parseCName(name) {
   const m = String(name).match(C_NAME_RE);
   if (!m) return null;
   return {
-    isa: m[1], func: m[2], dt: m[3].replace(/_(?=(?:float|u?int)\d)/, ","), mask: m[4] || "unmasked",
+    isa: m[1], func: m[2], dt: m[3].replace(/_(?=(?:float|u?int)\d)/, ","), mask: m[4] ? variantOfSuffix(m[4]) : "unmasked",
     lmul: m[5] === "d2" ? "-2" : m[5].slice(1),
   };
 }

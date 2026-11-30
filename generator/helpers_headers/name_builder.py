@@ -815,7 +815,7 @@ def build_func_name_short(isa, dt, mipp_name, isa_name=True, lmul=0, masked_vers
 
     mask_str = ""
     if masked_version:
-        mask_str = "_" + masked_version
+        mask_str = "_" + tools.c_mask_suffix(masked_version)
 
     if isa_name:
         return "mipp_" + isa["name"] + "_" + mipp_name + "_" +  param_type + mask_str + lmul_str
@@ -838,7 +838,7 @@ def build_func_name(isa, dt_par, dt_ret, mipp_name, isa_name=True, lmul=0, maske
     lmul_str = "" if alias else lmul_suffix(lmul, isa_name)
     mask_str = ""
     if masked_version:
-        mask_str = "_" + masked_version
+        mask_str = "_" + tools.c_mask_suffix(masked_version)
 
     if isa_name:
         return "mipp_" + isa["name"] + "_" + mipp_name + "_" + param_type + "_" + return_type + mask_str + lmul_str

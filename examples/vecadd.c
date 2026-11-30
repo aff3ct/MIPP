@@ -25,7 +25,7 @@ void vecadd_mask(const float32_t* a1, const float32_t* a2, float32_t* a3)
 		vd_float32_t vd1 = mipp_loadu_float32(a1 + i);
 		vd_float32_t vd2 = mipp_loadu_float32(a2 + i);
 		vm_float32_t vm1 = mipp_cmplt_float32(vd1, vd2);
-		vd_float32_t vd3 = mipp_add_float32_mask(vm1, vd1, vd2);
+		vd_float32_t vd3 = mipp_add_float32_maskm(vm1, vd1, vd2);
 		mipp_storeu_float32(a3 + i, vd3);
 	}
 }

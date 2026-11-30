@@ -38,11 +38,11 @@ When operating at standard vector length ($\text{LMUL}=1$), the `_m1` suffix is 
 
 - **Standard ($\text{LMUL}=1$, unmasked)**: `mipp_add_float32(vd0, vd1)` or `mipp_add_float32_m1(vd0, vd1)`
 - **Multi-Register ($\text{LMUL}=2, 4, 8$)**: `mipp_add_float32_m2(vd0, vd1)`, `mipp_add_float32_m4(vd0, vd1)`
-- **Merge-Masked ($\text{LMUL}=1$)**: `mipp_add_float32_mask(vm0, vd0, vd1)` or `mipp_add_float32_mask_m1(vm0, vd0, vd1)`
+- **Merge-Masked ($\text{LMUL}=1$)**: `mipp_add_float32_maskm(vm0, vd0, vd1)` or `mipp_add_float32_maskm_m1(vm0, vd0, vd1)`
 - **Zero-Masked**: `mipp_add_float32_maskz(vm0, vd0, vd1)` or `mipp_add_float32_maskz_m1(vm0, vd0, vd1)`
 - **Source-Masked**: `mipp_add_float32_masks(vm0, vdsrc, vd0, vd1)` or `mipp_add_float32_masks_m1(vm0, vdsrc, vd0, vd1)`
-- **Merge-Masked + Multi-Register**: `mipp_add_float32_mask_m2(vm0, vd0, vd1)`
-- **[Half-Vector](vector_types_and_lmul.md#half-vectors)**: `mipp_add_float32_d2(vd0, vd1)`, `mipp_add_float32_mask_d2(vm0, vd0, vd1)`
+- **Merge-Masked + Multi-Register**: `mipp_add_float32_maskm_m2(vm0, vd0, vd1)`
+- **[Half-Vector](vector_types_and_lmul.md#half-vectors)**: `mipp_add_float32_d2(vd0, vd1)`, `mipp_add_float32_maskm_d2(vm0, vd0, vd1)`
 
 ### 2.2. Vector & Mask Datatypes (`vd` and `vm`)
 MIPP defines distinct data register (`vd`) and mask register (`vm`) types for each of the 10 supported data types across all LMUL configurations:

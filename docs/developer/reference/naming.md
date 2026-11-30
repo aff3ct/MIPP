@@ -74,7 +74,7 @@ This is the style of the intrinsics (`unpacklo`, `vslideup`) and of MIPPv1 (`int
 | `_k` | the function on masks | `andb_k`, `set1_k`, `lo_k`, `combine_k`, `cast_k` |
 | `_vs`, `_sv`, `_vsv`, `_vvs`, `_vss` | [scalar forms](../../user/scalar_forms.md): one letter per operand, `v` (register) or `s` (scalar) | `sub_vs`, `sub_sv`, `fmadd_vsv`, `clamp_vss` |
 | `_b128` | the operation in each block of 128 bits | `ziplo_b128`, `slide_b128`, `bcast_b128` |
-| `_mask`, `_maskz`, `_masks` (C) | the [mask variants](../../user/masking_semantics.md) (`mipp::M`, `Z`, `S` in C++) | `mipp_add_float32_maskz` |
+| `_maskm`, `_maskz`, `_masks` (C) | the [mask variants](../../user/masking_semantics.md): `mask` followed by the letter of the variant, the same as in C++ (`mipp::M`, `Z`, `S`) | `mipp_add_float32_maskm`, `mipp_add_float32_maskz` |
 | `_m2`, `_m4`, `_m8`, `_d2` (C) | the LMUL of the arguments (none for LMUL 1) | `mipp_add_float32_m2` |
 
 In C, the modifiers come in this order after the base name: form or `_b128`, datatype, mask variant, LMUL (`mipp_sub_vs_float32_maskz_m2`).

@@ -16,6 +16,9 @@ lane of the result): an inactive lane is acc_i (M), 0 (Z) or src_i (S).
 """
 from typing import List, Optional
 
+# C suffix of the mask variants: the internal id "mask" (Merge-Masked) is spelled "_maskm" in C
+_C_MASK_SUFFIX = {"mask": "maskm"}
+
 DOT_FUNCS = ("dot2", "dot4", "dot4us", "wmul")
 
 _C_STD = ("#include <exception>", "#include <algorithm>", "#include <random>", "#include <cstdio>", "#include <cmath>",
@@ -121,7 +124,7 @@ def _c_test(func: str, pair: str, sfx: str, lmul: int, mk: str = "") -> List[str
             if mk == "masks":
                 lines += [f"const vd_{prefix}{r}{_sfx(lmul)}_t {p}src = mipp_{prefix}load_{r}{_sfx(lmul)}(src);"]
                 margs += f"{p}src, "
-            msfx = f"_{mk}" if mk else ""
+            msfx = f"_{_C_MASK_SUFFIX.get(mk, mk)}" if mk else ""
             call = f"mipp_{prefix}{func}_{a}_{r}{msfx}{_sfx(lmul)}({margs}{p}c, {p}a, {p}b)"
         lines += [f"mipp_{prefix}store_{r}{_sfx(lr)}({res}, {call});", ""]
     lines += _compare("NR")

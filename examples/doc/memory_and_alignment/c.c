@@ -62,12 +62,12 @@ static void masked(void)
 
     vd_float32_t v_z = mipp_load_float32_maskz(m, ptr);        // inactive lanes: 0
     vd_float32_t v_s = mipp_load_float32_masks(m, v_src, ptr); // inactive lanes: v_src
-    mipp_store_float32_mask(m, out_ptr, v_z);                  // inactive lanes: memory unchanged
+    mipp_store_float32_maskm(m, out_ptr, v_z);                  // inactive lanes: memory unchanged
 
     // LMUL = 2:
     vm_float32_m2_t vm2  = mipp_cmplt_float32_m2(wa, wlimit);
     vd_float32_m2_t w_z = mipp_loadu_float32_maskz_m2(vm2, uptr);
-    mipp_storeu_float32_mask_m2(vm2, uout, w_z);
+    mipp_storeu_float32_maskm_m2(vm2, uout, w_z);
     /* --8<-- [end:masked] */
     float s[DOC_BUF];
     mipp_storeu_float32(s, v_s);
@@ -115,7 +115,7 @@ static void scatter(void)
     mipp_scatter_float32_uint32(out_table, indices, values);
 
     vm_float32_t m = mipp_cast_k_uint32_float32(mipp_cmplt_uint32(indices, vmax_idx)); /* mask of the data */
-    mipp_scatter_float32_uint32_mask(m, out_table, indices, values);
+    mipp_scatter_float32_uint32_maskm(m, out_table, indices, values);
     /* --8<-- [end:scatter] */
     for (int i = 0; i < MIPP_N_FLOAT32; i++)
         DOC_CHECK(out_table[IDX[i]] == A[i]);

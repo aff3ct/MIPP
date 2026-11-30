@@ -550,7 +550,7 @@ def _mask_tpl_spec(file, proto, dt_par, dt_ret, cpp_func_name, c_base, mk_letter
     Example (storeu, uint32_t, LMUL=2):
       template <>
       inline void storeu<M, uint32_t, 2>(vm<uint32_t,2> vm0, uint32_t* p0, const vd<uint32_t,2> vd0) {
-          mipp_storeu_uint32_mask_m2(vm0, p0, vd0);
+          mipp_storeu_uint32_maskm_m2(vm0, p0, vd0);
       }
 
     With ignore_mask=True (used for the U variant), the signature is the one of
@@ -603,7 +603,7 @@ def _mask_tpl_spec(file, proto, dt_par, dt_ret, cpp_func_name, c_base, mk_letter
         c_symbol = f"{c_base}_{lmul_str}"
         call = build_call(proto, dt_par, dt_ret, isa, c_symbol, lmul, isa_name=isa_name, masked_version=False, cpp=True)
     else:
-        c_symbol = f"{c_base}_{mask_kind}_{lmul_str}"
+        c_symbol = f"{c_base}_{c_mask_suffix(mask_kind)}_{lmul_str}"
         call = build_call(proto, dt_par, dt_ret, isa, c_symbol, lmul, isa_name=isa_name, masked_version=mask_kind, cpp=True)
     print("\t" + call + ";", file=file)
     print("}", file=file)

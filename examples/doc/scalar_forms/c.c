@@ -43,7 +43,7 @@ static void forms(void)
 
     // --8<-- [start:masked]
     // merge masking keeps the register operand: m ? 10 - a : a
-    vd_float32_t vd4 = mipp_sub_sv_float32_mask(m, 10.f, va);
+    vd_float32_t vd4 = mipp_sub_sv_float32_maskm(m, 10.f, va);
     // --8<-- [end:masked]
     mipp_store_float32(OUT, vd4);
     for (int i = 0; i < n; i++) DOC_CHECK(OUT[i] == (A[i] < 0.f ? 10.f - A[i] : A[i]));

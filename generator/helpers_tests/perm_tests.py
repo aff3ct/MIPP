@@ -17,6 +17,9 @@ half-vector (d2, when the function has one) and mask variant, in the three APIs:
 """
 from typing import List, Optional
 
+# C suffix of the mask variants: the internal id "mask" (Merge-Masked) is spelled "_maskm" in C
+_C_MASK_SUFFIX = {"mask": "maskm"}
+
 PERM_FUNCS = ("permute", "permute2", "permute_b128", "compress", "expand", "storeu_compress", "storeuf_compress",
               "loadu_expand")
 
@@ -97,7 +100,7 @@ def _compare(func: str) -> List[str]:
 def _c_test(func: str, dt: str, sfx: str, mkind: str, lmul: int) -> List[str]:
     sfx_u = f"_{sfx}" if sfx and sfx != "m0" else ""
     mult = f" * {lmul}" if lmul > 0 else (f" / {-lmul}" if lmul < 0 else "")
-    mk_sfx = f"_{mkind}" if mkind else ""
+    mk_sfx = f"_{_C_MASK_SUFFIX.get(mkind, mkind)}" if mkind else ""
     idt = _uint(dt)
     b = [f"constexpr size_t N = MIPP_N_{dt.upper()}{mult};"] + _decls() + [""] + _inputs(func) + [""]
     for prefix, res, p in (("", "res_r", "r"), ("scalar_", "res_s", "s")):

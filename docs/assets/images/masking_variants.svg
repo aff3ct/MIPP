@@ -78,7 +78,7 @@
 
   <!-- Merge-Masked -->
   <text class="lbl" x="16" y="304">M · Merge-Masked</text>
-  <text class="sub" x="16" y="319">_mask</text>
+  <text class="sub" x="16" y="319">_maskm</text>
   <rect class="f" x="220" y="288" width="96" height="34" rx="7"/><text class="cell" x="268" y="305">f(a₀,b₀)</text>
   <rect class="a" x="326" y="288" width="96" height="34" rx="7"/><text class="cell" x="374" y="305">a₁</text>
   <rect class="f" x="432" y="288" width="96" height="34" rx="7"/><text class="cell" x="480" y="305">f(a₂,b₂)</text>

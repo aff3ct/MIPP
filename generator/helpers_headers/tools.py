@@ -22,6 +22,16 @@ _RE_LMUL_EXPR      = re.compile(r'^(tp|tr)([*/])(\d+)$')
 _DT_MODIFIER_KEYS  = ("c", "b", "m", "v")
 _DT_BARE_PARTS     = ("tp", "tr")
 
+# C suffix of a mask variant. The internal id of the Merge-Masked variant is "mask" (as "maskz" and "masks"), the C API
+# spells it "_maskm": "mask" + the letter of the variant, the same letter as in C++ (mipp::M, Z, S).
+C_MASK_SUFFIX = {"mask": "maskm", "maskz": "maskz", "masks": "masks"}
+
+
+def c_mask_suffix(mask_kind):
+    """C suffix (without the leading `_`) of the mask variant `mask_kind` ("mask", "maskz" or "masks")."""
+    return C_MASK_SUFFIX.get(mask_kind, mask_kind)
+
+
 def _split_dt_modifier(part, input_str):
     """Split one part of a type expression into (key, value); panic on an unknown key."""
     part = part.strip()

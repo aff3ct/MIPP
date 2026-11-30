@@ -12,7 +12,7 @@ import { renderFormSelector } from "./card.js";
 import { boxSizeStyle, boxResizeHandles } from "./box_layout.js";
 import { getCompilerConfigForFlat, buildGodboltUrlForFlat } from "../codegen.js";
 import { renderCallGraph } from "./call_graph.js";
-import { getLoadedSources, buildAbstractCode, buildFlatCode, parseCName, immChoices, algoLoadProgress } from "../algo_source.js";
+import { getLoadedSources, buildAbstractCode, buildFlatCode, parseCName, variantSuffix, immChoices, algoLoadProgress } from "../algo_source.js";
 
 export function getAllModalIsas() {
   return Object.keys(apiMetadata.isas || {});
@@ -58,7 +58,7 @@ function contextNotes(isa, lmul, mask, maskBySelect) {
       : `<strong>LMUL ${l}</strong>: two halves (<code>lo</code>, <code>hi</code>) processed one after the other by the LMUL ${Number(l) / 2} function. <a href="${DOCS}vector_types_and_lmul/" target="_blank">Vector types &amp; LMUL</a>`);
   }
   const maskText = {
-    mask: "<strong>mask</strong> (merge): the inactive lanes keep the value of the first operand",
+    mask: "<strong>maskm</strong> (merge): the inactive lanes keep the value of the first operand",
     maskz: "<strong>maskz</strong> (zeroing): the inactive lanes are set to zero",
     masks: "<strong>masks</strong> (source): the inactive lanes are taken from <code>src</code>",
   }[mask];
@@ -86,7 +86,7 @@ function treeLabel(cName) {
   const p = parseCName(cName);
   if (!p) return escapeHtml(cName);
   const lm = p.lmul === "1" ? "" : (p.lmul === "-2" ? " · d2" : ` · m${p.lmul}`);
-  const v = p.mask === "unmasked" ? "" : `_${p.mask}`;
+  const v = variantSuffix(p.mask);
   return `${escapeHtml(p.func)}${v}&lt;${escapeHtml(p.dt.replace(",", ", "))}&gt;${lm}`;
 }
 
@@ -210,7 +210,7 @@ function describeGraphNode(graph, currentIsa) {
     const k = KINDS[node.kind] || [node.kind, ""];
     const isa = node.table !== currentIsa ? (ISA_LABEL()[node.table] || node.table) : "";
     const lmul = p ? (p.lmul === "1" ? "" : (p.lmul === "-2" ? " · d2" : ` · m${p.lmul}`)) : "";
-    const text = p ? `${p.func}${p.mask === "unmasked" ? "" : `_${p.mask}`}<${p.dt.replace(",", ", ")}>${lmul}` : node.cName;
+    const text = p ? `${p.func}${variantSuffix(p.mask)}<${p.dt.replace(",", ", ")}>${lmul}` : node.cName;
     const lv = node.effective === null || node.effective === undefined ? null : node.effective;
     const nIn = callers.get(node.cName) || 0;
     const nOut = callees.get(node.cName) || 0;

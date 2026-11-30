@@ -6,8 +6,8 @@ headers formatting, and dependency generation structures.
 from name_builder import LOAD_FUNCS
 import os, re, tempfile, shutil, io
 
-# mipp_<isa>_<fn>_<datatype>[_mask|_maskz|_masks]_<lmul>( : call to another C atom in an emitted body
-_CALL_RE = re.compile(r"\bmipp_([a-z0-9]+)_([a-z0-9_]+?)_(float(?:32|64)|u?int(?:8|16|32|64))(?:_(mask|maskz|masks))?_(m[1248]|d2)\(")
+# mipp_<isa>_<fn>_<datatype>[_maskm|_maskz|_masks]_<lmul>( : call to another C atom in an emitted body
+_CALL_RE = re.compile(r"\bmipp_([a-z0-9]+)_([a-z0-9_]+?)_(float(?:32|64)|u?int(?:8|16|32|64))(?:_(maskm|maskz|masks))?_(m[1248]|d2)\(")
 
 from tools import *
 from registry import *
@@ -23,7 +23,7 @@ from registry import *
 def normalize_variant(variant):
     if not variant or variant in ("no_mask", "u"):
         return "u"
-    if variant in ("mask", "m"):
+    if variant in ("mask", "maskm", "m"):
         return "m"
     if variant in ("maskz", "z"):
         return "z"

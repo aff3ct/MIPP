@@ -43,7 +43,7 @@ static void variants(void)
     vd_float32_t res_u = mipp_add_float32(va, vb);
 
     // 2. Merge-Masked: inactive lanes keep va
-    vd_float32_t res_m = mipp_add_float32_mask(m, va, vb);
+    vd_float32_t res_m = mipp_add_float32_maskm(m, va, vb);
 
     // 3. Zero-Masked: inactive lanes set to 0
     vd_float32_t res_z = mipp_add_float32_maskz(m, va, vb);
@@ -191,7 +191,7 @@ static void lmul2(void)
     vd_float32_m2_t va  = mipp_load_float32_m2(ptr_a);
     vd_float32_m2_t vb  = mipp_load_float32_m2(ptr_b);
     vm_float32_m2_t m   = mipp_cmplt_float32_m2(va, vb);
-    vd_float32_m2_t res = mipp_add_float32_mask_m2(m, va, vb);
+    vd_float32_m2_t res = mipp_add_float32_maskm_m2(m, va, vb);
     /* --8<-- [end:lmul2] */
     mipp_storeu_float32_m2(OUT, res);
     for (int i = 0; i < MIPP_N_FLOAT32_M2; i++)

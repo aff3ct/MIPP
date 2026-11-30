@@ -138,7 +138,7 @@ When calling another MIPP function, `v:` selects its masking variant, with the l
 
 | Modifier | Variant called | Inactive lanes |
 | :--- | :--- | :--- |
-| `v:M` | Merge-Masked (`_mask`) | first operand |
+| `v:M` | Merge-Masked (`_maskm`) | first operand |
 | `v:Z` | Zero-Masked (`_maskz`) | zero |
 | `v:S` | Source-Masked (`_masks`) | source register `vdsrc` |
 | `v:U` | unmasked (same as no `v:`) | |
@@ -190,10 +190,10 @@ When specializing this template for `func_name = "add"` on AVX with `tp = float3
     return res;
     ```
 
-2. The DSL parser produces the body of `mipp_avx_add_float32_mask_m1`:
+2. The DSL parser produces the body of `mipp_avx_add_float32_maskm_m1`:
 
     ```c
-    static inline vd_avx_float32_m1_t mipp_avx_add_float32_mask_m1(const vm_avx_float32_m1_t vm0, const vd_avx_float32_m1_t vd0, const vd_avx_float32_m1_t vd1) {
+    static inline vd_avx_float32_m1_t mipp_avx_add_float32_maskm_m1(const vm_avx_float32_m1_t vm0, const vd_avx_float32_m1_t vd0, const vd_avx_float32_m1_t vd1) {
     	// Level 2 (Generic Emulation)
     	vd_avx_float32_m1_t op = mipp_avx_add_float32_m1(vd0, vd1);
     	vd_avx_float32_m1_t res = mipp_avx_select_float32_m1(vm0, op, vd0);
@@ -237,7 +237,7 @@ res.vd[i] = %!pred_cond!% vd0.vd[i] + vd1.vd[i] %!pred_alt!%;
 | Variant | `%!pred_cond!%` | `%!pred_alt!%` |
 | :--- | :--- | :--- |
 | unmasked | nothing | nothing |
-| Merge-Masked (`_mask`) | `vm0.vm[i] ? (` | `) : vd0.vd[i]` |
+| Merge-Masked (`_maskm`) | `vm0.vm[i] ? (` | `) : vd0.vd[i]` |
 | Zero-Masked (`_maskz`) | `vm0.vm[i] ? (` | `) : 0` |
 | Source-Masked (`_masks`) | `vm0.vm[i] ? (` | `) : vdsrc.vd[i]` |
 

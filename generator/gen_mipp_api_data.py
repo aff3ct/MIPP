@@ -653,7 +653,7 @@ def build_mask_modes_metadata():
         },
         "mask": {
             "id": "mask",
-            "label": "mask",
+            "label": "maskm",
             "badge_class": "mask-mask",
             "description": "Merge-masked: inactive lanes keep the first operand",
             "obj_support": True

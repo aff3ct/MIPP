@@ -257,7 +257,7 @@ def c_vv_aliases(func, variants, datatypes, lmul_suffixes):
     for every datatype, mask variant (`u`, `m`, `z`, `s`) and LMUL suffix (`""` for the LMUL 1 names without
     suffix, `_m1`, `_m2`, ..., `_d2`).
     """
-    sfx = {"u": "", "m": "_mask", "z": "_maskz", "s": "_masks"}
+    sfx = {"u": "", "m": "_maskm", "z": "_maskz", "s": "_masks"}
     lines = []
     for dt in datatypes:
         for v in variants:

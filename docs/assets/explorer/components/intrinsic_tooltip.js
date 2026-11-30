@@ -5,7 +5,7 @@
  */
 import { escapeHtml } from "../explorer.config.js";
 import { SIMD_EXT_DISPLAY_NAMES, apiMetadata } from "../data.js";
-import { getLoadedSources, parseCName } from "../algo_source.js";
+import { getLoadedSources, parseCName, variantSuffix } from "../algo_source.js";
 import { tooltipWanted, openTooltip, hideTooltip } from "../syntax.js";
 
 // RVV: no anchor per intrinsic in the official documentation, one page per family
@@ -140,7 +140,7 @@ export function showIntrinsicTooltip(el, pinned = false) {
   for (const u of uses) {
     const p = parseCName(u.cName);
     if (!p) continue;
-    const key = p.func + (p.mask === "unmasked" ? "" : `_${p.mask}`);
+    const key = p.func + variantSuffix(p.mask);
     if (!byFunc.has(key)) byFunc.set(key, { p, dts: new Set() });
     byFunc.get(key).dts.add(p.dt.replace(",", "→"));
   }
