@@ -1230,9 +1230,49 @@
             "comparison": "tolerance"
         },
         "cosh": {
+            "comparison": "tolerance",
             "domain": {
-                "min": -10.0,
-                "max": 10.0
+                "by_datatype": {
+                    "float32": {
+                        "min": -90.0,
+                        "max": 90.0
+                    },
+                    "float64": {
+                        "min": -712.0,
+                        "max": 712.0
+                    }
+                }
+            },
+            "special_values": {
+                "by_datatype": {
+                    "float32": [
+                        0.0,
+                        -0.0,
+                        "inf",
+                        "-inf",
+                        "nan",
+                        1e-30,
+                        -1e-30,
+                        0.5,
+                        89.3,
+                        -89.3,
+                        89.5
+                    ],
+                    "float64": [
+                        0.0,
+                        -0.0,
+                        "inf",
+                        "-inf",
+                        "nan",
+                        1e-300,
+                        -1e-300,
+                        0.5,
+                        709.9,
+                        710.475,
+                        -710.475,
+                        710.48
+                    ]
+                }
             },
             "tolerance": {
                 "by_datatype": {
@@ -1243,12 +1283,11 @@
                     },
                     "float64": {
                         "type": "hybrid",
-                        "abs_value": 1e-06,
-                        "rel_value": 1e-08
+                        "abs_value": 5e-324,
+                        "rel_value": 1.5e-15
                     }
                 }
-            },
-            "comparison": "tolerance"
+            }
         },
         "unzip": {
             "support_obj": true
@@ -1363,19 +1402,79 @@
             }
         },
         "exp": {
+            "comparison": "tolerance",
             "domain": {
-                "default": {
-                    "min": -3.0,
-                    "max": 3.0
+                "by_datatype": {
+                    "float32": {
+                        "min": -105.0,
+                        "max": 90.0
+                    },
+                    "float64": {
+                        "min": -750.0,
+                        "max": 712.0
+                    }
+                }
+            },
+            "skip_condition": {
+                "type": "subnormal_on_armv7"
+            },
+            "special_values": {
+                "by_datatype": {
+                    "float32": [
+                        0.0,
+                        -0.0,
+                        "inf",
+                        "-inf",
+                        "nan",
+                        1.0,
+                        -1.0,
+                        87.0,
+                        87.5,
+                        88.5,
+                        88.72,
+                        88.8,
+                        -87.0,
+                        -87.5,
+                        -100.0,
+                        -103.9,
+                        -104.0
+                    ],
+                    "float64": [
+                        0.0,
+                        -0.0,
+                        "inf",
+                        "-inf",
+                        "nan",
+                        1.0,
+                        -1.0,
+                        708.0,
+                        708.5,
+                        709.5,
+                        709.78,
+                        709.79,
+                        -708.0,
+                        -708.5,
+                        -720.0,
+                        -745.0,
+                        -745.2,
+                        -746.0
+                    ]
                 }
             },
             "tolerance": {
-                "default": {
-                    "type": "relative_percent",
-                    "value": 0.01
+                "by_datatype": {
+                    "float32": {
+                        "type": "hybrid",
+                        "abs_value": 1.5e-45,
+                        "rel_value": 2.5e-07
+                    },
+                    "float64": {
+                        "type": "hybrid",
+                        "abs_value": 5e-324,
+                        "rel_value": 5e-16
+                    }
                 }
-            },
-            "comparison": "tolerance"
+            }
         },
         "expand": {
             "support_obj": true
@@ -2039,9 +2138,61 @@
             "comparison": "tolerance"
         },
         "pow2": {
+            "comparison": "tolerance",
             "domain": {
-                "min": 0,
-                "max": 10
+                "default": {
+                    "min": 0,
+                    "max": 10
+                },
+                "by_datatype": {
+                    "float32": {
+                        "min": -152.0,
+                        "max": 130.0
+                    },
+                    "float64": {
+                        "min": -1077.0,
+                        "max": 1026.0
+                    }
+                }
+            },
+            "skip_condition": {
+                "type": "subnormal_on_armv7"
+            },
+            "special_values": {
+                "by_datatype": {
+                    "float32": [
+                        0.0,
+                        -0.0,
+                        "inf",
+                        "-inf",
+                        "nan",
+                        0.5,
+                        10.0,
+                        125.0,
+                        127.9,
+                        128.0,
+                        -126.0,
+                        -149.0,
+                        -149.5,
+                        -150.0
+                    ],
+                    "float64": [
+                        0.0,
+                        -0.0,
+                        "inf",
+                        "-inf",
+                        "nan",
+                        0.5,
+                        10.0,
+                        1021.0,
+                        1023.9,
+                        1024.0,
+                        -1022.0,
+                        -1074.0,
+                        -1074.5,
+                        -1075.0
+                    ]
+                }
             },
             "tolerance": {
                 "default": {
@@ -2049,16 +2200,17 @@
                 },
                 "by_datatype": {
                     "float32": {
-                        "type": "relative_percent",
-                        "value": 0.01
+                        "type": "hybrid",
+                        "abs_value": 1.5e-45,
+                        "rel_value": 2.5e-07
                     },
                     "float64": {
-                        "type": "relative_percent",
-                        "value": 0.0001
+                        "type": "hybrid",
+                        "abs_value": 5e-324,
+                        "rel_value": 5e-16
                     }
                 }
-            },
-            "comparison": "tolerance"
+            }
         },
         "reverse": {
             "support_obj": true
@@ -2489,9 +2641,49 @@
             "comparison": "tolerance"
         },
         "sinh": {
+            "comparison": "tolerance",
             "domain": {
-                "min": -10.0,
-                "max": 10.0
+                "by_datatype": {
+                    "float32": {
+                        "min": -90.0,
+                        "max": 90.0
+                    },
+                    "float64": {
+                        "min": -712.0,
+                        "max": 712.0
+                    }
+                }
+            },
+            "special_values": {
+                "by_datatype": {
+                    "float32": [
+                        0.0,
+                        -0.0,
+                        "inf",
+                        "-inf",
+                        "nan",
+                        1e-30,
+                        -1e-30,
+                        0.5,
+                        89.3,
+                        -89.3,
+                        89.5
+                    ],
+                    "float64": [
+                        0.0,
+                        -0.0,
+                        "inf",
+                        "-inf",
+                        "nan",
+                        1e-300,
+                        -1e-300,
+                        0.5,
+                        709.9,
+                        710.475,
+                        -710.475,
+                        710.48
+                    ]
+                }
             },
             "tolerance": {
                 "by_datatype": {
@@ -2502,12 +2694,11 @@
                     },
                     "float64": {
                         "type": "hybrid",
-                        "abs_value": 1e-06,
-                        "rel_value": 1e-08
+                        "abs_value": 5e-324,
+                        "rel_value": 1.5e-15
                     }
                 }
-            },
-            "comparison": "tolerance"
+            }
         },
         "slide": {
             "support_obj": true,

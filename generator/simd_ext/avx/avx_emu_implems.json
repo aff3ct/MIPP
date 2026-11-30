@@ -169,16 +169,6 @@
             "template": "cvt_f32_u32"
         }
     ],
-    "exp": [
-        {
-            "instr_name": "exp",
-            "datatypes": [
-                "float32"
-            ],
-            "template": "exp_f32",
-            "if": "defined(__AVX2__)"
-        }
-    ],
     "findfirst": [
         {
             "instr_name": "findfirst",

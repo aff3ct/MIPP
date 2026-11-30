@@ -270,7 +270,7 @@
     "latex": "\\text{res}_i = \\cos(vd0_i)"
   },
   "cosh": {
-    "description": "Computes the hyperbolic cosine of each floating-point element. On the SIMD targets (measured on SSE, AVX and NEON), the relative error is below 4e-7 in `float32` and 4e-11 in `float64`. In `float64`, the result overflows to $\\pm\\infty$ from $|x| \\approx 709.44$ (the overflow of `exp`), a little before the C library (710.48); a NaN gives $+\\infty$ on SSE and AVX. The scalar target calls the C library.",
+    "description": "Computes the hyperbolic cosine of each floating-point element. On the SIMD targets (measured on SSE, AVX and NEON), the relative error is below 4e-7 in `float32` and 5e-16 in `float64`. It is computed as $h \\cdot h/2 + 1/(4 \\, h \\cdot h/2)$ with $h = e^{|x|/2}$, so that it overflows to $+\\infty$ where the C library does ($|x| \\approx 89.42$ in `float32`, $710.48$ in `float64`), and not where $e^{|x|}$ does; $\\pm\\infty$ gives $+\\infty$ and a NaN gives NaN. The scalar target calls the C library.",
     "latex": "\\text{res}_i = \\cosh(vd0_i)"
   },
   "count": {
@@ -322,11 +322,11 @@
     "latex": "\\text{res}_{2k} = \\text{res}_{2k+1} = vd0_{2k+1}"
   },
   "erf": {
-    "description": "Computes the error function of each element: $\\operatorname{erf}(x) = \\frac{2}{\\sqrt{\\pi}} \\int_0^x e^{-t^2} \\, dt$, odd, from $-1$ to $1$ (the cumulative distribution of the normal law is $\\frac{1}{2}(1 + \\operatorname{erf}(x / \\sqrt{2}))$, the GELU activation $\\frac{x}{2}(1 + \\operatorname{erf}(x / \\sqrt{2}))$). Two polynomials, written in MIPP: $x \\, P(x^2)$ for $|x| \\le 1$ (`float32`) or $2$ (`float64`), $1 - e^{-x^2} Q(1/|x|)$ beyond, and $\\pm 1$ from $3.92$ / $5.93$, where the result rounds to 1. The maximum relative error measured against `erf` of the C library is about 2e-7 in `float32` and 1e-14 in `float64` (the polynomials alone: 7e-16, the rest comes from `exp` beyond $|x| = 2$). `erf(+-inf)` is `+-1`, `erf(NaN)` is a NaN. No target has an instruction for it.",
+    "description": "Computes the error function of each element: $\\operatorname{erf}(x) = \\frac{2}{\\sqrt{\\pi}} \\int_0^x e^{-t^2} \\, dt$, odd, from $-1$ to $1$ (the cumulative distribution of the normal law is $\\frac{1}{2}(1 + \\operatorname{erf}(x / \\sqrt{2}))$, the GELU activation $\\frac{x}{2}(1 + \\operatorname{erf}(x / \\sqrt{2}))$). Two polynomials, written in MIPP: $x \\, P(x^2)$ for $|x| \\le 1$ (`float32`) or $2$ (`float64`), $1 - e^{-x^2} Q(1/|x|)$ beyond, and $\\pm 1$ from $3.92$ / $5.93$, where the result rounds to 1. The maximum relative error measured against `erf` of the C library is about 2e-7 in `float32` and 1e-15 in `float64`. `erf(+-inf)` is `+-1`, `erf(NaN)` is a NaN. No target has an instruction for it.",
     "latex": "\\text{res}_i = \\frac{2}{\\sqrt{\\pi}} \\int_0^{vd0_i} e^{-t^2} \\, dt"
   },
   "exp": {
-    "description": "Computes the base-e exponential of each floating-point element. On the SIMD targets (measured on SSE, AVX and NEON), the relative error is below 1e-7 in `float32` and 4e-11 in `float64`. In `float32`, the result saturates at about `2.4e38` above $x \\approx 88.38$ ($+\\infty$ included) instead of overflowing to $+\\infty$, and is 0 below $x \\approx -87.34$. In `float64`, the result overflows to $+\\infty$ from $x \\approx 709.44$ (709.78 for the C library), and is `DBL_MIN` (about `2.2e-308`) below $x \\approx -708.4$, $-\\infty$ included, instead of decreasing to 0. Neither type gives a subnormal result, and a NaN does not give NaN on SSE and AVX. The scalar target calls the C library.",
+    "description": "Computes the base-e exponential of each floating-point element. On the SIMD targets (measured on SSE, AVX and NEON), the relative error is below 2e-7 in `float32` and 3e-16 in `float64` (one unit in the last place). The special values are the ones of the C library: the result overflows to $+\\infty$ from $x \\approx 88.72$ in `float32` and $709.78$ in `float64`, decreases through the subnormals below $x \\approx -87.3$ / $-708.4$ down to 0 from $-103.97$ / $-745.13$, $-\\infty$ gives 0 and a NaN gives NaN. When every lane is in $[-87, 87]$ in `float32` or $[-708, 708]$ in `float64` (the usual case), $2^n$ is built in the exponent field; otherwise it is applied in two factors, a few more operations for the whole register. On NEON of ARMv7, which flushes the subnormals to zero, a subnormal result is 0. The scalar target calls the C library.",
     "latex": "\\text{res}_i = e^{vd0_i}"
   },
   "expand": {
@@ -334,7 +334,7 @@
     "latex": "\\text{res}_i = vm0_i\\ ?\\ vd0_{\\#\\{j < i \\mid vm0_j\\}} : 0"
   },
   "expm1": {
-    "description": "Computes $e^x - 1$ for each floating-point element, without the loss of precision of `exp(x) - 1` near 0. On the SIMD targets (measured on SSE, AVX, AVX-512, NEON, SVE and RVV), it uses the identity $(u - 1)\\,x / \\ln u$ with $u = e^x$ for $|x| < 0.5$ (W. Kahan) and $u - 1$ elsewhere: the relative error is below 3e-7 in `float32` and 4e-9 in `float64`, tiny $x$ included (the result is then $x$). The special values follow `exp`: $+\\infty$ gives about `2.4e38` in `float32`, $-\\infty$ gives $-1$, and a NaN does not give NaN on SSE, AVX, AVX-512 and RVV. The scalar target calls the C library.",
+    "description": "Computes $e^x - 1$ for each floating-point element, without the loss of precision of `exp(x) - 1` near 0. On the SIMD targets (measured on SSE, AVX, AVX-512, NEON, SVE and RVV), it uses the identity $(u - 1)\\,x / \\ln u$ with $u = e^x$ for $|x| < 0.5$ (W. Kahan) and $u - 1$ elsewhere: the relative error is below 3e-7 in `float32` and 4e-9 in `float64`, tiny $x$ included (the result is then $x$). The special values follow `exp`: $+\\infty$ gives $+\\infty$, $-\\infty$ gives $-1$, and a NaN gives NaN. The scalar target calls the C library.",
     "latex": "\\text{res}_i = e^{vd0_i} - 1"
   },
   "loadu_expand": {
@@ -569,11 +569,11 @@
     "latex": "\\text{res}_{b+l} = vd0_{b + vd1_{b+l}}"
   },
   "pow": {
-    "description": "Computes the first vector register raised to the power of the second element-wise. On the SIMD targets (measured on SSE, AVX and NEON), it is computed as $e^{y \\ln x}$ and is defined for $x > 0$ only: a zero or negative base gives a wrong result (NaN, or a huge value on SSE and AVX), even with an integer exponent (`pow(-2, 3)`, `pow(0, 0)`), and the infinities and NaN are not handled. The relative error is below 5e-6 in `float32` and 2e-8 in `float64`; in `float32`, an overflow gives about `2.4e38` instead of $+\\infty$. On the unsigned types, the integer power wraps around (modulo $2^n$) and `pow(0, 0)` is 1.",
+    "description": "Computes the first vector register raised to the power of the second element-wise. On the SIMD targets (measured on SSE, AVX and NEON), it is computed as $e^{y \\ln x}$ and is defined for $x > 0$ only: a zero or negative base gives a wrong result (NaN, or a huge value on SSE and AVX), even with an integer exponent (`pow(-2, 3)`, `pow(0, 0)`), and the infinities and NaN are not handled. The relative error is below 5e-6 in `float32` and 2e-8 in `float64`. On the unsigned types, the integer power wraps around (modulo $2^n$) and `pow(0, 0)` is 1.",
     "latex": "\\text{res}_i = vd0_i^{vd1_i}"
   },
   "pow2": {
-    "description": "Computes 2 raised to the power of each vector element. On the SIMD targets (measured on SSE, AVX and NEON), the relative error is below 5e-6 in `float32` and 3e-11 in `float64`; it is computed as $e^{x \\ln 2}$, with the limits of `exp`: in `float32`, an overflow gives about `2.4e38` instead of $+\\infty$, and a NaN does not give NaN on SSE and AVX; in `float64`, the result overflows to $+\\infty$ from $x \\approx 1023.5$ and is `DBL_MIN` below $x = -1022$ (no subnormal result). On the unsigned types, the result is `1 << x`: 0 when $x$ is at least the number of bits of the type, undefined from $x = 64$.",
+    "description": "Computes 2 raised to the power of each vector element. On the SIMD targets (measured on SSE, AVX and NEON), the relative error is below 2e-7 in `float32` and 3e-16 in `float64` (one unit in the last place): $2^x = 2^n \\, 2^f$ with $n$ the nearest integer and $f = x - n$, both exact, $2^f$ by the polynomial of `exp`, and an integer $x$ gives an exact power of 2. The special values are the ones of the C library: $+\\infty$ from $x = 128$ / $1024$, the subnormals below $x = -126$ / $-1022$ and 0 from $-150$ / $-1075$, $-\\infty$ gives 0 and a NaN gives NaN. On the unsigned types, the result is `1 << x`: 0 when $x$ is at least the number of bits of the type, undefined from $x = 64$.",
     "latex": "\\text{res}_i = 2^{vd0_i}"
   },
   "reverse": {
@@ -673,7 +673,7 @@
     "latex": "\\text{res}_i = \\sin(vd0_i)"
   },
   "sinh": {
-    "description": "Computes the hyperbolic sine of each floating-point element. On the SIMD targets (measured on SSE, AVX and NEON), the relative error is below 4e-7 in `float32` and 4e-11 in `float64`. In `float64`, the result overflows to $\\pm\\infty$ from $|x| \\approx 709.44$ (the overflow of `exp`), a little before the C library (710.48); a NaN gives $+\\infty$ on SSE and AVX. In `float64`, the error is absolute near 0 (about 1e-16), and a tiny $x$ (`1e-30`) gives 0. The scalar target calls the C library.",
+    "description": "Computes the hyperbolic sine of each floating-point element. On the SIMD targets (measured on SSE, AVX and NEON), the relative error is below 5e-7 in `float32` and 1e-15 in `float64`. It is computed as $h \\cdot h/2 - 1/(4 \\, h \\cdot h/2)$ with $h = e^{|x|/2}$, so that it overflows to $\\pm\\infty$ where the C library does ($|x| \\approx 89.42$ in `float32`, $710.48$ in `float64`), and with a Taylor polynomial for $|x| < 0.5$, where this difference cancels (a tiny $x$ gives $x$); $\\pm\\infty$ gives $\\pm\\infty$ and a NaN gives NaN. The scalar target calls the C library.",
     "latex": "\\text{res}_i = \\sinh(vd0_i)"
   },
   "slide": {
@@ -749,7 +749,7 @@
     "latex": "\\text{res}_i = \\tan(vd0_i)"
   },
   "tanh": {
-    "description": "Computes the hyperbolic tangent of each floating-point element. On the SIMD targets (measured on SSE, AVX and NEON), the relative error is below 1e-6 in `float32` for $|x| \\ge 0.1$, and 1e-12 in `float64`. Near 0, the error is absolute (a few 1e-8 in `float32`): below $|x| = 0.1$ the relative error grows (about 1e-4 at $|x| = 0.001$ in `float32`), and a tiny $x$ (`1e-30`) gives 0. In `float32`, a NaN gives 1 on SSE and AVX. The scalar target calls the C library.",
+    "description": "Computes the hyperbolic tangent of each floating-point element. On the SIMD targets (measured on SSE, AVX and NEON), the relative error is below 1e-6 in `float32` for $|x| \\ge 0.1$, and 2e-15 in `float64`. Near 0, the error is absolute (a few 1e-8 in `float32`): below $|x| = 0.1$ the relative error grows (about 1e-4 at $|x| = 0.001$ in `float32`), and a tiny $x$ (`1e-30`) gives 0. The scalar target calls the C library.",
     "latex": "\\text{res}_i = \\tanh(vd0_i)"
   },
   "testz": {
