@@ -1,6 +1,6 @@
 title: Developer Guide
 nav:
-  - Developer Guide: index.md
+  - Overview: index.md
   - Setup: setup.md
   - Tutorials: tutorials
   - Reference: reference

@@ -516,16 +516,17 @@ def dt_tab_label(dt):
 
 def write_isas_support_nav(base_dir, isa_names):
     """Navigation of docs/isas_support/ (mkdocs-awesome-pages-plugin)."""
-    # The index page is the section page (navigation.indexes): titled like the section
-    lines = ["nav:", "  - Hardware Support: index.md", f"  - {INTERSECTION_TITLE}: intersection.md"]
+    # The index page is a page of the section like the others (no navigation.indexes: a section title that
+    # opens a page is unexpected, and odd in the drawer of a phone)
+    lines = ["nav:", "  - Overview: index.md", f"  - {INTERSECTION_TITLE}: intersection.md"]
     lines += [f"  - {isa_display_name(isa_name)}: {isa_name}.md" for isa_name in isa_names]
     with open(os.path.join(base_dir, ".pages"), "w", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")
 
 def write_funcs_support_nav(base_dir):
-    """Navigation of docs/funcs_support/: index (section page) first, then the categories."""
+    """Navigation of docs/funcs_support/: the index (Overview) first, then the categories."""
     with open(os.path.join(base_dir, ".pages"), "w", encoding="utf-8") as f:
-        f.write("nav:\n  - Function Support: index.md\n  - ...\n")
+        f.write("nav:\n  - Overview: index.md\n  - ...\n")
 
 # Functions on datatype pairs with a section of their own in the Hardware Support pages; the others of
 # is_pair_function are in the sections below (pair_function_groups)
