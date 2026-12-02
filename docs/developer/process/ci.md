@@ -16,7 +16,7 @@ Every push runs the whole pipeline.
 | | `generation-tests` | `./gen_mipp_tests.py obj --lmul 0 8 --ldiv 2 --mask-kind unmasked maskm maskz masks`: the C++ Object tests, for the base registers, LMUL 8 and the half-vectors. |
 | | `generation-docs` | `./gen_mipp_headers.py --granularity fine`, then `./gen_mipp_docs.py` (the headers are read by the Algorithm modal of the API Explorer), with a wasi-sdk (cached, in `WASI_SDK_PATH`) for the scalar simulator of the API Explorer. |
 | `analysis` | `analysis-cppcheck` | `ci/analysis-cppcheck.sh` on the generated headers. |
-| `build` | `build-test-examples` | Compiles the programs of `examples/` with `-Werror`, for each target of the matrix. In fine granularity, also checks that `mipp_fine_grained.cpp` includes atomic headers only. Then compiles the code examples of the documentation (`scripts/check_doc_snippets.sh --build-only`, see [Code Examples of the User Guide](../setup.md#61-code-examples-of-the-user-guide)). |
+| `build` | `build-test-examples` | Compiles the programs of `examples/` with `-Werror`, for each target of the matrix. In fine granularity, also checks that `mipp_fine_grained.cpp` includes atomic headers only. Checks that each public header per function compiles when it is included alone (`scripts/check_standalone_headers.sh`, see [Headers Included Alone](../setup.md#43-headers-included-alone)). Then compiles the code examples of the documentation (`scripts/check_doc_snippets.sh --build-only`, see [Code Examples of the User Guide](../setup.md#61-code-examples-of-the-user-guide)). |
 | | `build-test-unit` | Configures and builds the unit tests (`tests/`) for each target of the matrix, with `-Wall -Wno-unused-function -Werror -funroll-loops -finline-functions` and the flags of the target, linked with `-static -static-libgcc -static-libstdc++`. |
 | `test` | `test-unit` | Runs `run-tests` on each target. |
 | | `test-examples` | Runs the examples and the code examples of the documentation (`--run-only`) on each target. |
@@ -38,7 +38,7 @@ The matrix is the `ARCH` list of `.matrix-linux-common`; the flags of each targe
 | `riscv64-rvv1.0` | `-march=rv64gv1_zve32f_zvl256b -mrvv-vector-bits=zvl` |
 | `x86-scalar` | `-DMIPP_SCALAR -DMIPP_SCALAR_SIZE=1024` |
 
-**RVV.** The C examples (and the C code examples of the documentation) are skipped on `riscv64-rvv1.0`, and the unit tests are built without unity build and precompiled headers (`-DCMAKE_UNITY_BUILD=OFF -DMIPP_PRECOMPILED_HEADERS=OFF`).
+**RVV.** The C examples (the C code examples of the documentation, and the C headers of the check of the headers included alone) are skipped on `riscv64-rvv1.0`, and the unit tests are built without unity build and precompiled headers (`-DCMAKE_UNITY_BUILD=OFF -DMIPP_PRECOMPILED_HEADERS=OFF`).
 
 **SVE.** On `armv9-sve` and `armv9-sve2`, the unit tests are also built without unity build and precompiled headers. GCC 14 stops with an internal compiler error on the SVE code, so the `gcc-14` jobs of these two targets install GCC 15 from the Ubuntu toolchain PPA and build with it (the job names keep `gcc-14`; the Docker image is unchanged). The C++ programs of `examples/` are then linked with `-static-libstdc++ -static-libgcc`, because they run in another job, with the older `libstdc++` of the image. The code examples of the documentation are linked dynamically (`check_doc_snippets.sh` takes no linker flags).
 

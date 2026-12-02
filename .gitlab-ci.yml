@@ -330,6 +330,10 @@ build-test-examples:
       else
         echo "Skipping 'mipp_fine_grained.cpp' (MIPP_GRANULARITY=${MIPP_GRANULARITY})"
       fi
+    # each public header per function compiles when it is included alone (a generated header includes what it calls)
+    - |
+      if [ "$SKIP_C_EXAMPLES" = "true" ]; then STANDALONE_APIS="cpp,obj"; else STANDALONE_APIS="c,cpp,obj"; fi
+      CC=$COMPILER_C CXX=$COMPILER_CPP ../scripts/check_standalone_headers.sh --apis "$STANDALONE_APIS" --jobs "${THREADS:-1}"
     # documentation snippets (examples/doc/ and README.md), run in test-examples
     - CC=$COMPILER_C CXX=$COMPILER_CPP SKIP_C=${SKIP_C_EXAMPLES:-false} ../scripts/check_doc_snippets.sh --build-only
 
