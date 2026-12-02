@@ -78,6 +78,18 @@ The other files of `tests/src/` are written by hand, and `gen_mipp_tests.py` kee
 
 This writes the Function Support pages (`docs/funcs_support/`), the Hardware Support pages (`docs/isas_support/`), the API Explorer data (`docs/assets/data/`), the [Command-Line](reference/cli.md) and [Registries](reference/registries/index.md) reference of this guide, and the tables included in the hand-written pages (`docs/includes/generated/`). These files are ignored by Git. See [Build the Documentation](#6-build-the-documentation) and [Docs & API Explorer](internals/docs_and_explorer.md).
 
+### 3.4. Check That a Change Keeps the Generated Code
+
+A refactoring of the generator must not change what it writes. `scripts/compare_generated_trees.sh` generates the headers (both granularities) and the unit tests for two states of the repository, each in a temporary Git worktree, and compares the two trees byte for byte. The working copy and its `include/` are not touched.
+
+```bash
+scripts/compare_generated_trees.sh                    # HEAD against generator/ of the working copy (about 3 min)
+scripts/compare_generated_trees.sh v2.5.0 HEAD        # two revisions
+scripts/compare_generated_trees.sh --granularity fine --simd-ext neon --no-tests --out /tmp/cmp   # faster, trees kept
+```
+
+The exit code is 0 when the trees are identical and 1 when they differ; the differing files are then counted per directory and the diff is printed.
+
 ---
 
 ## 4. Build and Run the Unit Tests
