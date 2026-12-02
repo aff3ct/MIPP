@@ -76,7 +76,7 @@ Each prototype of `registry_protos.json` describes the return value and the argu
 Add a prototype only if none fits. The names follow the pattern `ret_<return>_<n>args_<arguments>`.
 
 !!! note "Object API"
-    The C and C++ Functional APIs are generated for any prototype. The C++ Object API (`generator/helpers_headers/obj_generator.py`) handles automatically the functions that take registers and `int32_t` values and return a register, like `absdiff`: it generates `mipp::absdiff(Vd, Vd)` and the masked overloads. Functions with other prototypes (loads, stores, reductions, comparisons, conversions) have a dedicated branch in `obj_generator.py`; a new function of that kind needs one too.
+    The C and C++ Functional APIs are generated for any prototype. The C++ Object API (`generator/helpers_headers/obj_generator.py`) is derived from the prototype too: the registers, masks, values and pointers of the prototype become `Vd`, `Vm`, scalar and pointer parameters, and the masked overloads follow the `variants` (for `absdiff`: `mipp::absdiff(Vd, Vd)` and its masked overloads). A function without a register or a mask in its arguments cannot deduce `T` and `LMUL`, and gets the `_obj` suffix. A function with `"par,ret"` datatypes takes its destination type as a template parameter (`cvt<int32_t>(r)`). An argument that the generator cannot translate stops the generation with an error. The operators (`_OBJ_OPERATORS`) and the parameters whose C++ type is not the one of the prototype (`_OBJ_PARAMS`) are listed at the top of `obj_generator.py`.
 
 ---
 

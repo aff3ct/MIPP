@@ -16,7 +16,7 @@ from typing import Optional
 
 from registry import interfaces, categories
 from name_builder import LMUL_DIRS
-from tools import operators_arithm, operators_binary, operators_order, is_defined_for_lmul, resolve_ret_lmul
+from tools import datatypes, operators_arithm, operators_binary, operators_order, is_defined_for_lmul, resolve_ret_lmul
 from include_gen import _match_category
 
 
@@ -33,10 +33,6 @@ def generate_obj_common(output_dir="../include", fine=False):
     with open(common_path, "w", encoding="utf-8") as f:
         f.write(content)
 
-
-all_binary_ops = {}
-all_binary_ops.update(operators_arithm)
-all_binary_ops.update(operators_binary)
 
 # Obj functions whose body historically pulls the obj body of their mask partner (`_k`)
 # so that a single name (e.g. `cast`) works for both registers and masks.
@@ -144,520 +140,354 @@ class Overload:
         return res
 
 
-def _obj_declarations(fn):
-    """Declarations (Overload and Helper) of the Object API for the function `fn`, in the order of the headers."""
-    cat = _match_category(fn)
+# Operators of the Object API: function of the registry -> symbols. The overloads are derived from the prototype of the
+# function (see _operator_overloads).
+_OBJ_OPERATORS = {fn: (op["operation"],)
+                  for table in (operators_arithm, operators_binary, operators_order) for fn, op in table.items()}
+_OBJ_OPERATORS.update({
+    "lshift": ("<<",), "rshift": (">>",),        # count of each lane in a register: `r << n`
+    "lshift_vs": ("<<",), "rshift_vs": (">>",),  # same count for every lane: `r << 3`
+    "neg": ("-",),
+    "notb": ("~",),
+    "andb_k": ("&",), "orb_k": ("|",), "xorb_k": ("^",),
+    "notb_k": ("~", "!"),
+})
+
+# Parameters whose C++ type is not the one of the prototype: (function, position) -> (parameter, argument of the call)
+_OBJ_PARAMS = {
+    ("get", 1): ("const size_t idx", "idx"),
+    ("get_k", 1): ("const size_t idx", "idx"),
+    # a bool per lane (the C functions take int32_t values)
+    ("set1_k", 0): ("const bool s0", "s0"),
+    ("set_k", 0): ("const bool vals[mipp::N<T, LMUL>()]", "vals"),
+}
+
+# Functions with a destination type different from the type of the arguments, where it is deduced from the arguments
+# (`wmul(a, b)`) instead of being a template parameter (`wcvt<int64_t>(a)`)
+_OBJ_DEDUCED_DST = ("wmul",)
+
+
+def _cpp_type(dt):
+    """C++ name of a datatype of the registry in the Object headers."""
+    return {"float64": "double", "float32": "float"}.get(dt, f"{dt}_t")
+
+
+def _dst_order(dt):
+    """Order of the destination types in the helper structures: the floating-point types, then the integers from the
+    widest to the narrowest (signed before unsigned)."""
+    d = datatypes[dt]
+    return (d["category"] != "float", -d["n_bits"], d["category"] == "uint")
+
+
+def _proto_params(fn, p, elt="T", types=None):
+    """
+    Parameters of the Object overload of a prototype, as three lists: the typed parameters, the arguments of the call
+    of the C++ Functional function, and the names.
+
+    elt     element type of the registers and of the masks
+    types   element type per value of `fixeddatatype`, for the functions with one overload per pair of types
+    """
+    typed, raw, names = [], [], []
+    cnt = {"vd": 0, "vm": 0, "s": 0, "p": 0}
+
+    def new_name(prefix):
+        cnt[prefix] += 1
+        return f"{prefix}{cnt[prefix] - 1}"
+
+    for pos, a in enumerate(p["args"]):
+        a_type, fdt = a["type"], a["fixeddatatype"]
+        if (fn, pos) in _OBJ_PARAMS:
+            param, name = _OBJ_PARAMS[(fn, pos)]
+            arg = name
+        elif a_type in ("reg", "regout"):
+            if types is not None:
+                reg_elt = types[fdt]
+            elif not fdt:
+                reg_elt = elt
+            elif fdt in ("int", "uint"):  # integers of the width of T (indices, exponents)
+                reg_elt = f"typename details::{fdt}_of<{elt}>::type"
+            else:
+                raise ValueError(f"{fn}: no Object parameter for a register of type '{fdt}'")
+            name = new_name("vd")
+            param = f"{'const ' if a_type == 'reg' else ''}Vd<{reg_elt}, LMUL>& {name}"
+            arg = f"{name}.vd"
+        elif a_type == "msk":
+            name = new_name("vm")
+            param = f"const Vm<{elt}, LMUL>& {name}"
+            arg = f"{name}.vm"
+        elif a_type in ("val", "valout"):
+            # a count of lanes or of bits (int32_t), or a scalar of the type of the register
+            if fdt not in (False, "int32"):
+                raise ValueError(f"{fn}: no Object parameter for a value of type '{fdt}'")
+            name = new_name("s")
+            val_t = "int32_t" if fdt else elt
+            param = f"const {val_t} {name}" if a_type == "val" else f"{val_t}* {name} = nullptr"
+            arg = name
+        elif a_type == "ptr":
+            name = new_name("p")
+            param = f"{'const ' if a['charac'] == 'RO' else ''}{elt}* {name}"
+            arg = name
+        elif a_type == "Nele":
+            name = "vals"
+            param = f"const {elt} vals[mipp::N<{elt}, LMUL>()]"
+            arg = name
+        else:
+            raise ValueError(f"{fn}: no Object parameter for an argument of type '{a_type}'")
+        typed.append(param)
+        raw.append(arg)
+        names.append(name)
+    return typed, raw, names
+
+
+def _ret_lmul(p):
+    """LMUL of the returned register, as an expression of the LMUL of the arguments."""
+    return {"up": "details::lmul_up(LMUL)", "down": "details::lmul_down(LMUL)"}.get(p["ret"].get("lmul"), "LMUL")
+
+
+def _masked_variants(ms):
+    """
+    Masked overloads of a function: (default of VARIANT V, parameters added before the ones of the function, arguments
+    added to the call). One overload serves the merge and the zero masking (V = M or Z, the default is the first
+    variant of the function), another one the masking with a source register.
+    """
+    res = []
+    if ms.is_maskable() or ms.is_maskzable():
+        res.append(("M" if ms.is_maskable() else "Z", ["vm0"], ["vm0.vm"]))
+    if ms.is_masksable():
+        res.append(("S", ["vm0", "vdsrc"], ["vm0.vm", "vdsrc.vd"]))
+    return res
+
+
+def _function_overloads(fn):
+    """Overloads of a function whose registers and masks all have the type T: derived from the prototype."""
     info = interfaces[fn]
     p = info["proto"]
     args = [a["type"] for a in p["args"]]
-    ms = info["variants"]
-    is_maskable = ms.is_maskable()
-    is_maskzable = ms.is_maskzable()
-    is_masksable = ms.is_masksable()
     cpp_fn = info.get("cpp_name", fn)
+    typed, raw, _ = _proto_params(fn, p)
 
-    decls = []
+    # T and LMUL cannot be deduced without a register or a mask: explicit template arguments and `_obj` suffix
+    deduced = any(a in ("reg", "regout", "msk") for a in args)
+    name = cpp_fn if deduced else f"{cpp_fn}_obj"
+    if not deduced:
+        callee = f"mipp::{cpp_fn}<T, LMUL>"
+    elif _ret_lmul(p) != "LMUL":
+        callee = cpp_fn  # lo / hi / combine: unqualified call
+    else:
+        callee = f"mipp::{cpp_fn}"
 
-    def add(ret, name, params, body, **kwargs):
-        decls.append(Overload(ret, name, params, body, **kwargs))
+    ret_type = p["ret"]["type"]
+    if ret_type in ("reg", "msk"):
+        ret = f"{'Vd' if ret_type == 'reg' else 'Vm'}<T, {_ret_lmul(p)}>"
+        wrap = True
+    elif ret_type == "val":
+        ret = info.get("cpp_ret") or ("int32_t" if p["ret"]["fixeddatatype"] else "T")
+        wrap = args == ["msk"]  # none, any, all, count, findfirst, findlast
+    else:
+        ret = "void"
+        wrap = False
+    # reductions of a register: the type of the result is the one of the C++ Functional function
+    deduced_ret = info["main_category"] == "reduction" and args[0] == "reg"
 
-    # Category 1: Load / initializers (free functions with _obj suffix)
-    if fn in ("load", "loadu", "loadu_unzip"):
-        add("Vd<T, LMUL>", f"{fn}_obj", "const T* p0",
-            f"return Vd<T, LMUL>(mipp::{fn}<T, LMUL>(p0));")
-        if is_maskzable:
-            add("Vd<T, LMUL>", f"{fn}_obj", "const Vm<T, LMUL>& vm0, const T* p0",
-                f"return Vd<T, LMUL>(mipp::{fn}<V, T, LMUL>(vm0.vm, p0));", variant="Z")
-        if is_masksable:
-            add("Vd<T, LMUL>", f"{fn}_obj", "const Vm<T, LMUL>& vm0, const Vd<T, LMUL>& vdsrc, const T* p0",
-                f"return Vd<T, LMUL>(mipp::{fn}<V, T, LMUL>(vm0.vm, vdsrc.vd, p0));", variant="S")
+    def overload(call, params, variant=None):
+        if deduced_ret:
+            return Overload("auto", name, params, f"return {call};", variant=variant, trailing=f"decltype({call})")
+        if ret == "void":
+            return Overload(ret, name, params, f"{call};", variant=variant)
+        return Overload(ret, name, params, f"return {ret}({call});" if wrap else f"return {call};", variant=variant)
 
-    # Category 1c: lanes moved by a register of indices (unsigned, of the width of T) and by a mask (compress...)
-    elif fn in ("permute", "permute_b128", "permute2", "ldexp"):
-        # ldexp: the exponents, signed integers of the width of T
-        idx_t = f"Vd<typename details::{'int_of' if fn == 'ldexp' else 'uint_of'}<T>::type, LMUL>"
-        regs = ["vd0"] if fn != "permute2" else ["vd0", "vd1"]
-        idx = "vd1" if fn != "permute2" else "vd2"
-        typed = ", ".join([f"const Vd<T, LMUL>& {r}" for r in regs] + [f"const {idx_t}& {idx}"])
-        raw = ", ".join([f"{r}.vd" for r in regs] + [f"{idx}.vd"])
-        add("Vd<T, LMUL>", fn, typed,
-            f"return Vd<T, LMUL>(mipp::{fn}({raw}));")
-        add("Vd<T, LMUL>", fn, f"const Vm<T, LMUL>& vm0, {typed}",
-            f"return Vd<T, LMUL>(mipp::{fn}<V, T, LMUL>(vm0.vm, {raw}));", variant="M")
-        add("Vd<T, LMUL>", fn, f"const Vm<T, LMUL>& vm0, const Vd<T, LMUL>& vdsrc, {typed}",
-            f"return Vd<T, LMUL>(mipp::{fn}<V, T, LMUL>(vm0.vm, vdsrc.vd, {raw}));", variant="S")
-    elif fn == "frexp":
-        # the mantissa is returned, the exponents (signed integers of the width of T) written to vd1
-        add("Vd<T, LMUL>", fn, "const Vd<T, LMUL>& vd0, Vd<typename details::int_of<T>::type, LMUL>& vd1",
-            f"return Vd<T, LMUL>(mipp::{fn}(vd0.vd, vd1.vd));")
-    elif fn in ("compress", "expand"):
-        add("Vd<T, LMUL>", fn, "const Vd<T, LMUL>& vd0, const Vm<T, LMUL>& vm0",
-            f"return Vd<T, LMUL>(mipp::{fn}(vd0.vd, vm0.vm));")
-    elif fn in ("storeu_compress", "storeuf_compress"):
-        add("int32_t", fn, "T* p0, const Vd<T, LMUL>& vd0, const Vm<T, LMUL>& vm0",
-            f"return mipp::{fn}(p0, vd0.vd, vm0.vm);")
-    elif fn == "loadu_expand":
-        add("Vd<T, LMUL>", fn, "const T* p0, const Vm<T, LMUL>& vm0",
-            f"return Vd<T, LMUL>(mipp::{fn}(p0, vm0.vm));")
-    # Category 1d: structures of 2 to 4 fields, a register per field (the registers of loadu_unzip2/3/4 are written)
-    elif fn in ("loadu_unzip2", "loadu_unzip3", "loadu_unzip4", "storeu_zip2", "storeu_zip3", "storeu_zip4"):
-        n = int(fn[-1])
-        load = fn.startswith("loadu")
-        typed = ", ".join(f"{'' if load else 'const '}Vd<T, LMUL>& vd{k}" for k in range(n))
-        raw = ", ".join(f"vd{k}.vd" for k in range(n))
-        add("void", fn, f"{'const ' if load else ''}T* p0, {typed}",
-            f"mipp::{fn}(p0, {raw});")
+    res = [overload(f"{callee}({', '.join(raw)})", ", ".join(typed))]
+    mask_params = {"vm0": "const Vm<T, LMUL>& vm0", "vdsrc": "const Vd<T, LMUL>& vdsrc"}
+    for variant, m_names, m_raw in _masked_variants(info["variants"]):
+        res.append(overload(f"mipp::{cpp_fn}<V, T, LMUL>({', '.join(m_raw + raw)})",
+                            ", ".join([mask_params[n] for n in m_names] + typed), variant))
+    return res
 
-    # Category 1a: scalar forms (`sub_vs`, `sub_sv`, `fmadd_vsv`, `cmplt_vs`, `select_vs`... see forms.py): overloads
-    # of the base function (`mipp::sub(r, s)`), the scalars of type T exactly (no promotion: `Vd<int8_t> - 300`
-    # does not compile, as T is deduced from both the register and the scalar).
-    elif info.get("form_of"):
-        ret = "Vm<T, LMUL>" if p["ret"]["type"] == "msk" else "Vd<T, LMUL>"
-        typed_args, raw_args = [], []
-        cnt = {"reg": 0, "msk": 0, "val": 0}
-        for a_type in args:
-            i = cnt[a_type]
-            cnt[a_type] += 1
-            if a_type == "reg":
-                typed_args.append(f"const Vd<T, LMUL>& vd{i}")
-                raw_args.append(f"vd{i}.vd")
-            elif a_type == "msk":
-                typed_args.append(f"const Vm<T, LMUL>& vm{i}")
-                raw_args.append(f"vm{i}.vm")
-            else:
-                typed_args.append(f"const T s{i}")
-                raw_args.append(f"s{i}")
-        typed_str, raw_str = ", ".join(typed_args), ", ".join(raw_args)
-        add(ret, cpp_fn, typed_str,
-            f"return {ret}(mipp::{cpp_fn}({raw_str}));")
-        if is_maskable or is_maskzable:
-            # one overload for the merge and zero masking (V = M or Z), the default is the first variant
-            add(ret, cpp_fn, f"const Vm<T, LMUL>& vm0, {typed_str}",
-                f"return {ret}(mipp::{cpp_fn}<V, T, LMUL>(vm0.vm, {raw_str}));", variant="M" if is_maskable else "Z")
-        if is_masksable:
-            add(ret, cpp_fn, f"const Vm<T, LMUL>& vm0, const Vd<T, LMUL>& vdsrc, {typed_str}",
-                f"return {ret}(mipp::{cpp_fn}<V, T, LMUL>(vm0.vm, vdsrc.vd, {raw_str}));", variant="S")
 
-    # Category 1b: lo / hi / combine (the LMUL of the result differs from the one of the arguments)
-    elif fn in ("lo", "hi", "lo_k", "hi_k"):
-        cls = "Vm" if fn.endswith("_k") else "Vd"
-        mem = "vm" if cls == "Vm" else "vd"
-        call = "lo" if fn.startswith("lo") else "hi"
-        ret = f"{cls}<T, details::lmul_down(LMUL)>"
-        add(ret, cpp_fn, f"const {cls}<T, LMUL>& {mem}0",
-            f"return {ret}({call}({mem}0.{mem}));")
-    elif fn in ("combine", "combine_k"):
-        cls = "Vm" if fn.endswith("_k") else "Vd"
-        mem = "vm" if cls == "Vm" else "vd"
-        ret = f"{cls}<T, details::lmul_up(LMUL)>"
-        add(ret, cpp_fn, f"const {cls}<T, LMUL>& {mem}0, const {cls}<T, LMUL>& {mem}1",
-            f"return {ret}(combine({mem}0.{mem}, {mem}1.{mem}));")
+def _operator_overloads(fn):
+    """Operators of a function of _OBJ_OPERATORS, derived from its prototype."""
+    symbols = _OBJ_OPERATORS.get(fn)
+    info = interfaces[fn]
+    p = info["proto"]
+    args = [a["type"] for a in p["args"]]
+    if not symbols:
+        return []
+    cpp_fn = info.get("cpp_name", fn)
+    cls, mem = ("Vm", "vm") if args[0] == "msk" else ("Vd", "vd")
+    x = f"{cls}<T, LMUL>"
+    ret = f"{'Vm' if p['ret']['type'] == 'msk' else 'Vd'}<T, LMUL>"
+    res = []
 
-    elif fn == "set":
-        add("Vd<T, LMUL>", "set_obj", "const T vals[mipp::N<T, LMUL>()]",
-            "return Vd<T, LMUL>(mipp::set<T, LMUL>(vals));")
+    if len(args) == 1:  # -r, ~r, !m
+        for op in symbols:
+            res.append(Overload(ret, f"operator{op}", f"const {x}& {mem}0", f"return mipp::{cpp_fn}({mem}0);"))
+        return res
 
-    elif fn == "set0":
-        add("Vd<T, LMUL>", "set0_obj", "",
-            "return Vd<T, LMUL>(mipp::set0<T, LMUL>());")
+    op, = symbols
+    assign = ret == x  # no compound assignment for a comparison
+    if args == ["reg", "val"]:  # r << 3: the scalar has the type of the prototype
+        val_t = "int32_t" if p["args"][1]["fixeddatatype"] else "T"
+        res.append(Overload(ret, f"operator{op}", f"const {x}& vd0, const {val_t} val",
+                            f"return mipp::{cpp_fn}(vd0, val);"))
+        res.append(Overload(f"{x}&", f"operator{op}=", f"{x}& vd0, const {val_t} val",
+                            f"vd0 = vd0 {op} val; return vd0;"))
+        return res
 
-    elif fn == "iota":
-        add("Vd<T, LMUL>", "iota_obj", "const T s0",
-            "return Vd<T, LMUL>(mipp::iota<T, LMUL>(s0));")
+    if args not in (["reg", "reg"], ["msk", "msk"]):
+        raise ValueError(f"{fn}: no Object operator '{op}' for the arguments {args}")
+    res.append(Overload(ret, f"operator{op}", f"const {x}& {mem}0, const {x}& {mem}1",
+                        f"return mipp::{cpp_fn}({mem}0, {mem}1);"))
+    if assign:
+        res.append(Overload(f"{x}&", f"operator{op}=", f"{x}& {mem}0, const {x}& {mem}1",
+                            f"{mem}0 = {mem}0 {op} {mem}1; return {mem}0;"))
+    # A scalar operand goes through Vd(T) / Vm(bool), backed by set1 / set1_k, unless another function gives the
+    # operator its scalar operand (`r << 3` is lshift_vs, not lshift)
+    scalar_owner = any(o != fn and op in _OBJ_OPERATORS[o]
+                       and [a["type"] for a in interfaces[o]["proto"]["args"]] == ["reg", "val"]
+                       for o in _OBJ_OPERATORS)
+    if not scalar_owner:
+        val_t, requires = ("bool", ("set1_k",)) if cls == "Vm" else ("T", ("set1",))
+        res.append(Overload(ret, f"operator{op}", f"const {x}& {mem}0, const {val_t} val",
+                            f"return {mem}0 {op} {x}(val);", requires=requires))
+        res.append(Overload(ret, f"operator{op}", f"const {val_t} val, const {x}& {mem}1",
+                            f"return {x}(val) {op} {mem}1;", requires=requires))
+        if assign:
+            res.append(Overload(f"{x}&", f"operator{op}=", f"{x}& {mem}0, const {val_t} val",
+                                f"{mem}0 = {mem}0 {op} {x}(val); return {mem}0;", requires=requires))
+    return res
 
-    elif fn == "firstn":
-        add("Vm<T, LMUL>", "firstn_obj", "const int32_t s0",
-            "return Vm<T, LMUL>(mipp::firstn<T, LMUL>(s0));")
 
-    elif fn == "set0_k":
-        add("Vm<T, LMUL>", "set0_k_obj", "",
-            "return Vm<T, LMUL>(mipp::set0_k<T, LMUL>());")
+def _dst_typed_declarations(fn):
+    """
+    Function whose destination type differs from the type of its arguments (`"par,ret"` datatypes): the C++ Functional
+    function has one name per destination type (`mipp::cvt_int32`), a helper structure dispatches to it. The
+    destination type is a template parameter (`cvt<int32_t>(r)`), or is deduced from the arguments (_OBJ_DEDUCED_DST).
+    """
+    info = interfaces[fn]
+    p = info["proto"]
+    cpp_fn = info.get("cpp_name", fn)
+    cls, mem = ("Vm", "vm") if p["args"][0]["type"] == "msk" else ("Vd", "vd")
+    lmul = _ret_lmul(p)
+    pairs = [dt.split(",") for dt in info["datatypes"]]
+    helper_name = f"{cpp_fn}_{mem}_helper"
 
-    elif fn == "set1":
-        add("Vd<T, LMUL>", "set1_obj", "const T s0",
-            "return Vd<T, LMUL>(mipp::set1<T, LMUL>(s0));")
+    if fn in _OBJ_DEDUCED_DST:
+        # a helper per type of the arguments calls mipp::<fn>_<dst>
+        specs = []
+        for src, dst in sorted(pairs, key=lambda pair: _dst_order(pair[1])):
+            typed, raw, _ = _proto_params(fn, p, elt=_cpp_type(src))
+            specs.append((_cpp_type(src), "int LMUL", f"{cls}<{_cpp_type(dst)}, {lmul}>", ", ".join(typed),
+                          f"return {cls}<{_cpp_type(dst)}, {lmul}>(mipp::{cpp_fn}_{dst}({', '.join(raw)}));"))
+        helper = Helper(helper_name, "typename T_SRC", specs)
+        typed, _, names = _proto_params(fn, p)
+        call = f"details::{_HELPER}<T>::apply({', '.join(names)})"
+        # C++11: the type of the result is written (no deduction of the return type before C++14)
+        return [helper, Overload("auto", cpp_fn, ", ".join(typed), f"return {call};",
+                                 trailing=f"decltype({call})", helper=helper)]
 
-    elif fn == "set1_k":
-        add("Vm<T, LMUL>", "set1_k_obj", "const bool s0",
-            "return Vm<T, LMUL>(mipp::set1_k<T, LMUL>(s0));")
+    typed, raw, names = _proto_params(fn, p, elt="T_SRC")
+    specs = [(_cpp_type(dst), "typename T_SRC, int LMUL", f"{cls}<{_cpp_type(dst)}, {lmul}>", ", ".join(typed),
+              f"return {cls}<{_cpp_type(dst)}, {lmul}>(mipp::{cpp_fn}_{dst}({', '.join(raw)}));")
+             for dst in sorted({dst for _, dst in pairs}, key=_dst_order)]
+    helper = Helper(helper_name, "typename T_DST", specs)
+    return [helper, Overload(f"{cls}<T_DST, {lmul}>", cpp_fn, ", ".join(typed),
+                             f"return details::{_HELPER}<T_DST>::apply({', '.join(names)});",
+                             tparams=("typename T_DST", "typename T_SRC", "int LMUL = 1"), helper=helper)]
 
-    elif fn == "set_k":
-        add("Vm<T, LMUL>", "set_k_obj", "const bool vals[mipp::N<T, LMUL>()]",
-            "return Vm<T, LMUL>(mipp::set_k<T, LMUL>(vals));")
 
-    # Category 2: Store / Memory operations
-    elif fn in ("store", "storeu", "storeu_zip", "storent"):
-        add("void", fn, "T* p0, const Vd<T, LMUL>& vd0",
-            f"mipp::{fn}(p0, vd0.vd);")
-        if is_maskable or is_maskzable:
-            add("void", fn, "const Vm<T, LMUL>& vm0, T* p0, const Vd<T, LMUL>& vd0",
-                f"mipp::{fn}<V, T, LMUL>(vm0.vm, p0, vd0.vd);", variant="M" if is_maskable else "Z")
-    elif fn == "loadu_strided":
-        # the lane i from p0[i * s0]
-        add("Vd<T, LMUL>", f"{fn}_obj", "const T* p0, const int32_t s0",
-            f"return Vd<T, LMUL>(mipp::{fn}<T, LMUL>(p0, s0));")
-    elif fn == "loadu_ff":
-        # first-faulting load: *s0 (when not null) the number of lanes read
-        add("Vd<T, LMUL>", f"{fn}_obj", "const T* p0, int32_t* s0 = nullptr",
-            f"return Vd<T, LMUL>(mipp::{fn}<T, LMUL>(p0, s0));")
-    elif fn == "storeu_strided":
-        # the lane i to p0[i * s0]
-        add("void", fn, "T* p0, const Vd<T, LMUL>& vd0, const int32_t s0",
-            f"mipp::{fn}(p0, vd0.vd, s0);")
-    # gather / scatter: the index (T_IDX, unsigned) has one lane per lane of the data, so its own LMUL when its
-    # width differs from the one of the data (32-bit indices of 64-bit data at LMUL 1: LMUL_IDX = -2). The mask has
-    # the type and the LMUL of the data.
-    elif fn == "gather":
+def _accumulated_declarations(fn):
+    """
+    Function with an accumulator of the type of the result and registers of another type (dot2, dot4, dot4us): one
+    overload per pair of types, the C++ Functional function is mipp::<fn>_<type of the accumulator>. The mask has the
+    type of the accumulator (one lane of the mask per lane of the result).
+    """
+    info = interfaces[fn]
+    p = info["proto"]
+    res = []
+    for par, acc in (dt.split(",") for dt in info["datatypes"]):
+        signed = next(dt for dt, d in datatypes.items()
+                      if d["category"] == "int" and d["n_bits"] == datatypes[par]["n_bits"])
+        c_acc = _cpp_type(acc)
+        typed, raw, _ = _proto_params(fn, p, types={"ret": c_acc, False: _cpp_type(par), "int": _cpp_type(signed)})
+        mask_params = {"vm0": f"const Vm<{c_acc}, LMUL>& vm0", "vdsrc": f"const Vd<{c_acc}, LMUL>& vdsrc"}
+        res.append(Overload(f"Vd<{c_acc}, LMUL>", fn, ", ".join(typed),
+                            f"return Vd<{c_acc}, LMUL>(mipp::{fn}_{acc}({', '.join(raw)}));", tparams=("int LMUL = 1",)))
+        for variant, m_names, m_raw in _masked_variants(info["variants"]):
+            res.append(Overload(
+                f"Vd<{c_acc}, LMUL>", fn, ", ".join([mask_params[n] for n in m_names] + typed),
+                f"return Vd<{c_acc}, LMUL>(mipp::{fn}_{acc}<V, {_cpp_type(par)}, LMUL>({', '.join(m_raw + raw)}));",
+                variant=variant, tparams=("int LMUL = 1",)))
+    return res
+
+
+def _indexed_declarations(fn):
+    """
+    gather / scatter: the index (T_IDX, unsigned) has one lane per lane of the data, so its own LMUL when its width
+    differs from the one of the data (32-bit indices of 64-bit data at LMUL 1: LMUL_IDX = -2). The mask has the type
+    and the LMUL of the data.
+    """
+    ms = interfaces[fn]["variants"]
+    tparams = ("typename T", "typename T_IDX", "int LMUL = 1")
+    idx = "const Vd<T_IDX, details::idx_lmul<T, T_IDX>(LMUL)>& vd0"
+    res = []
+    if fn == "gather":
         # unmasked: deduced from the index, whose LMUL differs from the one of the data
         data_lmul = "details::data_lmul<T, T_IDX>(LMUL_IDX)"
-        idx_tparams = ("typename T", "typename T_IDX", "int LMUL = 1")
-        add(f"Vd<T, {data_lmul}>", "gather", "const T* p0, const Vd<T_IDX, LMUL_IDX>& vd0",
-            f"return Vd<T, {data_lmul}>(mipp::gather(p0, vd0.vd));",
-            tparams=("typename T", "typename T_IDX", "int LMUL_IDX = 1"), lmul=data_lmul)
-        if is_maskzable:
-            add("Vd<T, LMUL>", "gather",
-                "const Vm<T, LMUL>& vm0, const T* p0, const Vd<T_IDX, details::idx_lmul<T, T_IDX>(LMUL)>& vd0",
-                "return Vd<T, LMUL>(mipp::gather<V, T, T_IDX, LMUL>(vm0.vm, p0, vd0.vd));",
-                variant="Z", tparams=idx_tparams)
-        if is_masksable:
-            add("Vd<T, LMUL>", "gather",
-                "const Vm<T, LMUL>& vm0, const Vd<T, LMUL>& vdsrc, const T* p0, "
-                "const Vd<T_IDX, details::idx_lmul<T, T_IDX>(LMUL)>& vd0",
-                "return Vd<T, LMUL>(mipp::gather<V, T, T_IDX, LMUL>(vm0.vm, vdsrc.vd, p0, vd0.vd));",
-                variant="S", tparams=idx_tparams)
+        res.append(Overload(f"Vd<T, {data_lmul}>", "gather", "const T* p0, const Vd<T_IDX, LMUL_IDX>& vd0",
+                            f"return Vd<T, {data_lmul}>(mipp::gather(p0, vd0.vd));",
+                            tparams=("typename T", "typename T_IDX", "int LMUL_IDX = 1"), lmul=data_lmul))
+        mask_params = {"vm0": "const Vm<T, LMUL>& vm0", "vdsrc": "const Vd<T, LMUL>& vdsrc"}
+        for variant, m_names, m_raw in _masked_variants(ms):
+            res.append(Overload(
+                "Vd<T, LMUL>", "gather", ", ".join([mask_params[n] for n in m_names] + ["const T* p0", idx]),
+                f"return Vd<T, LMUL>(mipp::gather<V, T, T_IDX, LMUL>({', '.join(m_raw + ['p0', 'vd0.vd'])}));",
+                variant=variant, tparams=tparams))
     elif fn == "scatter":
-        idx_tparams = ("typename T", "typename T_IDX", "int LMUL = 1")
-        add("void", "scatter",
-            "T* p0, const Vd<T_IDX, details::idx_lmul<T, T_IDX>(LMUL)>& vd0, const Vd<T, LMUL>& vd1",
-            "mipp::scatter(p0, vd0.vd, vd1.vd);", tparams=idx_tparams)
-        if is_maskable or is_maskzable:
-            add("void", "scatter",
-                "const Vm<T, LMUL>& vm0, T* p0, const Vd<T_IDX, details::idx_lmul<T, T_IDX>(LMUL)>& vd0, "
-                "const Vd<T, LMUL>& vd1",
-                "mipp::scatter<V, T, T_IDX, LMUL>(vm0.vm, p0, vd0.vd, vd1.vd);",
-                variant="M" if is_maskable else "Z", tparams=idx_tparams)
-    elif fn == "get":
-        add("T", "get", "const Vd<T, LMUL>& vd0, const size_t idx",
-            "return mipp::get(vd0.vd, idx);")
-    elif fn == "get_k":
-        add("bool", "get", "const Vm<T, LMUL>& vm0, const size_t idx",
-            "return mipp::get(vm0.vm, idx);")
-    elif fn == "getfirst":
-        add("T", "getfirst", "const Vd<T, LMUL>& vd0",
-            "return mipp::getfirst(vd0.vd);")
-
-    # Category 3: Selection (select)
-    elif fn == "select":
-        add("Vd<T, LMUL>", "select", "const Vm<T, LMUL>& vm0, const Vd<T, LMUL>& vd0, const Vd<T, LMUL>& vd1",
-            "return Vd<T, LMUL>(mipp::select(vm0.vm, vd0.vd, vd1.vd));")
-
-    # Category 4: Pure mask operations
-    elif args == ["msk", "msk"]:
-        if fn.startswith("testz"):
-            add(info.get("cpp_ret", "int32_t"), fn, "const Vm<T, LMUL>& vm0, const Vm<T, LMUL>& vm1",
-                f"return mipp::{cpp_fn}(vm0.vm, vm1.vm);")
-        else:
-            add("Vm<T, LMUL>", cpp_fn, "const Vm<T, LMUL>& vm0, const Vm<T, LMUL>& vm1",
-                f"return Vm<T, LMUL>(mipp::{cpp_fn}(vm0.vm, vm1.vm));")
-
-        mask_ops = {
-            "andb_k": ("&", "&="),
-            "orb_k":  ("|", "|="),
-            "xorb_k": ("^", "^="),
-        }
-        if fn in mask_ops:
-            op, op_assign = mask_ops[fn]
-            add("Vm<T, LMUL>", f"operator{op}", "const Vm<T, LMUL>& vm0, const Vm<T, LMUL>& vm1",
-                f"return mipp::{cpp_fn}(vm0, vm1);")
-            add("Vm<T, LMUL>&", f"operator{op_assign}", "Vm<T, LMUL>& vm0, const Vm<T, LMUL>& vm1",
-                f"vm0 = vm0 {op} vm1; return vm0;")
-            # the scalar goes through Vm(bool), backed by set1_k
-            add("Vm<T, LMUL>", f"operator{op}", "const Vm<T, LMUL>& vm0, const bool val",
-                f"return vm0 {op} Vm<T, LMUL>(val);", requires=("set1_k",))
-            add("Vm<T, LMUL>", f"operator{op}", "const bool val, const Vm<T, LMUL>& vm1",
-                f"return Vm<T, LMUL>(val) {op} vm1;", requires=("set1_k",))
-            add("Vm<T, LMUL>&", f"operator{op_assign}", "Vm<T, LMUL>& vm0, const bool val",
-                f"vm0 = vm0 {op} Vm<T, LMUL>(val); return vm0;", requires=("set1_k",))
-
-    elif args == ["msk"] and fn in ("notb_k", "none", "any", "all", "count", "findfirst", "findlast"):
-        ret_t = info.get("cpp_ret", "int32_t") if fn in ("none", "any", "all", "count", "findfirst", "findlast") else "Vm<T, LMUL>"
-        add(ret_t, cpp_fn, "const Vm<T, LMUL>& vm0",
-            f"return {ret_t}(mipp::{cpp_fn}(vm0.vm));")
-        if fn == "notb_k":
-            add("Vm<T, LMUL>", "operator~", "const Vm<T, LMUL>& vm0",
-                f"return mipp::{cpp_fn}(vm0);")
-            add("Vm<T, LMUL>", "operator!", "const Vm<T, LMUL>& vm0",
-                f"return mipp::{cpp_fn}(vm0);")
-
-    # Category 5: Reductions (hadd, hadds, hmin, hmax, hmul)
-    elif cat == "reduction" and args == ["reg"]:
-        add("auto", fn, "const Vd<T, LMUL>& vd0",
-            f"return mipp::{fn}(vd0.vd);", trailing=f"decltype(mipp::{fn}(vd0.vd))")
-        if is_maskzable:
-            add("auto", fn, "const Vm<T, LMUL>& vm0, const Vd<T, LMUL>& vd0",
-                f"return mipp::{fn}<V, T, LMUL>(vm0.vm, vd0.vd);", variant="Z",
-                trailing=f"decltype(mipp::{fn}<V, T, LMUL>(vm0.vm, vd0.vd))")
-
-    # Category 5b: Reductions that also write the extremum through an optional pointer (argmin, argmax)
-    elif cat == "reduction" and args == ["reg", "valout"]:
-        add("auto", fn, "const Vd<T, LMUL>& vd0, T* s0 = nullptr",
-            f"return mipp::{fn}(vd0.vd, s0);", trailing=f"decltype(mipp::{fn}(vd0.vd, s0))")
-        if is_maskzable:
-            add("auto", fn, "const Vm<T, LMUL>& vm0, const Vd<T, LMUL>& vd0, T* s0 = nullptr",
-                f"return mipp::{fn}<V, T, LMUL>(vm0.vm, vd0.vd, s0);", variant="Z",
-                trailing=f"decltype(mipp::{fn}<V, T, LMUL>(vm0.vm, vd0.vd, s0))")
-
-    # Category 6: Comparisons (cmpeq, cmplt, ...) -> return Vm
-    elif fn in operators_order:
-        op = operators_order[fn]["operation"]
-        add("Vm<T, LMUL>", fn, "const Vd<T, LMUL>& vd0, const Vd<T, LMUL>& vd1",
-            f"return Vm<T, LMUL>(mipp::{fn}(vd0.vd, vd1.vd));")
-        if is_maskzable:
-            add("Vm<T, LMUL>", fn, "const Vm<T, LMUL>& vm0, const Vd<T, LMUL>& vd0, const Vd<T, LMUL>& vd1",
-                f"return Vm<T, LMUL>(mipp::{fn}<V, T, LMUL>(vm0.vm, vd0.vd, vd1.vd));", variant="Z")
-        add("Vm<T, LMUL>", f"operator{op}", "const Vd<T, LMUL>& vd0, const Vd<T, LMUL>& vd1",
-            f"return mipp::{fn}(vd0, vd1);")
-        # the scalar goes through Vd(T), backed by set1
-        add("Vm<T, LMUL>", f"operator{op}", "const Vd<T, LMUL>& vd0, const T val",
-            f"return vd0 {op} Vd<T, LMUL>(val);", requires=("set1",))
-        add("Vm<T, LMUL>", f"operator{op}", "const T val, const Vd<T, LMUL>& vd1",
-            f"return Vd<T, LMUL>(val) {op} vd1;", requires=("set1",))
-
-    # Category 7: Conversions & reinterprets
-    elif fn == "tovd":
-        add("Vd<T, LMUL>", "tovd", "const Vm<T, LMUL>& vm0",
-            "return Vd<T, LMUL>(mipp::tovd(vm0.vm));")
-    elif fn == "tovm" or (p["ret"]["type"] == "msk" and args == ["reg"] and not is_maskable):  # signbit, isnan...
-        add("Vm<T, LMUL>", fn, "const Vd<T, LMUL>& vd0",
-            f"return Vm<T, LMUL>(mipp::{fn}(vd0.vd));")
-    elif fn in ("cast", "cast_k"):
-        cls, mem = ("Vm", "vm") if fn == "cast_k" else ("Vd", "vd")
-        types_map = [
-            ("double", "float64"),
-            ("float", "float32"),
-            ("int64_t", "int64"),
-            ("uint64_t", "uint64"),
-            ("int32_t", "int32"),
-            ("uint32_t", "uint32"),
-            ("int16_t", "int16"),
-            ("uint16_t", "uint16"),
-            ("int8_t", "int8"),
-            ("uint8_t", "uint8"),
-        ]
-        helper = Helper(f"cast_{mem}_helper", "typename T_DST", [
-            (c_t, "typename T_SRC, int LMUL", f"{cls}<{c_t}, LMUL>", f"const {cls}<T_SRC, LMUL>& {mem}0",
-             f"return {cls}<{c_t}, LMUL>(mipp::cast_{f_suffix}({mem}0.{mem}));")
-            for c_t, f_suffix in types_map])
-        decls.append(helper)
-        add(f"{cls}<T_DST, LMUL>", "cast", f"const {cls}<T_SRC, LMUL>& {mem}0",
-            f"return details::{_HELPER}<T_DST>::apply({mem}0);",
-            tparams=("typename T_DST", "typename T_SRC", "int LMUL = 1"), helper=helper)
-    elif fn in ("cvt", "cvtceil", "cvtfloor", "cvtround", "cvtroundeven", "wpadd"):
-        # cvt<T_DST>(vd0), and the conversions with a rounding (floating-point -> integer of the same size only)
-        types_map = [
-            ("double", "float64"),
-            ("float", "float32"),
-            ("int64_t", "int64"),
-            ("uint64_t", "uint64"),
-            ("int32_t", "int32"),
-            ("uint32_t", "uint32"),
-            ("int16_t", "int16"),
-            ("uint16_t", "uint16"),
-            ("int8_t", "int8"),
-            ("uint8_t", "uint8"),
-        ]
-        if fn == "wpadd":
-            # the sums of the neighbors: integers twice as wide as the source
-            types_map = [t for t in types_map if t[1] in ("int64", "uint64", "int32", "uint32", "int16", "uint16")]
-        elif fn != "cvt":
-            types_map = [t for t in types_map if t[1] in ("int64", "uint64", "int32", "uint32")]
-        helper = Helper(f"{fn}_vd_helper", "typename T_DST", [
-            (c_t, "typename T_SRC, int LMUL", f"Vd<{c_t}, LMUL>", "const Vd<T_SRC, LMUL>& vd0",
-             f"return Vd<{c_t}, LMUL>(mipp::{fn}_{f_suffix}(vd0.vd));")
-            for c_t, f_suffix in types_map])
-        decls.append(helper)
-        add("Vd<T_DST, LMUL>", fn, "const Vd<T_SRC, LMUL>& vd0",
-            f"return details::{_HELPER}<T_DST>::apply(vd0);",
-            tparams=("typename T_DST", "typename T_SRC", "int LMUL = 1"), helper=helper)
-    elif fn == "wcvt":
-        types_map = [
-            ("double", "float64"),
-            ("int64_t", "int64"),
-            ("uint64_t", "uint64"),
-            ("int32_t", "int32"),
-            ("uint32_t", "uint32"),
-            ("int16_t", "int16"),
-            ("uint16_t", "uint16"),
-        ]
-        helper = Helper("wcvt_vd_helper", "typename T_DST", [
-            (c_t, "typename T_SRC, int LMUL", f"Vd<{c_t}, details::lmul_up(LMUL)>", "const Vd<T_SRC, LMUL>& vd0",
-             f"return Vd<{c_t}, details::lmul_up(LMUL)>(mipp::wcvt_{f_suffix}(vd0.vd));")
-            for c_t, f_suffix in types_map])
-        decls.append(helper)
-        add("Vd<T_DST, details::lmul_up(LMUL)>", "wcvt", "const Vd<T_SRC, LMUL>& vd0",
-            f"return details::{_HELPER}<T_DST>::apply(vd0);",
-            tparams=("typename T_DST", "typename T_SRC", "int LMUL = 1"), helper=helper)
-    elif fn in ("dot2", "dot4", "dot4us"):
-        # an accumulator of 32-bit lanes and two registers of 16 / 8-bit lanes of the same size (same LMUL): one
-        # overload per pair of types, the C++ function is mipp::<fn>_<type of the accumulator>
-        pairs = {"dot2": [("int16_t", "int16_t", "int32_t", "int32"), ("uint16_t", "uint16_t", "uint32_t", "uint32")],
-                 "dot4": [("int8_t", "int8_t", "int32_t", "int32"), ("uint8_t", "uint8_t", "uint32_t", "uint32")],
-                 "dot4us": [("uint8_t", "int8_t", "int32_t", "int32")]}[fn]
-        for c_a, c_b, c_acc, f_suffix in pairs:
-            typed = f"const Vd<{c_acc}, LMUL>& vd0, const Vd<{c_a}, LMUL>& vd1, const Vd<{c_b}, LMUL>& vd2"
-            add(f"Vd<{c_acc}, LMUL>", fn, typed,
-                f"return Vd<{c_acc}, LMUL>(mipp::{fn}_{f_suffix}(vd0.vd, vd1.vd, vd2.vd));",
-                tparams=("int LMUL = 1",))
-            # masked variants: the mask has the type of the accumulator (one lane of the mask per lane of the result)
-            add(f"Vd<{c_acc}, LMUL>", fn, f"const Vm<{c_acc}, LMUL>& vm0, {typed}",
-                f"return Vd<{c_acc}, LMUL>(mipp::{fn}_{f_suffix}<V, {c_a}, LMUL>(vm0.vm, vd0.vd, vd1.vd, vd2.vd));",
-                variant="M", tparams=("int LMUL = 1",))
-            add(f"Vd<{c_acc}, LMUL>", fn, f"const Vm<{c_acc}, LMUL>& vm0, const Vd<{c_acc}, LMUL>& vdsrc, {typed}",
-                f"return Vd<{c_acc}, LMUL>(mipp::{fn}_{f_suffix}<V, {c_a}, LMUL>(vm0.vm, vdsrc.vd, vd0.vd, vd1.vd, vd2.vd));",
-                variant="S", tparams=("int LMUL = 1",))
-    elif fn == "wmul":
-        # the type of the result is the one twice as wide as the arguments: deduced, a helper per type of the
-        # arguments calls mipp::wmul_<dst>
-        types_map = [
-            ("float", "double", "float64"),
-            ("int32_t", "int64_t", "int64"),
-            ("uint32_t", "uint64_t", "uint64"),
-            ("int16_t", "int32_t", "int32"),
-            ("uint16_t", "uint32_t", "uint32"),
-            ("int8_t", "int16_t", "int16"),
-            ("uint8_t", "uint16_t", "uint16"),
-        ]
-        helper = Helper("wmul_vd_helper", "typename T_SRC", [
-            (c_src, "int LMUL", f"Vd<{c_dst}, details::lmul_up(LMUL)>",
-             f"const Vd<{c_src}, LMUL>& vd0, const Vd<{c_src}, LMUL>& vd1",
-             f"return Vd<{c_dst}, details::lmul_up(LMUL)>(mipp::wmul_{f_suffix}(vd0.vd, vd1.vd));")
-            for c_src, c_dst, f_suffix in types_map])
-        decls.append(helper)
-        # C++11: the type of the result is written (no deduction of the return type before C++14)
-        add("auto", "wmul", "const Vd<T, LMUL>& vd0, const Vd<T, LMUL>& vd1",
-            f"return details::{_HELPER}<T>::apply(vd0, vd1);",
-            trailing=f"decltype(details::{_HELPER}<T>::apply(vd0, vd1))", helper=helper)
-
-    elif fn in ("ncvt", "ncvts", "ncvtsrshiftround"):
-        # ncvtsrshiftround: the count s0 of the rounding shift as a second argument
-        # ncvt (truncating) and ncvts (saturating, integers only): the destination type is a template
-        # parameter, dispatched to mipp::<fn>_<dst> by a helper structure
-        sarg, scall = (", const int32_t s0", ", s0") if fn == "ncvtsrshiftround" else ("", "")
-        types_map = [
-            ("float", "float32"),
-            ("int32_t", "int32"),
-            ("uint32_t", "uint32"),
-            ("int16_t", "int16"),
-            ("uint16_t", "uint16"),
-            ("int8_t", "int8"),
-            ("uint8_t", "uint8"),
-        ]
-        if fn in ("ncvts", "ncvtsrshiftround"):
-            types_map = types_map[1:]
-        helper = Helper(f"{fn}_vd_helper", "typename T_DST", [
-            (c_t, "typename T_SRC, int LMUL", f"Vd<{c_t}, details::lmul_down(LMUL)>",
-             f"const Vd<T_SRC, LMUL>& vd0{sarg}",
-             f"return Vd<{c_t}, details::lmul_down(LMUL)>(mipp::{fn}_{f_suffix}(vd0.vd{scall}));")
-            for c_t, f_suffix in types_map])
-        decls.append(helper)
-        add("Vd<T_DST, details::lmul_down(LMUL)>", fn, f"const Vd<T_SRC, LMUL>& vd0{sarg}",
-            f"return details::{_HELPER}<T_DST>::apply(vd0{scall});",
-            tparams=("typename T_DST", "typename T_SRC", "int LMUL = 1"), helper=helper)
-
-    # Category 8: General Register Operations (1-arg, 2-arg, 3-arg, shifts)
+        res.append(Overload("void", "scatter", f"T* p0, {idx}, const Vd<T, LMUL>& vd1",
+                            "mipp::scatter(p0, vd0.vd, vd1.vd);", tparams=tparams))
+        if ms.is_maskable() or ms.is_maskzable():
+            res.append(Overload("void", "scatter", f"const Vm<T, LMUL>& vm0, T* p0, {idx}, const Vd<T, LMUL>& vd1",
+                                "mipp::scatter<V, T, T_IDX, LMUL>(vm0.vm, p0, vd0.vd, vd1.vd);",
+                                variant="M" if ms.is_maskable() else "Z", tparams=tparams))
     else:
-        cnt_reg = 0
-        cnt_val = 0
-        typed_args = []
-        raw_args = []
-        for a in p["args"]:
-            a_type = a["type"]
-            if a_type == "reg":
-                arg_name = f"vd{cnt_reg}"
-                cnt_reg += 1
-                typed_args.append(f"const Vd<T, LMUL>& {arg_name}")
-                raw_args.append(f"{arg_name}.vd")
-            elif a_type == "val":
-                # a count of lanes or of bits (int32_t), or a scalar of the type of the register (insert)
-                arg_name = f"s{cnt_val}"
-                cnt_val += 1
-                typed_args.append(f"const {'T' if a.get('fixeddatatype') is False else 'int32_t'} {arg_name}")
-                raw_args.append(arg_name)
+        raise ValueError(f"{fn}: no Object overload for this function with a register of indices")
+    return res
 
-        typed_str = ", ".join(typed_args)
-        raw_str = ", ".join(raw_args)
 
-        # 1. Free function overload (`cpp_fn`: name in the C++ APIs, `lshift` for `lshift_vs`)
-        add("Vd<T, LMUL>", cpp_fn, typed_str,
-            f"return Vd<T, LMUL>(mipp::{cpp_fn}({raw_str}));")
+def _imm_overload(fn):
+    """
+    Immediate version (`"imm"` of the registry, see codegen/imm.py): `mipp::slide<3>(a, b)`, the C++ Functional
+    template of the same name on the registers. The integer argument is the template parameter.
+    """
+    info = interfaces[fn]
+    p = info["proto"]
+    cpp_fn = info.get("cpp_name", fn)
+    ret_t = (info.get("cpp_ret") or "T") if p["ret"]["type"] == "val" else "Vd<T, LMUL>"
+    typed, raw, _ = _proto_params(fn, {"args": [a for a in p["args"] if a["type"] in ("reg", "msk")]})
+    call = f"mipp::{cpp_fn}<S>({', '.join(raw)})"
+    return Overload(ret_t, cpp_fn, ", ".join(typed),
+                    f"return {call if p['ret']['type'] == 'val' else ret_t + '(' + call + ')'};",
+                    tparams=("int S", "typename T", "int LMUL = 1"))
 
-        # 2. Masked overloads
-        if is_maskable:
-            add("Vd<T, LMUL>", cpp_fn, f"const Vm<T, LMUL>& vm0, {typed_str}",
-                f"return Vd<T, LMUL>(mipp::{cpp_fn}<V, T, LMUL>(vm0.vm, {raw_str}));", variant="M")
-        if is_masksable:
-            add("Vd<T, LMUL>", cpp_fn, f"const Vm<T, LMUL>& vm0, const Vd<T, LMUL>& vdsrc, {typed_str}",
-                f"return Vd<T, LMUL>(mipp::{cpp_fn}<V, T, LMUL>(vm0.vm, vdsrc.vd, {raw_str}));", variant="S")
 
-        # 3. Operators
-        if fn in all_binary_ops and args == ["reg", "reg"]:
-            op_info = all_binary_ops[fn]
-            op = op_info["operation"]
-            op_assign = op_info["option"]
-
-            add("Vd<T, LMUL>", f"operator{op}", "const Vd<T, LMUL>& vd0, const Vd<T, LMUL>& vd1",
-                f"return mipp::{fn}(vd0, vd1);")
-            add("Vd<T, LMUL>&", f"operator{op_assign}", "Vd<T, LMUL>& vd0, const Vd<T, LMUL>& vd1",
-                f"vd0 = vd0 {op} vd1; return vd0;")
-            # the scalar goes through Vd(T), backed by set1
-            add("Vd<T, LMUL>", f"operator{op}", "const Vd<T, LMUL>& vd0, const T val",
-                f"return vd0 {op} Vd<T, LMUL>(val);", requires=("set1",))
-            add("Vd<T, LMUL>", f"operator{op}", "const T val, const Vd<T, LMUL>& vd1",
-                f"return Vd<T, LMUL>(val) {op} vd1;", requires=("set1",))
-            add("Vd<T, LMUL>&", f"operator{op_assign}", "Vd<T, LMUL>& vd0, const T val",
-                f"vd0 = vd0 {op} Vd<T, LMUL>(val); return vd0;", requires=("set1",))
-
-        elif fn in ("lshift_vs", "rshift_vs"):
-            # same count for every lane: `r << 3`
-            op = "<<" if fn == "lshift_vs" else ">>"
-            add("Vd<T, LMUL>", f"operator{op}", "const Vd<T, LMUL>& vd0, const int32_t val",
-                f"return mipp::{cpp_fn}(vd0, val);")
-            add("Vd<T, LMUL>&", f"operator{op}=", "Vd<T, LMUL>& vd0, const int32_t val",
-                f"vd0 = vd0 {op} val; return vd0;")
-
-        elif fn in ("lshift", "rshift"):
-            # count of each lane in a register: `r << n`
-            op = "<<" if fn == "lshift" else ">>"
-            add("Vd<T, LMUL>", f"operator{op}", "const Vd<T, LMUL>& vd0, const Vd<T, LMUL>& vd1",
-                f"return mipp::{fn}(vd0, vd1);")
-            add("Vd<T, LMUL>&", f"operator{op}=", "Vd<T, LMUL>& vd0, const Vd<T, LMUL>& vd1",
-                f"vd0 = vd0 {op} vd1; return vd0;")
-
-        elif fn == "neg":
-            add("Vd<T, LMUL>", "operator-", "const Vd<T, LMUL>& vd0",
-                "return mipp::neg(vd0);")
-
-        elif fn == "notb":
-            add("Vd<T, LMUL>", "operator~", "const Vd<T, LMUL>& vd0",
-                "return mipp::notb(vd0);")
-
-    # Immediate version (`"imm"` of the registry, see codegen/imm.py): `mipp::slide<3>(a, b)`, the C++ Functional
-    # template of the same name on the registers
+def _obj_declarations(fn):
+    """
+    Declarations (Overload and Helper) of the Object API for the function `fn`, in the order of the headers. They are
+    derived from the prototype and from the datatypes of the function in the registry.
+    """
+    info = interfaces[fn]
+    p = info["proto"]
+    if any(a.get("lmul") == "ratio" for a in p["args"]):
+        decls = _indexed_declarations(fn)
+    elif "," in info["datatypes"][0]:
+        if any(a["fixeddatatype"] == "ret" for a in p["args"]):
+            decls = _accumulated_declarations(fn)
+        else:
+            decls = _dst_typed_declarations(fn)
+    else:
+        decls = _function_overloads(fn) + _operator_overloads(fn)
     if info.get("imm"):
-        ret_t = (info.get("cpp_ret") or "T") if p["ret"]["type"] == "val" else "Vd<T, LMUL>"
-        typed, raw, cnt = [], [], {"reg": 0, "msk": 0}
-        for a in args:  # the registers and masks; the integer argument is the template parameter
-            if a in cnt:
-                name = ("vd" if a == "reg" else "vm") + str(cnt[a])
-                cnt[a] += 1
-                typed.append(f"const {'Vd' if a == 'reg' else 'Vm'}<T, LMUL>& {name}")
-                raw.append(f"{name}.{'vd' if a == 'reg' else 'vm'}")
-        typed, raw = ", ".join(typed), ", ".join(raw)
-        call = f"mipp::{cpp_fn}<S>({raw})"
-        add(ret_t, cpp_fn, typed,
-            f"return {call if p['ret']['type'] == 'val' else ret_t + '(' + call + ')'};",
-            tparams=("int S", "typename T", "int LMUL = 1"))
-
+        decls.append(_imm_overload(fn))
     return decls
 
 
