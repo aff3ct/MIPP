@@ -156,6 +156,9 @@ def _load_funcs_registry():
             if "lmul" in arg:
                 # "ratio": LMUL of an index of gather / scatter (see name_builder.resolve_arg_lmul)
                 c_arg["lmul"] = arg["lmul"]
+            if "cpp_type" in arg:
+                # type in the C++ APIs (bool for the lanes of a mask)
+                c_arg["cpp_type"] = arg["cpp_type"]
             cleaned_proto["args"].append(c_arg)
         protos[k] = cleaned_proto
 
@@ -183,6 +186,12 @@ def _load_funcs_registry():
             # return type of the C++ APIs (bool for the tests of masks), on a copy of the shared prototype
             interfaces[k]["proto"] = dict(interfaces[k]["proto"], cpp_ret=v["cpp_ret"])
             interfaces[k]["cpp_ret"] = v["cpp_ret"]
+        if "operator" in v:
+            # operators of the C++ Object API, as a tuple of symbols
+            interfaces[k]["operator"] = (v["operator"],) if isinstance(v["operator"], str) else tuple(v["operator"])
+        if v.get("obj_deduce_dst"):
+            # the C++ Object function deduces its destination type from its arguments
+            interfaces[k]["obj_deduce_dst"] = True
         if forms.FORM_OF_KEY in v:
             # scalar form: name of the base function and form ("vs", "sv"...)
             interfaces[k][forms.FORM_OF_KEY] = v[forms.FORM_OF_KEY]

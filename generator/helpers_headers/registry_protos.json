@@ -94,7 +94,23 @@
             {
                 "type": "Nele",
                 "fixeddatatype": "int32",
-                "charac": "RO"
+                "charac": "RO",
+                "cpp_type": "bool"
+            }
+        ]
+    },
+    "ret_msk_1arg_bool": {
+        "ret": {
+            "type": "msk",
+            "fixeddatatype": false,
+            "charac": "WO"
+        },
+        "args": [
+            {
+                "type": "val",
+                "fixeddatatype": "int32",
+                "charac": "RO",
+                "cpp_type": "bool"
             }
         ]
     },

@@ -29,7 +29,8 @@
         "datatypes": "all_datatypes",
         "horizontal": false,
         "variants": ["u", "m", "z", "s"],
-        "forms": ["vs"]
+        "forms": ["vs"],
+        "operator": "+"
     },
     "adds": {
         "proto_ref": "ret_reg_2args_reg",
@@ -51,14 +52,16 @@
         "datatypes": "all_datatypes",
         "horizontal": false,
         "variants": ["u", "m", "z", "s"],
-        "forms": ["vs"]
+        "forms": ["vs"],
+        "operator": "&"
     },
     "andb_k": {
         "proto_ref": "ret_msk_2args_msk",
         "datatypes": "all_datatypes",
         "horizontal": false,
         "variants": ["u"],
-        "cpp_name": "andb"
+        "cpp_name": "andb",
+        "operator": "&"
     },
     "andnb": {
         "proto_ref": "ret_reg_2args_reg",
@@ -214,42 +217,48 @@
         "datatypes": "all_datatypes",
         "horizontal": false,
         "variants": ["u", "z"],
-        "forms": ["vs"]
+        "forms": ["vs"],
+        "operator": "=="
     },
     "cmpge": {
         "proto_ref": "ret_msk_2args_reg",
         "datatypes": "all_datatypes",
         "horizontal": false,
         "variants": ["u", "z"],
-        "forms": ["vs", "sv"]
+        "forms": ["vs", "sv"],
+        "operator": ">="
     },
     "cmpgt": {
         "proto_ref": "ret_msk_2args_reg",
         "datatypes": "all_datatypes",
         "horizontal": false,
         "variants": ["u", "z"],
-        "forms": ["vs", "sv"]
+        "forms": ["vs", "sv"],
+        "operator": ">"
     },
     "cmple": {
         "proto_ref": "ret_msk_2args_reg",
         "datatypes": "all_datatypes",
         "horizontal": false,
         "variants": ["u", "z"],
-        "forms": ["vs", "sv"]
+        "forms": ["vs", "sv"],
+        "operator": "<="
     },
     "cmplt": {
         "proto_ref": "ret_msk_2args_reg",
         "datatypes": "all_datatypes",
         "horizontal": false,
         "variants": ["u", "z"],
-        "forms": ["vs", "sv"]
+        "forms": ["vs", "sv"],
+        "operator": "<"
     },
     "cmpneq": {
         "proto_ref": "ret_msk_2args_reg",
         "datatypes": "all_datatypes",
         "horizontal": false,
         "variants": ["u", "z"],
-        "forms": ["vs"]
+        "forms": ["vs"],
+        "operator": "!="
     },
     "cmul": {
         "proto_ref": "ret_reg_2args_reg_noldiv",
@@ -366,7 +375,8 @@
         "datatypes": "all_float",
         "horizontal": false,
         "variants": ["u", "m", "z", "s"],
-        "forms": ["vs", "sv"]
+        "forms": ["vs", "sv"],
+        "operator": "/"
     },
     "div2": {
         "proto_ref": "ret_reg_1arg_reg",
@@ -720,7 +730,8 @@
         "proto_ref": "ret_reg_2args_reg",
         "datatypes": "all_int_uint",
         "horizontal": false,
-        "variants": ["u", "m", "z", "s"]
+        "variants": ["u", "m", "z", "s"],
+        "operator": "<<"
     },
     "lshift_vs": {
         "imm": "lt_bits",
@@ -728,7 +739,8 @@
         "datatypes": "all_datatypes",
         "horizontal": false,
         "variants": ["u", "m", "z", "s"],
-        "cpp_name": "lshift"
+        "cpp_name": "lshift",
+        "operator": "<<"
     },
     "max": {
         "proto_ref": "ret_reg_2args_reg",
@@ -755,7 +767,8 @@
         "datatypes": "all_datatypes",
         "horizontal": false,
         "variants": ["u", "m", "z", "s"],
-        "forms": ["vs"]
+        "forms": ["vs"],
+        "operator": "*"
     },
     "mulhi": {
         "proto_ref": "ret_reg_2args_reg",
@@ -788,7 +801,8 @@
             "all_float"
         ],
         "horizontal": false,
-        "variants": ["u", "m", "z", "s"]
+        "variants": ["u", "m", "z", "s"],
+        "operator": "-"
     },
     "none": {
         "main_category": "reduction",
@@ -802,28 +816,32 @@
         "proto_ref": "ret_reg_1arg_reg",
         "datatypes": "all_datatypes",
         "horizontal": false,
-        "variants": ["u", "m", "z", "s"]
+        "variants": ["u", "m", "z", "s"],
+        "operator": "~"
     },
     "notb_k": {
         "proto_ref": "ret_msk_1arg_msk",
         "datatypes": "all_datatypes",
         "horizontal": false,
         "variants": ["u"],
-        "cpp_name": "notb"
+        "cpp_name": "notb",
+        "operator": ["~", "!"]
     },
     "orb": {
         "proto_ref": "ret_reg_2args_reg",
         "datatypes": "all_datatypes",
         "horizontal": false,
         "variants": ["u", "m", "z", "s"],
-        "forms": ["vs"]
+        "forms": ["vs"],
+        "operator": "|"
     },
     "orb_k": {
         "proto_ref": "ret_msk_2args_msk",
         "datatypes": "all_datatypes",
         "horizontal": false,
         "variants": ["u"],
-        "cpp_name": "orb"
+        "cpp_name": "orb",
+        "operator": "|"
     },
     "permute": {
         "domain": {"vd1": "lt_n"},
@@ -956,7 +974,8 @@
         "proto_ref": "ret_reg_2args_reg",
         "datatypes": "all_int_uint",
         "horizontal": false,
-        "variants": ["u", "m", "z", "s"]
+        "variants": ["u", "m", "z", "s"],
+        "operator": ">>"
     },
     "rshift_vs": {
         "imm": "lt_bits",
@@ -964,7 +983,8 @@
         "datatypes": "all_datatypes",
         "horizontal": false,
         "variants": ["u", "m", "z", "s"],
-        "cpp_name": "rshift"
+        "cpp_name": "rshift",
+        "operator": ">>"
     },
     "rshiftl": {
         "domain": {"vd1": "lt_bits"},
@@ -1040,7 +1060,7 @@
         "variants": ["u"]
     },
     "set1_k": {
-        "proto_ref": "ret_msk_1arg_i32",
+        "proto_ref": "ret_msk_1arg_bool",
         "datatypes": "all_datatypes",
         "horizontal": false,
         "variants": ["u"]
@@ -1199,7 +1219,8 @@
         "datatypes": "all_datatypes",
         "horizontal": false,
         "variants": ["u", "m", "z", "s"],
-        "forms": ["vs", "sv"]
+        "forms": ["vs", "sv"],
+        "operator": "-"
     },
     "subs": {
         "proto_ref": "ret_reg_2args_reg",
@@ -1331,7 +1352,8 @@
         "proto_ref": "ret_reg_2args_reg_lmul_up_conv",
         "datatypes": "all_datatypes_widenning",
         "horizontal": false,
-        "variants": ["u"]
+        "variants": ["u"],
+        "obj_deduce_dst": true
     },
     "wpadd": {
         "proto_ref": "ret_reg_1arg_reg",
@@ -1344,14 +1366,16 @@
         "datatypes": "all_datatypes",
         "horizontal": false,
         "variants": ["u", "m", "z", "s"],
-        "forms": ["vs"]
+        "forms": ["vs"],
+        "operator": "^"
     },
     "xorb_k": {
         "proto_ref": "ret_msk_2args_msk",
         "datatypes": "all_datatypes",
         "horizontal": false,
         "variants": ["u"],
-        "cpp_name": "xorb"
+        "cpp_name": "xorb",
+        "operator": "^"
     },
     "xorsign": {
         "proto_ref": "ret_reg_2args_reg",

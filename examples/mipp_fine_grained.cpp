@@ -17,7 +17,7 @@
 #include <mipp/obj/fun/u/m1/add.hpp>
 #include <mipp/obj/fun/u/m1/cmpeq.hpp>
 #include <mipp/obj/fun/u/m1/hadd.hpp>
-#include <mipp/obj/fun/u/m1/cast.hpp>   // also exercises the `cast_k` partner pulled at the same granule
+#include <mipp/obj/fun/u/m1/cast.hpp>   // cast of a register (the cast of a mask is the `cast_k` atom)
 #include <mipp/obj/fun/u/m1/cvt.hpp>
 // Vd/Vm members are backed by obj atoms (not pulled by obj/common.hpp): include what you use.
 #include <mipp/obj/fun/u/m1/set1.hpp>    // Vd(T), Vd = T
@@ -101,7 +101,7 @@ int main(int argc, char** argv)
 	for (int i = 0; i < N; i++) sum += a[i];
 	CHECK(mipp::hadd(ra) == sum);
 
-	// cast (float <-> int32 bit reinterpretation) round trip, goes through the `cast_k` partner overloads
+	// cast (float <-> int32 bit reinterpretation) round trip
 	const mipp::Vd<int32_t, 1> ri = mipp::cast<int32_t>(ra);
 	const mipp::Vd<float, 1> rf = mipp::cast<float>(ri);
 	mipp::storeu(c, rf);

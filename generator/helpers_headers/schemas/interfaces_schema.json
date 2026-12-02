@@ -65,6 +65,26 @@
                 "type": "string",
                 "enum": ["bool"]
             },
+            "operator": {
+                "description": "Operator of the C++ Object API that calls the function: `\"+\"` on `add` gives `a + b`. A list when the function has several (`[\"~\", \"!\"]` on `notb_k`). The overloads are derived from the prototype: a function of two registers (or two masks) that returns a register also gets the compound assignment (`a += b`) and the scalar operands (`a + 2`, `2 + a`, `a += 2`), a comparison only the scalar operands, a function of a register and a value takes the value as it is (`a << 3` on `lshift_vs`, which then owns the scalar operand of `<<`), and a function of one argument is a unary operator (`-a`). Not inherited by the scalar forms.",
+                "anyOf": [
+                    {
+                        "type": "string"
+                    },
+                    {
+                        "type": "array",
+                        "minItems": 1,
+                        "uniqueItems": true,
+                        "items": {
+                            "type": "string"
+                        }
+                    }
+                ]
+            },
+            "obj_deduce_dst": {
+                "description": "Functions with `\"par,ret\"` datatypes only (a destination type different from the one of the arguments). `true`: the C++ Object function deduces the destination type from its arguments (`wmul(a, b)`), which requires one destination per type of the arguments. Default `false`: the destination type is a template parameter (`wcvt<int64_t>(a)`).",
+                "type": "boolean"
+            },
             "forms": {
                 "description": "Scalar forms of the function (see [Scalar Forms](../../../user/scalar_forms.md)): one string per form, with one letter per data register argument of the prototype, `v` (register) or `s` (scalar of the type of the function, broadcast to every lane). `\"forms\": [\"vs\", \"sv\"]` on `sub` gives `sub_vs(r, s)` and `sub_sv(s, r)` (C: `mipp_sub_vs_float32`, C++: overloads of `mipp::sub`). Each form is a function of its own, derived when the registry is loaded (`helpers_headers/forms.py`): prototype, category, scalar reference and a generic Level 2 body (the base function with the scalar broadcast), whose level is the one of the base. The all-`v` form is the base function itself.",
                 "type": "array",

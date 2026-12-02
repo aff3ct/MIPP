@@ -132,6 +132,8 @@ def expand_interfaces(raw_protos, raw_interfaces):
             f_iface["cpp_name"] = iface.get("cpp_name", func)
             f_iface[FORM_OF_KEY] = func
             f_iface[FORM_KEY] = form
+            # the operator belongs to the base function, which derives its scalar operands itself
+            f_iface.pop("operator", None)
             if "domain" in f_iface:
                 # the constraint follows its register, renamed (vd1 of `vs` is s0)
                 names = arg_renaming(form)

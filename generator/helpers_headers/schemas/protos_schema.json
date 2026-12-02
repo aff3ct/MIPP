@@ -111,6 +111,11 @@
                             "const": "stride"
                         }
                     ]
+                },
+                "cpp_type": {
+                    "description": "Arguments of type `val` or `Nele` only. Type of the argument in the C++ APIs when it differs from the one of the C API: `bool` for the lanes of a mask (`set1_k`, `set_k`), which the C functions take as `int32_t`.",
+                    "type": "string",
+                    "enum": ["bool"]
                 }
             },
             "required": [

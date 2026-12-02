@@ -16,7 +16,7 @@ from typing import Optional
 
 from registry import interfaces, categories
 from name_builder import LMUL_DIRS
-from tools import datatypes, operators_arithm, operators_binary, operators_order, is_defined_for_lmul, resolve_ret_lmul
+from tools import datatypes, is_defined_for_lmul, resolve_ret_lmul
 from include_gen import _match_category
 
 
@@ -33,14 +33,6 @@ def generate_obj_common(output_dir="../include", fine=False):
     with open(common_path, "w", encoding="utf-8") as f:
         f.write(content)
 
-
-# Obj functions whose body historically pulls the obj body of their mask partner (`_k`)
-# so that a single name (e.g. `cast`) works for both registers and masks.
-_OBJ_PARTNERS = {
-    "andb": "andb_k", "orb": "orb_k", "xorb": "xorb_k", "notb": "notb_k", "andnb": "andnb_k",
-    "get": "get_k",
-    "cast": "cast_k",
-}
 
 # Fine mode: the obj atom (variant u) of these functions also specialises, per LMUL, the trait that backs the
 # matching Vd/Vm member (see templates/mipp_obj_fine.tpl.hpp).
@@ -140,33 +132,6 @@ class Overload:
         return res
 
 
-# Operators of the Object API: function of the registry -> symbols. The overloads are derived from the prototype of the
-# function (see _operator_overloads).
-_OBJ_OPERATORS = {fn: (op["operation"],)
-                  for table in (operators_arithm, operators_binary, operators_order) for fn, op in table.items()}
-_OBJ_OPERATORS.update({
-    "lshift": ("<<",), "rshift": (">>",),        # count of each lane in a register: `r << n`
-    "lshift_vs": ("<<",), "rshift_vs": (">>",),  # same count for every lane: `r << 3`
-    "neg": ("-",),
-    "notb": ("~",),
-    "andb_k": ("&",), "orb_k": ("|",), "xorb_k": ("^",),
-    "notb_k": ("~", "!"),
-})
-
-# Parameters whose C++ type is not the one of the prototype: (function, position) -> (parameter, argument of the call)
-_OBJ_PARAMS = {
-    ("get", 1): ("const size_t idx", "idx"),
-    ("get_k", 1): ("const size_t idx", "idx"),
-    # a bool per lane (the C functions take int32_t values)
-    ("set1_k", 0): ("const bool s0", "s0"),
-    ("set_k", 0): ("const bool vals[mipp::N<T, LMUL>()]", "vals"),
-}
-
-# Functions with a destination type different from the type of the arguments, where it is deduced from the arguments
-# (`wmul(a, b)`) instead of being a template parameter (`wcvt<int64_t>(a)`)
-_OBJ_DEDUCED_DST = ("wmul",)
-
-
 def _cpp_type(dt):
     """C++ name of a datatype of the registry in the Object headers."""
     return {"float64": "double", "float32": "float"}.get(dt, f"{dt}_t")
@@ -177,6 +142,18 @@ def _dst_order(dt):
     widest to the narrowest (signed before unsigned)."""
     d = datatypes[dt]
     return (d["category"] != "float", -d["n_bits"], d["category"] == "uint")
+
+
+def _value_type(fn, param, elt="T"):
+    """C++ type of a scalar of a prototype (argument or return value): `cpp_type`, a fixed datatype, or `elt`."""
+    fdt = param["fixeddatatype"]
+    if param.get("cpp_type"):
+        return param["cpp_type"]
+    if not fdt:
+        return elt
+    if fdt not in datatypes:
+        raise ValueError(f"{fn}: no Object type for a value of type '{fdt}'")
+    return _cpp_type(fdt)
 
 
 def _proto_params(fn, p, elt="T", types=None):
@@ -194,12 +171,9 @@ def _proto_params(fn, p, elt="T", types=None):
         cnt[prefix] += 1
         return f"{prefix}{cnt[prefix] - 1}"
 
-    for pos, a in enumerate(p["args"]):
+    for a in p["args"]:
         a_type, fdt = a["type"], a["fixeddatatype"]
-        if (fn, pos) in _OBJ_PARAMS:
-            param, name = _OBJ_PARAMS[(fn, pos)]
-            arg = name
-        elif a_type in ("reg", "regout"):
+        if a_type in ("reg", "regout"):
             if types is not None:
                 reg_elt = types[fdt]
             elif not fdt:
@@ -216,11 +190,9 @@ def _proto_params(fn, p, elt="T", types=None):
             param = f"const Vm<{elt}, LMUL>& {name}"
             arg = f"{name}.vm"
         elif a_type in ("val", "valout"):
-            # a count of lanes or of bits (int32_t), or a scalar of the type of the register
-            if fdt not in (False, "int32"):
-                raise ValueError(f"{fn}: no Object parameter for a value of type '{fdt}'")
+            # a scalar of the type of the register, or of a fixed type (a count of lanes or of bits, an index)
             name = new_name("s")
-            val_t = "int32_t" if fdt else elt
+            val_t = _value_type(fn, a, elt)
             param = f"const {val_t} {name}" if a_type == "val" else f"{val_t}* {name} = nullptr"
             arg = name
         elif a_type == "ptr":
@@ -229,7 +201,7 @@ def _proto_params(fn, p, elt="T", types=None):
             arg = name
         elif a_type == "Nele":
             name = "vals"
-            param = f"const {elt} vals[mipp::N<{elt}, LMUL>()]"
+            param = f"const {_value_type(fn, a, elt)} vals[mipp::N<{elt}, LMUL>()]"
             arg = name
         else:
             raise ValueError(f"{fn}: no Object parameter for an argument of type '{a_type}'")
@@ -269,31 +241,20 @@ def _function_overloads(fn):
     # T and LMUL cannot be deduced without a register or a mask: explicit template arguments and `_obj` suffix
     deduced = any(a in ("reg", "regout", "msk") for a in args)
     name = cpp_fn if deduced else f"{cpp_fn}_obj"
-    if not deduced:
-        callee = f"mipp::{cpp_fn}<T, LMUL>"
-    elif _ret_lmul(p) != "LMUL":
-        callee = cpp_fn  # lo / hi / combine: unqualified call
-    else:
-        callee = f"mipp::{cpp_fn}"
+    callee = f"mipp::{cpp_fn}" if deduced else f"mipp::{cpp_fn}<T, LMUL>"
 
     ret_type = p["ret"]["type"]
-    if ret_type in ("reg", "msk"):
+    if ret_type in ("reg", "msk"):  # the C++ Functional register, wrapped in its class
         ret = f"{'Vd' if ret_type == 'reg' else 'Vm'}<T, {_ret_lmul(p)}>"
-        wrap = True
     elif ret_type == "val":
-        ret = info.get("cpp_ret") or ("int32_t" if p["ret"]["fixeddatatype"] else "T")
-        wrap = args == ["msk"]  # none, any, all, count, findfirst, findlast
+        ret = info.get("cpp_ret") or _value_type(fn, p["ret"])
     else:
         ret = "void"
-        wrap = False
-    # reductions of a register: the type of the result is the one of the C++ Functional function
-    deduced_ret = info["main_category"] == "reduction" and args[0] == "reg"
 
     def overload(call, params, variant=None):
-        if deduced_ret:
-            return Overload("auto", name, params, f"return {call};", variant=variant, trailing=f"decltype({call})")
         if ret == "void":
             return Overload(ret, name, params, f"{call};", variant=variant)
+        wrap = ret_type in ("reg", "msk")
         return Overload(ret, name, params, f"return {ret}({call});" if wrap else f"return {call};", variant=variant)
 
     res = [overload(f"{callee}({', '.join(raw)})", ", ".join(typed))]
@@ -305,9 +266,9 @@ def _function_overloads(fn):
 
 
 def _operator_overloads(fn):
-    """Operators of a function of _OBJ_OPERATORS, derived from its prototype."""
-    symbols = _OBJ_OPERATORS.get(fn)
+    """Operators of a function (`"operator"` of the registry), derived from its prototype."""
     info = interfaces[fn]
+    symbols = info.get("operator")
     p = info["proto"]
     args = [a["type"] for a in p["args"]]
     if not symbols:
@@ -326,7 +287,7 @@ def _operator_overloads(fn):
     op, = symbols
     assign = ret == x  # no compound assignment for a comparison
     if args == ["reg", "val"]:  # r << 3: the scalar has the type of the prototype
-        val_t = "int32_t" if p["args"][1]["fixeddatatype"] else "T"
+        val_t = _value_type(fn, p["args"][1])
         res.append(Overload(ret, f"operator{op}", f"const {x}& vd0, const {val_t} val",
                             f"return mipp::{cpp_fn}(vd0, val);"))
         res.append(Overload(f"{x}&", f"operator{op}=", f"{x}& vd0, const {val_t} val",
@@ -342,9 +303,9 @@ def _operator_overloads(fn):
                             f"{mem}0 = {mem}0 {op} {mem}1; return {mem}0;"))
     # A scalar operand goes through Vd(T) / Vm(bool), backed by set1 / set1_k, unless another function gives the
     # operator its scalar operand (`r << 3` is lshift_vs, not lshift)
-    scalar_owner = any(o != fn and op in _OBJ_OPERATORS[o]
-                       and [a["type"] for a in interfaces[o]["proto"]["args"]] == ["reg", "val"]
-                       for o in _OBJ_OPERATORS)
+    scalar_owner = any(o != fn and op in other.get("operator", ())
+                       and [a["type"] for a in other["proto"]["args"]] == ["reg", "val"]
+                       for o, other in interfaces.items())
     if not scalar_owner:
         val_t, requires = ("bool", ("set1_k",)) if cls == "Vm" else ("T", ("set1",))
         res.append(Overload(ret, f"operator{op}", f"const {x}& {mem}0, const {val_t} val",
@@ -361,7 +322,7 @@ def _dst_typed_declarations(fn):
     """
     Function whose destination type differs from the type of its arguments (`"par,ret"` datatypes): the C++ Functional
     function has one name per destination type (`mipp::cvt_int32`), a helper structure dispatches to it. The
-    destination type is a template parameter (`cvt<int32_t>(r)`), or is deduced from the arguments (_OBJ_DEDUCED_DST).
+    destination type is a template parameter (`cvt<int32_t>(r)`), or is deduced from the arguments (`"obj_deduce_dst"`).
     """
     info = interfaces[fn]
     p = info["proto"]
@@ -371,7 +332,7 @@ def _dst_typed_declarations(fn):
     pairs = [dt.split(",") for dt in info["datatypes"]]
     helper_name = f"{cpp_fn}_{mem}_helper"
 
-    if fn in _OBJ_DEDUCED_DST:
+    if info.get("obj_deduce_dst"):
         # a helper per type of the arguments calls mipp::<fn>_<dst>
         specs = []
         for src, dst in sorted(pairs, key=lambda pair: _dst_order(pair[1])):
@@ -510,10 +471,6 @@ def _write_coarse_header(fn, cat, decls, output_dir):
         f'#include "{inc}/obj/common.hpp"',
         f'#include "{inc}/cpp/functions/{cat}/{fn}.hpp"',
     ]
-    # a single name (e.g. `cast`) works for both registers and masks: the header of the mask partner comes with it
-    partner = _OBJ_PARTNERS.get(fn)
-    if partner:
-        lines.append(f'#include "{inc}/obj/functions/{_match_category(partner)}/{partner}.hpp"')
     lines += ["", "namespace mipp", "{"]
     for decl in decls:
         lines += decl.lines() + [""]
@@ -552,13 +509,6 @@ def _write_fine_granules(fn, cat, decls, output_dir):
             return [d for d in decls if isinstance(d, Overload) and d.variant == "S"]
         return [d for d in decls if isinstance(d, Overload) and d.variant in ("M", "Z")]
 
-    partner = _OBJ_PARTNERS.get(fn)
-    if partner and partner in interfaces:
-        pcat = _match_category(partner)
-        pvariants = interfaces[partner]["variants"].variants()
-    else:
-        partner = None
-
     inc = "mipp/internal/interfaces"
     # lo / hi / combine / wcvt: no function (so no header) for an LMUL whose resulting LMUL does not exist
     fine_lmuls = {l: val for l, val in LMUL_DIRS.items()
@@ -569,9 +519,6 @@ def _write_fine_granules(fn, cat, decls, output_dir):
         for l, val in fine_lmuls.items():
             out = ["#pragma once", "", f'#include "{inc}/obj/common.hpp"']
             out.append(f'#include "{inc}/cpp/functions/{cat}/{v}/{l}/{fn}.hpp"')
-            if partner:
-                pv = v if v in pvariants else "u"
-                out.append(f'#include "{inc}/obj/functions/{pcat}/{pv}/{l}/{partner}.hpp"')
             # Operators building Vd/Vm from a scalar go through Vd(T)/Vm(bool): include the set1/set1_k obj
             # atom of this LMUL (it backs those constructors), unless this atom IS that one.
             for req in ("set1", "set1_k"):
