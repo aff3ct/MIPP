@@ -86,6 +86,7 @@ A refactoring of the generator must not change what it writes. `scripts/compare_
 scripts/compare_generated_trees.sh                    # HEAD against generator/ of the working copy (about 3 min)
 scripts/compare_generated_trees.sh v2.5.0 HEAD        # two revisions
 scripts/compare_generated_trees.sh --granularity fine --simd-ext neon --no-tests --out /tmp/cmp   # faster, trees kept
+scripts/compare_generated_trees.sh --docs             # also the generated pages and data of docs/ (about 6 min)
 ```
 
 The exit code is 0 when the trees are identical and 1 when they differ; the differing files are then counted per directory and the diff is printed.

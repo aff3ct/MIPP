@@ -3,10 +3,11 @@
 #
 # Each state is checked out in a temporary Git worktree, where the headers
 # ('include/') are generated in both granularities and the unit tests
-# ('tests/src/') once. The two results are then compared byte for byte
-# ('diff -r'). The working copy, its 'include/' and its 'tests/src/' are never
-# touched: this is the acceptance test of a refactoring of the generator that
-# must not change its output.
+# ('tests/src/') once, and with --docs the generated pages and data of the
+# documentation ('docs/'). The two results are then compared byte for byte
+# ('diff -r'). The working copy, its 'include/', its 'tests/src/' and its
+# 'docs/' are never touched: this is the acceptance test of a refactoring of
+# the generator that must not change its output.
 #
 # Usage: scripts/compare_generated_trees.sh [options] [BEFORE [AFTER]]
 #
@@ -20,6 +21,8 @@
 #                       (default: coarse,fine)
 #   --simd-ext LIST     value given to '--simd-ext' (default: all)
 #   --no-tests          do not generate nor compare the unit tests
+#   --docs              also generate and compare 'docs/' (gen_mipp_docs.py,
+#                       from the headers of the fine granularity)
 #   --out DIR           keep the generated trees and the logs in DIR
 #                       (default: a temporary directory, deleted at the end)
 #   --stat              only print the number of differing files per directory
@@ -38,6 +41,7 @@ AFTER=""
 GRANULARITIES="coarse,fine"
 SIMD_EXT="all"
 DO_TESTS=true
+DO_DOCS=false
 OUT=""
 STAT_ONLY=false
 
@@ -46,9 +50,10 @@ while [ $# -gt 0 ]; do
 		--granularity) GRANULARITIES="$2"; shift 2 ;;
 		--simd-ext)    SIMD_EXT="$2"; shift 2 ;;
 		--no-tests)    DO_TESTS=false; shift ;;
+		--docs)        DO_DOCS=true; shift ;;
 		--out)         OUT="$2"; shift 2 ;;
 		--stat)        STAT_ONLY=true; shift ;;
-		-h|--help)     sed -n '2,31p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+		-h|--help)     sed -n '2,34p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
 		-*)            echo "Unknown option: $1" >&2; exit 2 ;;
 		*)
 			if [ -z "$BEFORE" ]; then BEFORE="$1"
@@ -119,6 +124,16 @@ generate() {
 		fi
 		rm -rf "$OUT/$side/$g"
 		mkdir -p "$OUT/$side/$g"
+		if [ "$DO_DOCS" = true ] && [ "$g" = fine ]; then
+			# the documentation reads the headers of the fine granularity
+			if ! (cd "$wt/generator" && PYTHONDONTWRITEBYTECODE=1 "$PYTHON" gen_mipp_docs.py) \
+					> "$OUT/$side.docs.log" 2>&1; then
+				echo "[$side] gen_mipp_docs.py failed (see $OUT/$side.docs.log)" >&2
+				return 1
+			fi
+			rm -rf "$OUT/$side/docs"
+			mv "$wt/docs" "$OUT/$side/docs"
+		fi
 		mv "$wt/include" "$OUT/$side/$g/include"
 	done
 	if [ "$DO_TESTS" = true ]; then
@@ -138,7 +153,11 @@ if [ "$AFTER" = "WORKTREE" ]; then
 else
 	echo "After:  $AFTER ($(git -C "$ROOT" rev-parse --short "$AFTER" 2> /dev/null))"
 fi
-echo "Granularities: $GRANULARITIES, ISAs: $SIMD_EXT, tests: $DO_TESTS"
+echo "Granularities: $GRANULARITIES, ISAs: $SIMD_EXT, tests: $DO_TESTS, docs: $DO_DOCS"
+case ",$GRANULARITIES," in
+	*,fine,*) ;;
+	*) if [ "$DO_DOCS" = true ]; then echo "--docs needs the fine granularity" >&2; exit 2; fi ;;
+esac
 
 checkout before "$BEFORE" || { KEEP=true; exit 2; }
 checkout after "$AFTER" || { KEEP=true; exit 2; }
