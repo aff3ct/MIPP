@@ -213,12 +213,12 @@ operators_binary = {
     "andb"   : {"operation" : "&", "option"  : "&="},
 }
 operators_order = {
-    "cmpeq"  : {"operation" : "==", "option" : "=="},
-    "cmpneq" : {"operation" : "!=", "option" : "!="},
-    "cmplt"  : {"operation" : "<", "option"  : "<"},
-    "cmple"  : {"operation" : "<=", "option" : "<="},
-    "cmpgt"  : {"operation" : ">", "option"  : ">"},
-    "cmpge"  : {"operation" : ">=", "option" : ">="},
+    "cmpeq"  : {"operation" : "=="},
+    "cmpneq" : {"operation" : "!="},
+    "cmplt"  : {"operation" : "<"},
+    "cmple"  : {"operation" : "<="},
+    "cmpgt"  : {"operation" : ">"},
+    "cmpge"  : {"operation" : ">="},
 }
 
 _ldiv_mask_functions_cache = {}

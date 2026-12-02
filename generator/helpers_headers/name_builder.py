@@ -72,44 +72,6 @@ def build_msk(datatype, isa, lmul=0, isa_name=True, cpp=False):
         str_msk += "_t"
         return str_msk
 
-# build class Vd and Vm
-def build_Reg(datatype, isa, lmul=0, isa_name=True, cpp=True):
-    if cpp:
-        str_reg = "Vd <T "
-        if lmul:
-            str_reg += "," + str(int(lmul))
-        str_reg += ">"
-        return str_reg
-    else:
-        str_reg = "Vd_"
-        if isa_name:
-            str_reg += isa["name"] + "_"
-        str_reg += datatype["category"] + str(datatype["n_bits"])
-        if lmul:
-            str_reg += "_m" + str(int(lmul))
-        str_reg += "_t"
-        return str_reg
-
-def build_Msk(datatype, isa, lmul=0, isa_name=True, cpp=False):
-    if cpp:
-        str_msk = "Vm"
-        if isa_name:
-            str_msk += "_"+isa["name"]
-        str_msk += "<T " 
-        if lmul:
-            str_msk += "," + str(int(lmul))
-        str_msk += ">"
-        return str_msk
-    else:
-        str_msk = "Vm_"
-        if isa_name:
-            str_msk += isa["name"] + "_"
-        str_msk += datatype["category"] + str(datatype["n_bits"])
-        if lmul:
-            str_msk += "_m" + str(int(lmul))
-        str_msk += "_t"
-        return str_msk
-        
 def build_val(datatype, isa, lmul=0):
     return datatype["category"] + str(datatype["n_bits"]) + "_t"
 
@@ -130,7 +92,9 @@ def build_N(datatype, isa, lmul=0, isa_name=True):
 # LMULs known by the generator, from the smallest to the largest (-2 is 'd2', half of m1).
 # Whether an ISA actually provides the LMUL is checked elsewhere (lmul_availability).
 LMUL_LADDER = [-2, 1, 2, 4, 8]
-_LMUL_FIXED = {"d2": -2, "m1": 1, "m2": 2, "m4": 4, "m8": 8}
+# Name of each LMUL in the registry ("lmul" of "ret") and in the paths of the fine-grained headers, in the order of
+# the umbrella headers.
+LMUL_DIRS = {"m1": 1, "m2": 2, "m4": 4, "m8": 8, "d2": -2}
 
 def resolve_ret_lmul(ret, lmul):
     """
@@ -143,8 +107,8 @@ def resolve_ret_lmul(ret, lmul):
     mode = ret.get("lmul", "same")
     if mode == "same" or not lmul:
         return lmul
-    if mode in _LMUL_FIXED:
-        return _LMUL_FIXED[mode]
+    if mode in LMUL_DIRS:
+        return LMUL_DIRS[mode]
     lmul = int(lmul)
     if lmul not in LMUL_LADDER:
         return None
@@ -289,20 +253,6 @@ def build_type(type_str, datatype, isa, lmul=0, isa_name=True, cpp=False):
         else:
             print("error: type should be reg, regout, msk, val, ptr, valout or Nele")
             exit(-1)
-    else:
-        return "void"
-
-# for object layer
-def build_class_type(type_str, datatype, isa, lmul=0, isa_name=True, cpp=False):
-    if type_str:
-        if type_str in ("reg", "regout"):
-            return build_Reg(datatype, isa, lmul, isa_name, cpp)
-        elif type_str == "msk":
-            return build_Msk(datatype, isa, lmul, isa_name, cpp)
-        elif type_str == "val":
-            return build_val(datatype, isa)
-        elif type_str in ("ptr", "valout"):
-            return build_ptr(datatype, isa, {}, isa_name)
     else:
         return "void"
 
@@ -635,47 +585,6 @@ def build_proto(proto, dt_par, dt_ret, isa, func_name, lmul=0, isa_name=True, cp
     # In C (before C23), `f()` is not a prototype: declare parameterless functions `f(void)`
     if is_first and not cpp:
         p += "void"
-
-    return p + ")"
-
-# For layer object
-def build_proto_object(proto, dt_par, dt_ret, isa, func_name, lmul=0, isa_name=False, cpp=False):
-    realdatatype = resolve_param_datatype(proto["ret"], dt_par, dt_ret, is_ret=True)
-    p = build_class_type(proto["ret"]["type"], realdatatype, isa, resolve_ret_lmul(proto["ret"], lmul), isa_name, cpp) + " " + func_name + "(" 
-    
-    cnt_reg = 0
-    cnt_msk = 0
-    cnt_val = 0
-    cnt_ptr = 0
-    is_first = True
-    for arg in proto["args"]:
-        if not is_first:
-            p += ","
-
-        realdatatype = resolve_param_datatype(arg, dt_par, dt_ret)
-        if arg["charac"] == "RO":
-            p += " const "
-
-        p += build_class_type(arg["type"], realdatatype, isa, resolve_arg_lmul(arg, lmul, dt_par, dt_ret), isa_name, cpp)
-        if arg["type"] == "reg":
-            p += " vd" + str(cnt_reg)
-            cnt_reg = cnt_reg + 1
-        elif arg["type"] == "regout":
-            p += "& vd" + str(cnt_reg)
-            cnt_reg = cnt_reg + 1
-        elif arg["type"] == "msk":
-            p += " vm" + str(cnt_msk)
-            cnt_msk = cnt_msk + 1
-        elif arg["type"] == "val":
-            p += " s" + str(cnt_val)
-            cnt_val = cnt_val + 1
-        elif arg["type"] == "valout":
-            p += " s" + str(cnt_val) + " = nullptr"
-            cnt_val = cnt_val + 1
-        elif arg["type"] == "ptr":
-            p += " p" + str(cnt_ptr)
-            cnt_ptr = cnt_ptr + 1
-        is_first = False
 
     return p + ")"
 

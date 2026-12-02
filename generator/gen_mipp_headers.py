@@ -12,7 +12,7 @@ path = os.getcwd()
 
 sys.path.insert(1, path + "/helpers_headers/")
 
-from tools import all_lmul, all_ldiv, clear_memo_caches, load_isa_config, is_defined_for_lmul
+from tools import all_lmul, all_ldiv, clear_memo_caches, load_isa_config, is_defined_for_lmul, LMUL_DIRS
 from registry import scalar_isa
 from registry import scalar_implems
 from registry import interfaces, categories
@@ -262,16 +262,7 @@ def generate_public_headers(output_dir="../include", granularity="coarse"):
     mipp_dir = os.path.join(output_dir, "mipp")
 
     def _get_supported_variants(f_name):
-        v_list = ["u"]
-        if "variants" in interfaces.get(f_name, {}):
-            support = interfaces[f_name]["variants"]
-            if support.is_maskable():
-                v_list.append("m")
-            if support.is_maskzable():
-                v_list.append("z")
-            if support.is_masksable():
-                v_list.append("s")
-        return v_list
+        return interfaces[f_name]["variants"].variants()
 
     wrappers_meta = [
         ("c", "h"),
@@ -282,8 +273,7 @@ def generate_public_headers(output_dir="../include", granularity="coarse"):
     def _lmuls_of(f_name):
         """LMULs for which the function exists (no header for the LMULs where lo / hi / combine / wcvt have no result)."""
         proto = interfaces[f_name]["proto"]
-        return [l for l in ("m1", "m2", "m4", "m8", "d2")
-                if is_defined_for_lmul(proto, -2 if l == "d2" else int(l[1:]))]
+        return [l for l, val in LMUL_DIRS.items() if is_defined_for_lmul(proto, val)]
 
     # 1. Categories
     for cat, funcs in categories.items():
@@ -300,7 +290,7 @@ def generate_public_headers(output_dir="../include", granularity="coarse"):
 
         if granularity == "fine":
             cat_variants = sorted(list(set(v for fn in funcs for v in _get_supported_variants(fn))))
-            cat_lmuls = ["m1", "m2", "m4", "m8", "d2"]
+            cat_lmuls = list(LMUL_DIRS)
 
             for w_name, ext in wrappers_meta:
                 # 1a. Atomic: cat/<v>/<l>/<cat>.{ext}
@@ -372,15 +362,7 @@ def generate_public_headers(output_dir="../include", granularity="coarse"):
                 f.write(f"#pragma once\n#include \"mipp/internal/interfaces/obj/functions/{cat}/{fn}.hpp\"\n")
 
         if granularity == "fine":
-            func_variants = ["u"]
-            if "variants" in interfaces[fn]:
-                support = interfaces[fn]["variants"]
-                if support.is_maskable():
-                    func_variants.append("m")
-                if support.is_maskzable():
-                    func_variants.append("z")
-                if support.is_masksable():
-                    func_variants.append("s")
+            func_variants = _get_supported_variants(fn)
             func_lmuls = _lmuls_of(fn)
 
             wrappers_meta = [

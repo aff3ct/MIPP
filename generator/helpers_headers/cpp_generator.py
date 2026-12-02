@@ -146,16 +146,8 @@ def _gen_cpp_functions(isa_list, include_manager, funcs):
     else:
         for f in funcs.keys():
             category = _match_category(f)
-            func_variants = ["u"]
-            ms = funcs[f].get("variants")
-            if ms:
-                if ms.is_maskable():
-                    func_variants.append("m")
-                if ms.is_maskzable():
-                    func_variants.append("z")
-                if ms.is_masksable():
-                    func_variants.append("s")
-            func_lmuls = ["m1", "m2", "m4", "m8", "d2"]
+            func_variants = funcs[f]["variants"].variants()
+            func_lmuls = list(LMUL_DIRS)
 
             for v in func_variants:
                 for l in func_lmuls:

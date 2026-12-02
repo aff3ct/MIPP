@@ -1099,7 +1099,7 @@ class IncludeManager:
                     f.write(f"#pragma once\n// MIPP variant umbrella: {func} [{v}]\n\n")
                     f.write(f'#include "{common_include}"\n\n')
                     lmuls_for_v = [l for ev, l in vl_pairs if ev == v]
-                    for l in ["m1", "m2", "m4", "m8", "d2"]:
+                    for l in LMUL_DIRS:
                         if l in lmuls_for_v:
                             f.write(f'#include "{base_inc}/functions/{category}/{v}/{l}/{func}{ext}"\n')
 

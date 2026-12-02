@@ -19,7 +19,7 @@ from . import perm_tests
 from . import interleaved_tests
 from . import strided_tests
 from . import dot_tests
-from tools import DATATYPES_MAP, resolve_ret_lmul, is_defined_for_lmul, changes_lmul, isa_provides_lmul
+from tools import DATATYPES_MAP, LMUL_DIRS, resolve_ret_lmul, is_defined_for_lmul, changes_lmul, isa_provides_lmul
 from include_gen import _match_category
 import copy
 import forms
@@ -385,7 +385,7 @@ class TestsBuilderEngine:
             return "(LMUL == -2 ? 1 : LMUL * 2)"
         if mode == "down":
             return "(LMUL == 1 ? -2 : LMUL / 2)"
-        return str({"d2": -2, "m1": 1, "m2": 2, "m4": 4, "m8": 8}[mode])
+        return str(LMUL_DIRS[mode])
 
     def cpp_lmul_out(self, func_name: str) -> tuple:
         """(declaration lines, name) of the constant holding the LMUL of the returned register: a

@@ -1,17 +1,21 @@
 """
-C++ OOP Wrapper & Modular Headers Generator Module
-Generates:
-1. `include/mipp/internal/interfaces/obj/common.hpp` (defines `Vd<T, LMUL>` and `Vm<T, LMUL>` classes directly)
-2. `include/mipp/internal/interfaces/obj/functions/<cat>/<func>.hpp` (modular free functions & operators in namespace mipp)
-3. `include/mipp/{c, cpp, obj}/fun/<func>.{h, hpp}` (granular per-function headers)
-4. `include/mipp/{c, cpp, obj}/cat/<cat>.{h, hpp}` (granular per-category headers)
-5. `include/mipp_obj.hpp` (monolithic C++ OOP wrapper for full backwards compatibility)
+Generator of the C++ Object API (`Vd<T, LMUL>` and `Vm<T, LMUL>`). Writes:
+
+1. `include/mipp/internal/interfaces/obj/common.hpp`: the `Vd` and `Vm` classes;
+2. `include/mipp/internal/interfaces/obj/functions/<cat>/<func>.hpp`: the free functions and the operators of
+   each function (namespace `mipp`), and in fine granularity the atoms
+   `functions/<cat>/<variant>/<lmul>/<func>.hpp` with their umbrella headers;
+3. `include/mipp_obj.hpp`: the header of the whole API.
+
+The public headers `include/mipp/obj/{cat, fun}/...` are written by `generate_public_headers()`
+(gen_mipp_headers.py).
 """
 import os
-import sys
+import re
 
-from registry import interfaces, categories, protos
-from tools import operators_arithm, operators_binary, operators_order, changes_lmul, is_defined_for_lmul, resolve_ret_lmul
+from registry import interfaces, categories
+from name_builder import LMUL_DIRS
+from tools import operators_arithm, operators_binary, operators_order, is_defined_for_lmul, resolve_ret_lmul
 from include_gen import _match_category
 
 
@@ -63,32 +67,16 @@ _OBJ_MEMBER_OPS = {
 }
 
 
-def _variants_of(fn):
-    variants = ["u"]
-    ms = interfaces[fn].get("variants")
-    if ms:
-        if hasattr(ms, "is_maskable") and ms.is_maskable():
-            variants.append("m")
-        if hasattr(ms, "is_maskzable") and ms.is_maskzable():
-            variants.append("z")
-        if hasattr(ms, "is_masksable") and ms.is_masksable():
-            variants.append("s")
-    return variants
-
-
 def generate_obj_func_file(fn, output_dir="../include", fine=False):
     cat = _match_category(fn)
-    func_dir = os.path.join(output_dir, "mipp", "internal", "interfaces", "obj", "functions", cat)
-    os.makedirs(func_dir, exist_ok=True)
-    file_path = os.path.join(func_dir, f"{fn}.hpp")
 
-    info = interfaces.get(fn, {})
-    p = info.get("proto", {})
-    args = [a["type"] for a in p.get("args", [])]
-    ms = info.get("variants")
-    is_maskable = ms.is_maskable() if hasattr(ms, "is_maskable") else False
-    is_maskzable = ms.is_maskzable() if hasattr(ms, "is_maskzable") else False
-    is_masksable = ms.is_masksable() if hasattr(ms, "is_masksable") else False
+    info = interfaces[fn]
+    p = info["proto"]
+    args = [a["type"] for a in p["args"]]
+    ms = info["variants"]
+    is_maskable = ms.is_maskable()
+    is_maskzable = ms.is_maskzable()
+    is_masksable = ms.is_masksable()
     cpp_fn = info.get("cpp_name", fn)
 
     lines = [
@@ -829,11 +817,10 @@ def generate_obj_func_file(fn, output_dir="../include", fine=False):
         _write_fine_granules(fn, cat, body, output_dir)
         return
 
-    with open(file_path, "w", encoding="utf-8") as f:
+    func_dir = os.path.join(output_dir, "mipp", "internal", "interfaces", "obj", "functions", cat)
+    os.makedirs(func_dir, exist_ok=True)
+    with open(os.path.join(func_dir, f"{fn}.hpp"), "w", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")
-
-
-_FINE_LMULS = {"m1": 1, "m2": 2, "m4": 4, "m8": 8, "d2": -2}
 
 
 def _split_units(body):
@@ -880,10 +867,8 @@ def _write_fine_granules(fn, cat, body, output_dir):
     keeps selecting its own granule, and `f<mipp::Z>(...)` only compiles if the z atom was included (it does
     not silently rely on another granule). The s granule gets the 4-argument source overloads (`V == S`).
     """
-    import re
-
     base = os.path.join(output_dir, "mipp", "internal", "interfaces", "obj", "functions", cat)
-    variants = _variants_of(fn)
+    variants = interfaces[fn]["variants"].variants()
     units = _split_units(body)
     vname = {"m": "M", "z": "Z", "s": "S"}
 
@@ -905,18 +890,17 @@ def _write_fine_granules(fn, cat, body, output_dir):
     partner = _OBJ_PARTNERS.get(fn)
     if partner and partner in interfaces:
         pcat = _match_category(partner)
-        pvariants = _variants_of(partner)
+        pvariants = interfaces[partner]["variants"].variants()
     else:
         partner = None
 
     inc = "mipp/internal/interfaces"
     # lo / hi / combine / wcvt: no function (so no header) for an LMUL whose resulting LMUL does not exist
-    fine_lmuls = {l: val for l, val in _FINE_LMULS.items()
+    fine_lmuls = {l: val for l, val in LMUL_DIRS.items()
                   if is_defined_for_lmul(interfaces[fn]["proto"], val)}
     for v in variants:
         v_units = units_for(v)
         for l, val in fine_lmuls.items():
-            v_units_l = v_units
             out = ["#pragma once", "", f'#include "{inc}/obj/common.hpp"']
             out.append(f'#include "{inc}/cpp/functions/{cat}/{v}/{l}/{fn}.hpp"')
             if partner:
@@ -924,13 +908,13 @@ def _write_fine_granules(fn, cat, body, output_dir):
                 out.append(f'#include "{inc}/obj/functions/{pcat}/{pv}/{l}/{partner}.hpp"')
             # Operators building Vd/Vm from a scalar go through Vd(T)/Vm(bool): include the set1/set1_k obj
             # atom of this LMUL (it backs those constructors), unless this atom IS that one.
-            body_txt = "\n".join(line for unit in v_units_l for line in unit)
+            body_txt = "\n".join(line for unit in v_units for line in unit)
             if "Vd<T, LMUL>(val)" in body_txt and fn != "set1":
                 out.append(f'#include "{inc}/obj/functions/load/u/{l}/set1.hpp"')
             if "Vm<T, LMUL>(val)" in body_txt and fn != "set1_k":
                 out.append(f'#include "{inc}/obj/functions/load/u/{l}/set1_k.hpp"')
             out += ["", "namespace mipp", "{"]
-            for unit in v_units_l:
+            for unit in v_units:
                 for line in unit:
                     if line.startswith("template <") and "int LMUL = 1>" in line:
                         cond = f"LMUL == {val}"
@@ -954,7 +938,7 @@ def _write_fine_granules(fn, cat, body, output_dir):
                     line = re.sub(r"\b(\w+_helper)\b", rf"\1_{v}_{l}", line)
                     out.append(line)
             # Backing trait of the matching Vd/Vm member for this LMUL
-            if v == "u" and fn in _OBJ_MEMBER_OPS and v_units_l is v_units:
+            if v == "u" and fn in _OBJ_MEMBER_OPS:
                 trait, ret_t, params, call = _OBJ_MEMBER_OPS[fn]
                 L = str(val)
                 fmt = dict(L=L, D=resolve_ret_lmul({"lmul": "down"}, val), U=resolve_ret_lmul({"lmul": "up"}, val))
