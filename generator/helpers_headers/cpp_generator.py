@@ -130,19 +130,29 @@ def _gen_cpp_common(isa_list, file):
     print("#else\n#error \"No ISA defined for cpp wrapper\"\n#endif", file=file)
 
 def _gen_cpp_functions(isa_list, include_manager, funcs):
+    gen_isa_dispatch_headers(isa_list, include_manager, funcs, "cpp")
+
+
+def gen_isa_dispatch_headers(isa_list, include_manager, funcs, api):
+    """
+    Headers of the functions of an interface layer (`api`: "cpp" or "obj"): each one includes the header of the same
+    function in the layer of the target ISA (`simd_ext/<isa>/<api>/functions/...`), chosen by the preprocessor.
+
+    isa_list: configurations of the ISAs with their `gen_define` (ci_generator.prepare_isa_defines).
+    """
     if include_manager.granularity == "coarse":
         for f in funcs.keys():
             category = _match_category(f)
-            file = include_manager.get_fd("cpp", f)
+            file = include_manager.get_fd(api, f)
             print("#pragma once\n", file=file)
-            print('#include "mipp/internal/interfaces/cpp/common.hpp"\n', file=file)
+            print(f'#include "mipp/internal/interfaces/{api}/common.hpp"\n', file=file)
             for index, isa in enumerate(isa_list):
                 if index == 0:
                     print("#if " + isa["gen_define"], file=file)
                 else:
                     print("#elif " + isa["gen_define"], file=file)
-                print(f'#include "mipp/internal/simd_ext/{isa["name"].lower()}/cpp/functions/{category}/{f}.hpp"', file=file)
-            print("#else\n#error \"No ISA defined for cpp wrapper\"\n#endif", file=file)
+                print(f'#include "mipp/internal/simd_ext/{isa["name"].lower()}/{api}/functions/{category}/{f}.hpp"', file=file)
+            print(f"#else\n#error \"No ISA defined for {api} wrapper\"\n#endif", file=file)
     else:
         for f in funcs.keys():
             category = _match_category(f)
@@ -162,22 +172,22 @@ def _gen_cpp_functions(isa_list, include_manager, funcs):
                     if changes_lmul(funcs[f]["proto"]):
                         lmul_n = -2 if l == "d2" else int(l[1:])
                         valid_isas = [isa for isa in valid_isas if isa_provides_lmul(isa, funcs[f]["proto"], lmul_n)]
-                    file = include_manager.get_fd("cpp", f, variant=v, lmul=l)
-                    print(f"#pragma once\n// CPP wrapper: {f} [{v}/{l}]\n", file=file)
-                    print('#include "mipp/internal/interfaces/cpp/common.hpp"\n', file=file)
+                    file = include_manager.get_fd(api, f, variant=v, lmul=l)
+                    print(f"#pragma once\n// {api.upper()} wrapper: {f} [{v}/{l}]\n", file=file)
+                    print(f'#include "mipp/internal/interfaces/{api}/common.hpp"\n', file=file)
                     for index, isa in enumerate(valid_isas):
                         if index == 0:
                             print("#if " + isa["gen_define"], file=file)
                         else:
                             print("#elif " + isa["gen_define"], file=file)
-                        print(f'#include "mipp/internal/simd_ext/{isa["name"].lower()}/cpp/functions/{category}/{v}/{l}/{f}.hpp"', file=file)
+                        print(f'#include "mipp/internal/simd_ext/{isa["name"].lower()}/{api}/functions/{category}/{v}/{l}/{f}.hpp"', file=file)
                     if len(valid_isas) == len(isa_list):
-                        print("#else\n#error \"No ISA defined for cpp wrapper\"\n#endif", file=file)
+                        print(f"#else\n#error \"No ISA defined for {api} wrapper\"\n#endif", file=file)
                     elif valid_isas:
                         print("#endif", file=file)
 
-        include_manager.generate_umbrella_headers("cpp")
-        include_manager.close_layer_fds("cpp")
+        include_manager.generate_umbrella_headers(api)
+        include_manager.close_layer_fds(api)
 
 # -------------------------------------------------------------------------------------------------
 # Helpers

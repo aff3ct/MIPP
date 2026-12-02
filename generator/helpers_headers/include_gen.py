@@ -54,7 +54,7 @@ def normalize_lmul(lmul):
     return "m1"
 
 def _get_include_name(func, layer=""):
-    if layer in ("cpp", "obj", "templates") or layer.endswith("_cpp"):
+    if layer in ("cpp", "obj", "templates") or layer.endswith(("_cpp", "_obj")):
         return f"{func}.hpp"
     else:
         return f"{func}.h"
@@ -68,7 +68,8 @@ def _get_include_path(func, layer):
             return "mipp/internal/interfaces/c/common.h"
         elif layer == "cpp":
             return "mipp/internal/interfaces/cpp/common.hpp"
-        elif layer == "obj":
+        elif layer == "obj" or layer.endswith("_obj"):
+            # the Vd and Vm classes are the same for every ISA
             return "mipp/internal/interfaces/obj/common.hpp"
         elif layer == "templates":
             return "mipp/internal/templates/cpp/common.hpp"
@@ -86,6 +87,9 @@ def _get_include_path(func, layer):
         return f"mipp/internal/interfaces/cpp/functions/{category}/{include_name}"
     elif layer == "obj":
         return f"mipp/internal/interfaces/obj/functions/{category}/{include_name}"
+    elif layer.endswith("_obj"):
+        isa = layer[:-4]
+        return f"mipp/internal/simd_ext/{isa}/obj/functions/{category}/{include_name}"
     elif layer == "templates":
         return f"mipp/internal/templates/cpp/functions/{category}/{include_name}"
     elif layer.endswith("_cpp"):
@@ -667,8 +671,8 @@ class IncludeManager:
         for isa in isa_list:
             self.layers[isa] = IncludeLayer(isa, mode=mode)
         for isa in isa_list:
-            name = isa + "_cpp"
-            self.layers[name] = IncludeLayer(name, mode=mode)
+            for name in (isa + "_cpp", isa + "_obj"):
+                self.layers[name] = IncludeLayer(name, mode=mode)
         
         for layer in self.layers:
             for func in ["common"] + list(interfaces.keys()):
@@ -715,6 +719,9 @@ class IncludeManager:
         elif layer_name.endswith("_cpp"):
             isa = layer_name[:-4]
             return f"{internal_dir}/simd_ext/{isa}/cpp"
+        elif layer_name.endswith("_obj"):
+            isa = layer_name[:-4]
+            return f"{internal_dir}/simd_ext/{isa}/obj"
         else:
             return f"{internal_dir}/simd_ext/{layer_name}/c"
 
@@ -747,7 +754,7 @@ class IncludeManager:
 
         category = _match_category(func)
         target_dir = self._get_layer_dir(layer_name)
-        ext = ".hpp" if (layer_name in ("cpp", "obj", "templates") or layer_name.endswith("_cpp")) else ".h"
+        ext = ".hpp" if (layer_name in ("cpp", "obj", "templates") or layer_name.endswith(("_cpp", "_obj"))) else ".h"
         full_path = f"{target_dir}/functions/{category}/{v}/{l}/{func}{ext}"
 
         buf = io.StringIO()
@@ -856,7 +863,7 @@ class IncludeManager:
                     include_category.write_prefix(target_dir)
 
         elif self.granularity == "fine":
-            ext = ".hpp" if (layer_name in ("cpp", "obj", "templates") or layer_name.endswith("_cpp")) else ".h"
+            ext = ".hpp" if (layer_name in ("cpp", "obj", "templates") or layer_name.endswith(("_cpp", "_obj"))) else ".h"
             common_include = _get_include_path("common", layer_name)
 
             for key, item in list(self.atomic_files.items()):
@@ -1117,7 +1124,7 @@ class IncludeManager:
                     and self._is_empty_atomic(item["file"].getvalue())):
                 self._drop_empty_atomic(item)
         target_dir = self._get_layer_dir(layer_name)
-        ext = ".hpp" if (layer_name in ("cpp", "obj", "templates") or layer_name.endswith("_cpp")) else ".h"
+        ext = ".hpp" if (layer_name in ("cpp", "obj", "templates") or layer_name.endswith(("_cpp", "_obj"))) else ".h"
         funcs_map = self.emitted_atomics.get(layer_name, {})
         common_include = _get_include_path("common", layer_name)
 
@@ -1132,6 +1139,9 @@ class IncludeManager:
         elif layer_name.endswith("_cpp"):
             isa = layer_name[:-4]
             base_inc = f"mipp/internal/simd_ext/{isa}/cpp"
+        elif layer_name.endswith("_obj"):
+            isa = layer_name[:-4]
+            base_inc = f"mipp/internal/simd_ext/{isa}/obj"
         elif layer_name != "":
             base_inc = f"mipp/internal/simd_ext/{layer_name}/c"
         else:

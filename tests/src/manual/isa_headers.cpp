@@ -1,4 +1,4 @@
-// Tests of the public headers of an ISA that is not the target (mipp/{c,cpp}/<isa>/...): the scalar ISA, on every
+// Tests of the public headers of an ISA that is not the target (mipp/{c,cpp,obj}/<isa>/...): the scalar ISA, on every
 // target, and the ISAs that the target is built on (SSE and AVX on AVX-512, SSE on AVX, NEON on SVE). On AVX-512 and
 // AVX the half-vectors are the registers of the ISA below: their functions are the same, and the functions that
 // return the LMUL above (combine, wcvt, gather with indices half as wide as the data) give a register of the target.
@@ -7,7 +7,7 @@
 #include <type_traits>
 #include <vector>
 
-#include <mipp.hpp>
+#include <mipp_obj.hpp>
 
 // the scalar ISA, whatever the target
 #include <mipp/c/scalar/fun/add.h>
@@ -16,6 +16,11 @@
 #include <mipp/cpp/scalar/fun/add.hpp>
 #include <mipp/cpp/scalar/fun/loadu.hpp>
 #include <mipp/cpp/scalar/fun/storeu.hpp>
+#include <mipp/obj/scalar/fun/add.hpp>
+#include <mipp/obj/scalar/fun/get.hpp>
+#include <mipp/obj/scalar/fun/loadu.hpp>
+#include <mipp/obj/scalar/fun/set1.hpp>
+#include <mipp/obj/scalar/fun/storeu.hpp>
 
 // the ISA that the target is built on
 #if defined(MIPP_AVX512)
@@ -26,6 +31,14 @@
 #include <mipp/cpp/avx/fun/loadu.hpp>
 #include <mipp/cpp/avx/fun/storeu.hpp>
 #include <mipp/cpp/avx/fun/wcvt.hpp>
+#include <mipp/obj/avx/fun/add.hpp>
+#include <mipp/obj/avx/fun/combine.hpp>
+#include <mipp/obj/avx/fun/gather.hpp>
+#include <mipp/obj/avx/fun/get.hpp>
+#include <mipp/obj/avx/fun/loadu.hpp>
+#include <mipp/obj/avx/fun/set1.hpp>
+#include <mipp/obj/avx/fun/storeu.hpp>
+#include <mipp/obj/avx/fun/wcvt.hpp>
 #elif defined(MIPP_AVX)
 #define MIPP_TEST_SUB_ISA SSE
 #include <mipp/cpp/sse/fun/add.hpp>
@@ -34,10 +47,23 @@
 #include <mipp/cpp/sse/fun/loadu.hpp>
 #include <mipp/cpp/sse/fun/storeu.hpp>
 #include <mipp/cpp/sse/fun/wcvt.hpp>
+#include <mipp/obj/sse/fun/add.hpp>
+#include <mipp/obj/sse/fun/combine.hpp>
+#include <mipp/obj/sse/fun/gather.hpp>
+#include <mipp/obj/sse/fun/get.hpp>
+#include <mipp/obj/sse/fun/loadu.hpp>
+#include <mipp/obj/sse/fun/set1.hpp>
+#include <mipp/obj/sse/fun/storeu.hpp>
+#include <mipp/obj/sse/fun/wcvt.hpp>
 #elif defined(MIPP_SVE)
 #include <mipp/cpp/neon/fun/add.hpp>
 #include <mipp/cpp/neon/fun/loadu.hpp>
 #include <mipp/cpp/neon/fun/storeu.hpp>
+#include <mipp/obj/neon/fun/add.hpp>
+#include <mipp/obj/neon/fun/get.hpp>
+#include <mipp/obj/neon/fun/loadu.hpp>
+#include <mipp/obj/neon/fun/set1.hpp>
+#include <mipp/obj/neon/fun/storeu.hpp>
 #endif
 
 #include <catch2/catch_test_macros.hpp>
@@ -58,6 +84,19 @@ void check_add()
 	mipp::storeu(r.data(), mipp::add(va, vb));
 	for (int i = 0; i < n; i++)
 		REQUIRE(r[i] == a[i] + b[i]);
+
+	// C++ Object API: Vd<T, LMUL, ISA> (constructor from a pointer, loadu_obj, operators, storeu, operator[])
+	const mipp::Vd<float, 1, I> oa(a.data());
+	const mipp::Vd<float, 1, I> ob = mipp::loadu_obj<float, 1, I>(b.data());
+	const mipp::Vd<float, 1, I> oc = oa + ob;
+	const mipp::Vd<float, 1, I> od = oa + 1.f;
+	mipp::storeu(r.data(), oc);
+	for (int i = 0; i < n; i++)
+	{
+		REQUIRE(r[i] == a[i] + b[i]);
+		REQUIRE(oc[i] == r[i]);
+		REQUIRE(od[i] == a[i] + 1.f);
+	}
 }
 
 TEST_CASE("isa headers - scalar ISA", "[isa_headers]")
@@ -136,5 +175,29 @@ TEST_CASE("isa headers - half-vectors and ISA below", "[isa_headers]")
 	storeu(dout.data(), gather(din.data(), vi));
 	for (int i = 0; i < nd; i++)
 		REQUIRE(dout[i] == din[idx[i]]);
+
+	// C++ Object API: the half-vector of the target (Vd<T, -2>) and the register of the ISA below (Vd<T, 1, SUB>)
+	// are two classes on the same register; the functions that return the LMUL above give the class of the target
+	const Vd<float> ov(in.data());
+	const Vd<float, -2> ol = ov.lo(), oh = ov.hi();
+	const Vd<float, 1, SUB> oa(ol.vd), ob(oh.vd);
+	static_assert((std::is_same<decltype(combine(oa, ob)), Vd<float>>::value), "combine gives a register of the target");
+	static_assert((std::is_same<decltype(oa.combine(ob)), Vd<float>>::value), "Vd::combine gives a register of the target");
+	const Vd<float> oc = combine(oa, ob), om = oa.combine(ob);
+	for (int i = 0; i < n; i++)
+	{
+		REQUIRE(oc[i] == in[i]);
+		REQUIRE(om[i] == in[i]);
+	}
+	const Vd<int32_t, 1, SUB> owi(iin.data());
+	static_assert((std::is_same<decltype(wcvt<int64_t>(owi)), Vd<int64_t>>::value), "wcvt gives a register of the target");
+	const Vd<int64_t> ow = wcvt<int64_t>(owi);
+	for (int i = 0; i < n64; i++)
+		REQUIRE(ow[i] == static_cast<int64_t>(iin[i]));
+	const Vd<uint32_t, 1, SUB> ovi(idx.data());
+	static_assert((std::is_same<decltype(gather(din.data(), ovi)), Vd<double>>::value), "gather gives a register of the target");
+	const Vd<double> og = gather(din.data(), ovi);
+	for (int i = 0; i < nd; i++)
+		REQUIRE(og[i] == din[idx[i]]);
 }
 #endif

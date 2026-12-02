@@ -391,14 +391,15 @@ def generate_public_headers(output_dir="../include", granularity="coarse"):
 
 def generate_isa_public_headers(isas, output_dir="../include"):
     """
-    Public headers of each ISA, next to the ones of the target: `mipp/{c, cpp}/<isa>/{cat, fun}/...` is the tree of
-    `mipp/{c, cpp}/{cat, fun}/...` for the functions of `<isa>` (`mipp_<isa>_add_float32_m1` in C, the overloads and
-    specializations on `vd<T, LMUL, <ISA>>` in C++), whatever the target. They are how a program uses another ISA
+    Public headers of each ISA, next to the ones of the target: `mipp/{c, cpp, obj}/<isa>/{cat, fun}/...` is the
+    tree of `mipp/{c, cpp, obj}/{cat, fun}/...` for the functions of `<isa>` (`mipp_<isa>_add_float32_m1` in C, the
+    overloads and specializations on `vd<T, LMUL, <ISA>>` in C++, the functions on `Vd<T, LMUL, <ISA>>` in the Object
+    API), whatever the target. They are how a program uses another ISA
     than its target: the scalar ISA, or an ISA that the target is built on (its `sub_isa`, and so on: SSE and AVX on
     AVX-512, NEON on SVE). The headers of the target never include them, and an ISA that is not allowed stops the
     compilation (`mipp/internal/interfaces/c/require_<isa>.h`).
 
-    The tree mirrors the headers that the layer of the ISA wrote (`mipp/internal/simd_ext/<isa>/{c, cpp}/functions/`):
+    The tree mirrors the headers that the layer of the ISA wrote (`mipp/internal/simd_ext/<isa>/{c, cpp, obj}/functions/`):
     a function, a variant or an LMUL that the ISA does not have has no header.
 
     isas: configurations of the generated ISAs (the scalar one included).
@@ -424,18 +425,18 @@ def generate_isa_public_headers(isas, output_dir="../include"):
         require = f"mipp/internal/interfaces/c/require_{name}.h"
         targets = [name] + sorted(other for other, cfg in by_name.items() if name in built_on(cfg))
         guard = ("#pragma once\n"
-                 f"// Included by the public headers of {name.upper()} (<mipp/c/{name}/...>, <mipp/cpp/{name}/...>).\n\n"
+                 f"// Included by the public headers of {name.upper()} (<mipp/{{c,cpp,obj}}/{name}/...>).\n\n"
                  '#include "mipp/internal/interfaces/c/common.h"\n')
         if not isa.get("is_scalar", False):
             condition = " || ".join(f"defined(MIPP_{t.upper()})" for t in targets)
             guard += (f"\n#if !({condition})\n"
-                      f'#error "MIPP: the headers of <mipp/c/{name}/...> and <mipp/cpp/{name}/...> need a target that has '
+                      f'#error "MIPP: the headers of <mipp/{{c,cpp,obj}}/{name}/...> need a target that has '
                       f'{name.upper()}: {", ".join(t.upper() for t in targets)}."\n'
                       "#endif\n")
         with open(os.path.join(output_dir, require), "w", encoding="utf-8") as f:
             f.write(guard)
 
-        for api, ext in (("c", "h"), ("cpp", "hpp")):
+        for api, ext in (("c", "h"), ("cpp", "hpp"), ("obj", "hpp")):
             internal = f"mipp/internal/simd_ext/{name}/{api}/functions"
             root = os.path.join(output_dir, internal)
             # headers written by the layer of the ISA: "<category>/[<variant>/][<lmul>/]<function>.<ext>"
@@ -676,7 +677,7 @@ def main(argv=None):
         isa_list = [isas_dict[name] for name in sorted_names]
         generate_c_interface(isa_list, include_manager)
         generate_cpp(include_manager, isa_list, all_isa_names=available_isas)
-        generate_obj(include_manager, output_dir=include_gen_path)
+        generate_obj(include_manager, isa_list, output_dir=include_gen_path)
         generate_public_headers(output_dir=include_gen_path, granularity=args.granularity)
         generate_isa_public_headers(isa_list, output_dir=include_gen_path)
         generate_utils(output_dir=include_gen_path)

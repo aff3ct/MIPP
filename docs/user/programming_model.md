@@ -4,7 +4,7 @@ MIPP provides three distinct API layers built on top of a unified code generatio
 
 1. **C API** (`<mipp.h>`): Explicit type-suffixed functions and plain C structs.
 2. **C++ Functional API** (`<mipp.hpp>`): Type-parameterized template functions under namespace `mipp::`.
-3. **C++ Object API** (`<mipp_obj.hpp>`): Class wrappers (`mipp::Vd<T, LMUL>`, `mipp::Vm<T, LMUL>`) with arithmetic and relational operator overloading.
+3. **C++ Object API** (`<mipp_obj.hpp>`): Class wrappers (`mipp::Vd<T, LMUL, ISA_TYPE>`, `mipp::Vm<T, LMUL, ISA_TYPE>`) with arithmetic and relational operator overloading.
 
 All three APIs share the same zero-overhead inlined execution path and map to identical machine instructions.
 
@@ -105,7 +105,7 @@ At compile time, `mipp::DEFAULT_ISA` automatically resolves to the highest hardw
 - **Scalar**: Configured as `DEFAULT_ISA` when compiling with `-DMIPP_SCALAR`. By default, scalar registers match the bitwidth of the highest detected host ISA (e.g. 256 bits on an AVX host, 128 bits on NEON/SSE). The bitwidth can be explicitly overridden at compile time via `-DMIPP_SCALAR_SIZE=[bits]` (e.g. `-DMIPP_SCALAR_SIZE=256`); the value must be a power of two greater than or equal to 128, so that the half-vectors (`d2`) of 64-bit types hold at least one element.
 
 ### 3.4. Explicit Architecture Selection
-The third template parameter `ISA_TYPE` defaults to `mipp::DEFAULT_ISA`, which is the only value that should be used in portable code. The C API encodes the ISA in the function and type names instead (see [section 2.4](#24-explicit-architecture-selection)); the C++ Object API has no equivalent (see [section 4](#4-c-object-api-mipp_objhpp)).
+The third template parameter `ISA_TYPE` defaults to `mipp::DEFAULT_ISA`, which is the only value that should be used in portable code. The C API encodes the ISA in the function and type names instead (see [section 2.4](#24-explicit-architecture-selection)); the C++ Object API has the same parameter on its classes (see [section 4](#4-c-object-api-mipp_objhpp)).
 
 !!! warning "Portability Scope of `ISA_TYPE`"
     Explicitly hardcoding a specific hardware instruction set (such as `mipp::ISA::SSE`, `mipp::ISA::AVX`, `mipp::ISA::NEON`, or `mipp::ISA::RVV`) is **non-portable by design**: the code will only compile on toolchains and targets that provide that specific ISA's intrinsics and register sets. Always rely on the default `mipp::DEFAULT_ISA` in application code.
@@ -153,74 +153,78 @@ The four variants, their semantics and the syntax in each API are described in [
 
 The Object API encapsulates raw SIMD registers and predicates inside high-level C++ classes:
 
-- `mipp::Vd<T, LMUL>` for numeric data vectors.
-- `mipp::Vm<T, LMUL>` for boolean mask vectors.
+- `mipp::Vd<T, LMUL, ISA_TYPE>` for numeric data vectors.
+- `mipp::Vm<T, LMUL, ISA_TYPE>` for boolean mask vectors.
 
-Unlike the C++ Functional API, these classes have no `ISA_TYPE` parameter: they always hold registers of `mipp::DEFAULT_ISA`. Code that needs another ISA uses the C++ Functional API (see [section 3.4](#34-explicit-architecture-selection)).
+`LMUL` defaults to `1` and `ISA_TYPE` to `mipp::DEFAULT_ISA`, as in the C++ Functional API: portable code writes `mipp::Vd<float>`. The registers of another ISA are distinct types (`mipp::Vd<float, 1, mipp::ISA::SCALAR>`), with the restrictions and the headers of [section 3.4](#34-explicit-architecture-selection): their functions come from `<mipp/obj/[isa]/...>`, for instance `<mipp/obj/scalar/fun/add.hpp>`. The initializers without a register argument take the ISA as their last template argument: `mipp::loadu_obj<float, 1, mipp::ISA::SCALAR>(p)`. Two translation units compiled for different targets can be linked together: `mipp::Vd<float>` is a different type in each of them.
+
+On AVX-512 and AVX, the half-vector of the target and the register of the ISA below are two classes on the same register (`mipp::Vd<float, -2>` and `mipp::Vd<float, 1, mipp::ISA::AVX>` on AVX-512): one is built from the `vd` member of the other. As in the C++ Functional API, `combine`, `wcvt`, `wmul` and `gather` with indices half as wide as the data return a register of the target when they are called on registers of the ISA below.
 
 ### 4.1. Class Structure & Constructors
 
 <!-- not-compiled: class synopsis (declarations only) -->
 
 ```cpp
-template <typename T, int LMUL = 1>
+template <typename T, int LMUL = 1, ISA ISA_TYPE = DEFAULT_ISA>
 struct Vd {
     using value_type = T;
     static constexpr int lmul = LMUL;
-    vd<T, LMUL> vd; // Underlying low-level SIMD register
+    static constexpr ISA isa = ISA_TYPE;
+    vd<T, LMUL, ISA_TYPE> vd; // Underlying low-level SIMD register
 
-    static constexpr int N(); // Number of elements (mipp::N<T, LMUL>())
+    static constexpr int N(); // Number of elements (mipp::N<T, LMUL, ISA_TYPE>())
 
     // Constructors
     Vd() = default;
-    Vd(vd<T, LMUL> vd0);            // Wraps a low-level vd register
+    Vd(vd<T, LMUL, ISA_TYPE> vd0);  // Wraps a low-level vd register
     Vd(const T val);                // Broadcasts a scalar (mipp::set1)
     Vd(const T* p0);                // Loads from memory, no alignment requirement (mipp::loadu)
     Vd(std::initializer_list<T> l); // {l0, l1, ...}: the N() lanes in order; {val}: broadcast, as Vd(val)
 
     // Implicit conversion to the low-level register (interoperability with the C++ Functional API)
-    operator vd<T, LMUL>() const;
+    operator vd<T, LMUL, ISA_TYPE>() const;
 
-    Vd& operator=(const vd<T, LMUL>& vd0); // Assignment
-    Vd& operator=(const T val);            // Broadcast
+    Vd& operator=(const vd<T, LMUL, ISA_TYPE>& vd0); // Assignment
+    Vd& operator=(const T val);                      // Broadcast
 
     T operator[](const size_t index) const; // Reads one element (mipp::get)
 
     // Change of LMUL (see Vector Types & LMUL, section 5.5)
-    Vd<T, /* LMUL below */> lo() const;                  // Lower half (mipp::lo)
-    Vd<T, /* LMUL below */> hi() const;                  // Upper half (mipp::hi)
-    Vd<T, /* LMUL above */> combine(const Vd& hi) const; // *this as lower half, hi as upper half (mipp::combine)
+    Vd<T, /* LMUL below */, ISA_TYPE> lo() const;                  // Lower half (mipp::lo)
+    Vd<T, /* LMUL below */, ISA_TYPE> hi() const;                  // Upper half (mipp::hi)
+    Vd<T, /* LMUL above */, ISA_TYPE> combine(const Vd& hi) const; // *this as lower half, hi as upper half (mipp::combine)
 };
 
-template <typename T, int LMUL = 1>
+template <typename T, int LMUL = 1, ISA ISA_TYPE = DEFAULT_ISA>
 struct Vm {
     using value_type = T;
     static constexpr int lmul = LMUL;
-    vm<T, LMUL> vm; // Underlying low-level mask register
+    static constexpr ISA isa = ISA_TYPE;
+    vm<T, LMUL, ISA_TYPE> vm; // Underlying low-level mask register
 
-    static constexpr int N(); // Number of elements (mipp::N<T, LMUL>())
+    static constexpr int N(); // Number of elements (mipp::N<T, LMUL, ISA_TYPE>())
 
     // Constructors
     Vm() = default;
-    Vm(vm<T, LMUL> vm0);                        // Wraps a low-level vm register
+    Vm(vm<T, LMUL, ISA_TYPE> vm0);              // Wraps a low-level vm register
     Vm(const bool val);                         // All lanes active or inactive (mipp::set1_k)
-    Vm(const bool vals[mipp::N<T, LMUL>()]);    // Lane i active iff vals[i] (mipp::set_k)
+    Vm(const bool vals[N()]);                   // Lane i active iff vals[i] (mipp::set_k)
     Vm(std::initializer_list<bool> l);          // {b0, b1, ...}: the N() lanes in order; {b}: broadcast
     Vm(const int32_t*) = delete;                // An int32_t array (C API) is rejected, see below
 
     // Implicit conversion to the low-level register (interoperability with the C++ Functional API)
-    operator vm<T, LMUL>() const;
+    operator vm<T, LMUL, ISA_TYPE>() const;
 
-    Vm& operator=(const vm<T, LMUL>& vm0); // Assignment
-    Vm& operator=(const bool val);         // Broadcast
+    Vm& operator=(const vm<T, LMUL, ISA_TYPE>& vm0); // Assignment
+    Vm& operator=(const bool val);                   // Broadcast
     Vm& operator=(const int32_t*) = delete;
 
     bool operator[](const size_t index) const; // Reads one lane: true if active
 
     // Change of LMUL, as for Vd (mipp::lo, mipp::hi, mipp::combine on masks)
-    Vm<T, /* LMUL below */> lo() const;
-    Vm<T, /* LMUL below */> hi() const;
-    Vm<T, /* LMUL above */> combine(const Vm& hi) const;
+    Vm<T, /* LMUL below */, ISA_TYPE> lo() const;
+    Vm<T, /* LMUL below */, ISA_TYPE> hi() const;
+    Vm<T, /* LMUL above */, ISA_TYPE> combine(const Vm& hi) const;
 };
 ```
 
