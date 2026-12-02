@@ -14,46 +14,100 @@ import os
 from dataclasses import dataclass
 from typing import Optional
 
+from jinja2 import Environment, FileSystemLoader, StrictUndefined
+
 from registry import interfaces, categories
 from name_builder import LMUL_DIRS
 from tools import datatypes, is_defined_for_lmul, resolve_ret_lmul
 from include_gen import _match_category
 
 
+@dataclass(frozen=True)
+class MemberOp:
+    """
+    Operation of the C++ Functional API that members of Vd / Vm rely on.
+
+    Coarse granularity: obj/common.hpp includes the header of the function and the members call it. Fine granularity:
+    obj/common.hpp includes no function header, the members go through the trait `details::<trait><T, LMUL>`, declared
+    there and specialised for each LMUL by the unmasked obj atom of the function (so a translation unit includes the
+    atoms of the members it uses).
+
+    fn      function of the registry
+    trait   name of the trait
+    member  members that use the operation (in the error message of a missing atom)
+    ret     return type of the trait
+    params  parameters of the trait: (type, name) pairs
+    callee  function called, with its template arguments
+
+    `{L}` is the LMUL of the class, `{D}` / `{U}` the LMULs below / above it.
+    """
+    fn: str
+    trait: str
+    member: str
+    ret: str
+    params: tuple
+    callee: str
+
+    @property
+    def category(self):
+        return _match_category(self.fn)
+
+    def call(self, fine, *args):
+        """Expression of the operation in a member of Vd<T, LMUL> / Vm<T, LMUL>."""
+        callee = f"details::{self.trait}<T, LMUL>::apply" if fine else self.callee.format(L="LMUL")
+        return f"{callee}({', '.join(args)})"
+
+    def trait_lines(self, lmul):
+        """Specialisation of the trait for an LMUL (fine granularity, in the obj atom of the function)."""
+        fmt = dict(L=str(lmul), D=resolve_ret_lmul({"lmul": "down"}, lmul), U=resolve_ret_lmul({"lmul": "up"}, lmul))
+        params = ", ".join(f"{p_type} {name}" for p_type, name in self.params).format(**fmt)
+        names = ", ".join(name for _, name in self.params)
+        return [
+            "namespace details",
+            "{",
+            "template <typename T>",
+            f"struct {self.trait}<T, {lmul}>",
+            "{",
+            f"\tstatic inline {self.ret.format(**fmt)} apply({params})",
+            f"\t{{ return {self.callee.format(**fmt)}({names}); }}",
+            "};",
+            "} // namespace details",
+        ]
+
+
+_VD, _VM = "const vd<T, {L}>&", "const vm<T, {L}>&"
+_OBJ_MEMBER_OPS = {op.fn: op for op in (
+    MemberOp("loadu", "vd_loadu_op", "Vd(const T*)", "vd<T, {L}>", (("const T*", "p0"),), "mipp::loadu<T, {L}>"),
+    MemberOp("set1", "vd_set1_op", "Vd(const T)/Vd = T", "vd<T, {L}>", (("const T", "s0"),), "mipp::set1<T, {L}>"),
+    MemberOp("get", "vd_get_op", "Vd::operator[]", "T", ((_VD, "vd0"), ("const size_t", "idx")), "mipp::get"),
+    MemberOp("set1_k", "vm_set1_k_op", "Vm(bool)/Vm = bool", "vm<T, {L}>", (("const bool", "s0"),),
+             "mipp::set1_k<T, {L}>"),
+    MemberOp("set_k", "vm_set_k_op", "Vm(const bool[])", "vm<T, {L}>", (("const bool*", "vals"),),
+             "mipp::set_k<T, {L}>"),
+    MemberOp("get_k", "vm_get_k_op", "Vm::operator[]", "bool", ((_VM, "vm0"), ("const size_t", "idx")), "mipp::get"),
+    # lo / hi / combine: the register returned by the function is converted to the class of its LMUL
+    MemberOp("lo", "vd_lo_op", "Vd::lo()", "Vd<T, {D}>", ((_VD, "vd0"),), "mipp::lo"),
+    MemberOp("hi", "vd_hi_op", "Vd::hi()", "Vd<T, {D}>", ((_VD, "vd0"),), "mipp::hi"),
+    MemberOp("combine", "vd_combine_op", "Vd::combine()", "Vd<T, {U}>", ((_VD, "vd0"), (_VD, "vd1")), "mipp::combine"),
+    MemberOp("lo_k", "vm_lo_op", "Vm::lo()", "Vm<T, {D}>", ((_VM, "vm0"),), "mipp::lo"),
+    MemberOp("hi_k", "vm_hi_op", "Vm::hi()", "Vm<T, {D}>", ((_VM, "vm0"),), "mipp::hi"),
+    MemberOp("combine_k", "vm_combine_op", "Vm::combine()", "Vm<T, {U}>", ((_VM, "vm0"), (_VM, "vm1")),
+             "mipp::combine"),
+)}
+
+
 def generate_obj_common(output_dir="../include", fine=False):
+    """Writes obj/common.hpp (the Vd and Vm classes) from templates/mipp_obj.tpl.hpp and _OBJ_MEMBER_OPS."""
     common_path = os.path.join(output_dir, "mipp", "internal", "interfaces", "obj", "common.hpp")
     os.makedirs(os.path.dirname(common_path), exist_ok=True)
 
-    # Fine mode: Vd/Vm go through traits specialised by the obj atoms (no cpp function header pulled here).
-    tpl_name = "mipp_obj_fine.tpl.hpp" if fine else "mipp_obj.tpl.hpp"
-    tpl_path = os.path.join(os.path.dirname(__file__), "templates", tpl_name)
-    with open(tpl_path, "r", encoding="utf-8") as f_tpl:
-        content = f_tpl.read()
-
+    env = Environment(loader=FileSystemLoader(os.path.join(os.path.dirname(__file__), "templates")),
+                      undefined=StrictUndefined, keep_trailing_newline=True, trim_blocks=True, lstrip_blocks=True)
+    content = env.get_template("mipp_obj.tpl.hpp").render(
+        fine=fine, member_ops=list(_OBJ_MEMBER_OPS.values()),
+        call=lambda fn, *args: _OBJ_MEMBER_OPS[fn].call(fine, *args))
     with open(common_path, "w", encoding="utf-8") as f:
         f.write(content)
-
-
-# Fine mode: the obj atom (variant u) of these functions also specialises, per LMUL, the trait that backs the
-# matching Vd/Vm member (see templates/mipp_obj_fine.tpl.hpp).
-# value: (trait, return type, parameters, call). `{L}` is replaced by the LMUL value of the granule.
-_OBJ_MEMBER_OPS = {
-    "loadu": ("vd_loadu_op", "vd<T, {L}>", "const T* p0", "mipp::loadu<T, {L}>(p0)"),
-    "set1": ("vd_set1_op", "vd<T, {L}>", "const T s0", "mipp::set1<T, {L}>(s0)"),
-    "get": ("vd_get_op", "T", "const vd<T, {L}>& vd0, const size_t idx", "mipp::get(vd0, idx)"),
-    "set1_k": ("vm_set1_k_op", "vm<T, {L}>", "const bool s0", "mipp::set1_k<T, {L}>(s0)"),
-    "set_k": ("vm_set_k_op", "vm<T, {L}>", "const bool* vals", "mipp::set_k<T, {L}>(vals)"),
-    "get_k": ("vm_get_k_op", "bool", "const vm<T, {L}>& vm0, const size_t idx", "mipp::get(vm0, idx)"),
-    # lo / hi / combine: `{D}` / `{U}` are the LMULs below / above `{L}`. The functions are called by their
-    # (unqualified) name: the cpp granule of the LMUL is included before, and the register types of the ISAs are
-    # not always in namespace mipp (so argument-dependent lookup cannot be relied on).
-    "lo": ("vd_lo_op", "Vd<T, {D}>", "const vd<T, {L}>& vd0", "lo(vd0)"),
-    "hi": ("vd_hi_op", "Vd<T, {D}>", "const vd<T, {L}>& vd0", "hi(vd0)"),
-    "combine": ("vd_combine_op", "Vd<T, {U}>", "const vd<T, {L}>& vd0, const vd<T, {L}>& vd1", "combine(vd0, vd1)"),
-    "lo_k": ("vm_lo_op", "Vm<T, {D}>", "const vm<T, {L}>& vm0", "lo(vm0)"),
-    "hi_k": ("vm_hi_op", "Vm<T, {D}>", "const vm<T, {L}>& vm0", "hi(vm0)"),
-    "combine_k": ("vm_combine_op", "Vm<T, {U}>", "const vm<T, {L}>& vm0, const vm<T, {L}>& vm1", "combine(vm0, vm1)"),
-}
 
 
 # Replaced, in the text of an overload, by the name of its helper structure (see Helper)
@@ -543,21 +597,7 @@ def _write_fine_granules(fn, cat, decls, output_dir):
                 out += decl.lines(cond, helper_suffix) + [""]
             # Backing trait of the matching Vd/Vm member for this LMUL
             if v == "u" and fn in _OBJ_MEMBER_OPS:
-                trait, ret_t, params, call = _OBJ_MEMBER_OPS[fn]
-                L = str(val)
-                fmt = dict(L=L, D=resolve_ret_lmul({"lmul": "down"}, val), U=resolve_ret_lmul({"lmul": "up"}, val))
-                out += [
-                    "namespace details",
-                    "{",
-                    "template <typename T>",
-                    f"struct {trait}<T, {L}>",
-                    "{",
-                    f"\tstatic inline {ret_t.format(**fmt)} apply({params.format(**fmt)})",
-                    f"\t{{ return {call.format(**fmt)}; }}",
-                    "};",
-                    "} // namespace details",
-                    "",
-                ]
+                out += _OBJ_MEMBER_OPS[fn].trait_lines(val) + [""]
             out.append("} // namespace mipp")
             atom_dir = os.path.join(base, v, l)
             os.makedirs(atom_dir, exist_ok=True)
