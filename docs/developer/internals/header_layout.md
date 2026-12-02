@@ -33,7 +33,7 @@ The public headers contain nothing but `#include` lines to `mipp/internal/`: `mi
 
 ## 2. Layers
 
-The `IncludeManager` handles one **layer** per output directory of the C and C++ Functional code. A function is written once per layer:
+The `IncludeManager` handles one **layer** per output directory of the generated functions. A function is written once per layer:
 
 | Layer | Directory (in `include/mipp/internal/`) | Written by |
 | :--- | :--- | :--- |
@@ -41,11 +41,11 @@ The `IncludeManager` handles one **layer** per output directory of the C and C++
 | `<isa>_cpp` | `simd_ext/<isa>/cpp/` | `cpp_generator.py` |
 | `c` | `interfaces/c/` | `ci_generator.py` |
 | `cpp` | `interfaces/cpp/` | `cpp_generator.py` |
+| `obj` | `interfaces/obj/` | `obj_generator.py` |
 | `templates` | `templates/cpp/` | `cpp_generator.py` |
 
 For these layers, the generators do not open the function headers themselves: they ask the manager for a file object with `get_fd(layer, function, variant, lmul)`, and the manager chooses the path according to the granularity. The other files are written directly, outside the `IncludeManager`:
 
-- the C++ Object API, `interfaces/obj/` (`obj_generator.py`), with its own atoms and umbrellas in fine granularity;
 - the global headers `mipp.h` and `mipp.hpp` (`generate_mipp_h()` in `include_gen.py`, `cpp_generator.py`), `mipp_obj.hpp` (`obj_generator.py`) and `templates/cpp/common.hpp` (`cpp_generator.py`);
 - the public headers of `mipp/{c,cpp,obj}/` (`generate_public_headers()` in `gen_mipp_headers.py`);
 - the utilities, patterns and transpositions (`utils_generator.py`).

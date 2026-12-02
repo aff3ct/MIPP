@@ -96,18 +96,25 @@ _OBJ_MEMBER_OPS = {op.fn: op for op in (
 )}
 
 
-def generate_obj_common(output_dir="../include", fine=False):
-    """Writes obj/common.hpp (the Vd and Vm classes) from templates/mipp_obj.tpl.hpp and _OBJ_MEMBER_OPS."""
-    common_path = os.path.join(output_dir, "mipp", "internal", "interfaces", "obj", "common.hpp")
-    os.makedirs(os.path.dirname(common_path), exist_ok=True)
+def _write_header(file, lines, replace=True):
+    """
+    Writes a header of the layer in a file object of the IncludeManager. `replace`: in place of what the file may
+    already hold (a tree regenerated with --no-clean); otherwise after it (several functions in one header).
+    """
+    if replace:
+        file.truncate(0)
+    file.write("\n".join(lines) + "\n")
 
+
+def generate_obj_common(include_manager):
+    """Writes obj/common.hpp (the Vd and Vm classes) from templates/mipp_obj.tpl.hpp and _OBJ_MEMBER_OPS."""
+    fine = include_manager.granularity == "fine"
     env = Environment(loader=FileSystemLoader(os.path.join(os.path.dirname(__file__), "templates")),
                       undefined=StrictUndefined, keep_trailing_newline=True, trim_blocks=True, lstrip_blocks=True)
     content = env.get_template("mipp_obj.tpl.hpp").render(
         fine=fine, member_ops=list(_OBJ_MEMBER_OPS.values()),
         call=lambda fn, *args: _OBJ_MEMBER_OPS[fn].call(fine, *args))
-    with open(common_path, "w", encoding="utf-8") as f:
-        f.write(content)
+    _write_header(include_manager.get_fd("obj", "common"), content.rstrip("\n").split("\n"))
 
 
 # Replaced, in the text of an overload, by the name of its helper structure (see Helper)
@@ -506,17 +513,17 @@ def _obj_declarations(fn):
     return decls
 
 
-def generate_obj_func_file(fn, output_dir="../include", fine=False):
-    """Writes the header(s) of the Object API for the function `fn`."""
+def generate_obj_func_file(fn, include_manager):
+    """Writes the header(s) of the Object API for the function `fn`, in the files of the IncludeManager."""
     cat = _match_category(fn)
     decls = _obj_declarations(fn)
-    if fine:
-        _write_fine_granules(fn, cat, decls, output_dir)
+    if include_manager.granularity == "fine":
+        _write_fine_granules(fn, cat, decls, include_manager)
     else:
-        _write_coarse_header(fn, cat, decls, output_dir)
+        _write_coarse_header(fn, cat, decls, include_manager)
 
 
-def _write_coarse_header(fn, cat, decls, output_dir):
+def _write_coarse_header(fn, cat, decls, include_manager):
     """Coarse Object layer for one function: one header with every declaration, after the cpp header it calls."""
     inc = "mipp/internal/interfaces"
     lines = [
@@ -529,14 +536,11 @@ def _write_coarse_header(fn, cat, decls, output_dir):
     for decl in decls:
         lines += decl.lines() + [""]
     lines.append("} // namespace mipp")
-
-    func_dir = os.path.join(output_dir, "mipp", "internal", "interfaces", "obj", "functions", cat)
-    os.makedirs(func_dir, exist_ok=True)
-    with open(os.path.join(func_dir, f"{fn}.hpp"), "w", encoding="utf-8") as f:
-        f.write("\n".join(lines) + "\n")
+    # one header per function ('function_header'), or the functions of a category one after the other
+    _write_header(include_manager.get_fd("obj", fn), lines, replace=include_manager.mode == "function_header")
 
 
-def _write_fine_granules(fn, cat, decls, output_dir):
+def _write_fine_granules(fn, cat, decls, include_manager):
     """
     Fine-grained obj layer for one function. For each (variant, LMUL) granule, writes a self-contained header:
 
@@ -550,8 +554,10 @@ def _write_fine_granules(fn, cat, decls, output_dir):
     m and z granules both receive them, constrained with `V == M` / `V == Z` respectively: the default V
     keeps selecting its own granule, and `f<mipp::Z>(...)` only compiles if the z atom was included (it does
     not silently rely on another granule). The s granule gets the 4-argument source overloads (`V == S`).
+
+    The IncludeManager writes the atoms, and the umbrella headers of the variants, of the LMULs and of the function
+    (generate_umbrella_headers).
     """
-    base = os.path.join(output_dir, "mipp", "internal", "interfaces", "obj", "functions", cat)
     variants = interfaces[fn]["variants"].variants()
     vname = {"m": "M", "z": "Z", "s": "S"}
 
@@ -599,46 +605,22 @@ def _write_fine_granules(fn, cat, decls, output_dir):
             if v == "u" and fn in _OBJ_MEMBER_OPS:
                 out += _OBJ_MEMBER_OPS[fn].trait_lines(val) + [""]
             out.append("} // namespace mipp")
-            atom_dir = os.path.join(base, v, l)
-            os.makedirs(atom_dir, exist_ok=True)
-            with open(os.path.join(atom_dir, f"{fn}.hpp"), "w", encoding="utf-8") as f:
-                f.write("\n".join(out) + "\n")
-
-    # Variant umbrellas: all LMULs of a variant
-    for v in variants:
-        os.makedirs(os.path.join(base, v), exist_ok=True)
-        with open(os.path.join(base, v, f"{fn}.hpp"), "w", encoding="utf-8") as f:
-            f.write("#pragma once\n\n")
-            for l in fine_lmuls:
-                f.write(f'#include "{inc}/obj/functions/{cat}/{v}/{l}/{fn}.hpp"\n')
-
-    # LMUL umbrellas: all variants of an LMUL
-    for l in fine_lmuls:
-        os.makedirs(os.path.join(base, l), exist_ok=True)
-        with open(os.path.join(base, l, f"{fn}.hpp"), "w", encoding="utf-8") as f:
-            f.write("#pragma once\n\n")
-            for v in variants:
-                f.write(f'#include "{inc}/obj/functions/{cat}/{v}/{l}/{fn}.hpp"\n')
-
-    # Function umbrella (used by the coarse per-function public header): everything
-    with open(os.path.join(base, f"{fn}.hpp"), "w", encoding="utf-8") as f:
-        f.write("#pragma once\n\n")
-        for v in variants:
-            f.write(f'#include "{inc}/obj/functions/{cat}/{v}/{fn}.hpp"\n')
+            _write_header(include_manager.get_fd("obj", fn, variant=v, lmul=l), out)
 
 
-def generate_obj(include_manager=None, output_dir="../include"):
+def generate_obj(include_manager, output_dir="../include"):
     """
     Main generator entry point for C++ Object layer:
     1. Generates interfaces/obj/common.hpp
-    2. Generates all interfaces/obj/functions/<cat>/<func>.hpp
+    2. Generates all interfaces/obj/functions/<cat>/<func>.hpp (and, in fine granularity, their atoms and umbrellas)
     3. Generates mipp_obj.hpp including all modular components
     """
-    fine = bool(include_manager and getattr(include_manager, "granularity", "coarse") == "fine")
-    generate_obj_common(output_dir, fine=fine)
-
+    generate_obj_common(include_manager)
     for fn in interfaces:
-        generate_obj_func_file(fn, output_dir, fine=fine)
+        generate_obj_func_file(fn, include_manager)
+    if include_manager.granularity == "fine":
+        include_manager.generate_umbrella_headers("obj")
+    include_manager.close_layer_fds("obj")
 
     # Generate top-level mipp_obj.hpp
     obj_hpp_path = os.path.join(output_dir, "mipp_obj.hpp")
