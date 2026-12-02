@@ -53,7 +53,7 @@ namespace mipp
         file_isa_common = include_manager.get_fd(isa["name"] + "_cpp", "common")
         _gen_cpp_structures_isa(file_isa_common, isa)
         _gen_cpp_constexpr_functions_isa(file_isa_common, isa)
-        _gen_cpp_functions_isa(include_manager, isa, interfaces)
+        _gen_cpp_functions_isa(include_manager, isa, interfaces, isa_list)
 
     # definition of the enum used by everyone in cpp layer
     common_enum_dir = "../include/mipp/internal/templates/cpp"
@@ -756,12 +756,96 @@ def _gen_cpp_constexpr_functions_isa(file, isa):
 
     print(_cpp_close_namespace(), file=file) # hacky -> implies it HAS to be called after _gen_cpp_structures_isa ...
 
-def _gen_cpp_functions_isa(include_manager, isa, funcs):
+def _d2_is_sub_isa_m1(isa, funcs, f):
+    """
+    True when the unmasked C++ functions of `f` on the half-vectors (d2) of the ISA are the LMUL 1 functions of its
+    sub-ISA. The half-vector of such an ISA is the register of its sub-ISA (`"sw_ldiv_type": "sub_isa"`: the half of
+    an AVX-512 register is an AVX register), and the C++ functions are overloads on the type of the registers: the
+    same function would be defined by both ISAs. Not for the template specializations (set functions and loads: the
+    ISA is one of their template arguments), nor for the functions that return the LMUL above (_yields_to_upper_isa).
+    """
+    return uses_sub_isa_ldiv(isa) and f not in set_functions and funcs[f]["proto"]["ret"].get("lmul") != "up"
+
+
+def _upper_isas(isa, isa_list):
+    """
+    ISAs of `isa_list` built on the registers of `isa`, from the closest: the one whose half-vectors are the registers
+    of `isa`, then the one built on that one... (for SSE: AVX, AVX-512).
+    """
+    res, name = [], isa["name"]
+    while True:
+        upper = next((i for i in isa_list if uses_sub_isa_ldiv(i) and i.get("sub_isa") == name), None)
+        if upper is None:
+            return res
+        res.append(upper)
+        name = upper["name"]
+
+
+def _upper_isas_condition(uppers):
+    """Preprocessor condition "the target is one of these ISAs"."""
+    return " || ".join("defined(MIPP_" + i["name"].upper() + ")" for i in uppers)
+
+
+def _yields_to_upper_isa(proto, dt_par, dt_ret, lmul):
+    """
+    True for an unmasked overload that takes registers of LMUL 1 only and returns a register of LMUL 2: combine, wcvt
+    and wmul at LMUL 1, and gather at LMUL 2 with indices half as wide as the data (the index register is then LMUL 1).
+
+    The ISA above (_upper_isas) has an overload with the same arguments, its half-vectors, and another result: one of
+    its own registers (LMUL 1) instead of two registers of this ISA. Both cannot be defined, as they only differ by
+    their return type. When the target is an ISA above, its overload is the one defined: `mipp::combine` of two AVX
+    registers gives an AVX-512 register on AVX-512, and two AVX registers (LMUL 2) on AVX.
+    """
+    if proto["ret"]["type"] not in ("reg", "msk") or resolve_ret_lmul(proto["ret"], lmul) != 2:
+        return False
+    arg_lmuls = [resolve_arg_lmul(a, lmul, dt_par, dt_ret) for a in proto["args"] if a["type"] in ("reg", "msk")]
+    return bool(arg_lmuls) and all(l == 1 for l in arg_lmuls)
+
+
+def _upper_isa_header(upper, category, f, lmul=None):
+    """
+    Header of the ISA above that defines the overload an overload of LMUL `lmul` yields to (same arguments: the
+    half-vectors of the ISA above, so half the LMUL). Without `lmul`: the header of the whole function (coarse).
+    """
+    base = f'mipp/internal/simd_ext/{upper["name"]}/cpp/functions/{category}'
+    if lmul is None:
+        return f"{base}/{f}.hpp"
+    return f"{base}/u/{'d2' if lmul == 1 else 'm' + str(lmul // 2)}/{f}.hpp"
+
+
+def _yield_comment(upper):
+    return (f'on {upper["name"].upper()}, the overloads on registers of LMUL 1 that return a register of LMUL 2 are '
+            f'the ones of {upper["name"].upper()} (same arguments, its half-vectors)')
+
+
+def _gen_cpp_functions_isa(include_manager, isa, funcs, isa_list):
     layer_name = isa["name"] + "_cpp"
     if include_manager.granularity == "coarse":
         for f in funcs:
+            category = _match_category(f)
+            forwards_d2 = _d2_is_sub_isa_m1(isa, funcs, f)
+            # the overloads that yield to the ISA above: looked up before the header is written
+            uppers = _upper_isas(isa, isa_list)
+            if not any(_yields_to_upper_isa(funcs[f]["proto"], dt.split(",")[0], dt.split(",")[-1], l)
+                       for dt in funcs[f]["datatypes"] for l in all_lmul
+                       if isa_provides_lmul(isa, funcs[f]["proto"], l) and is_defined_for_dt_lmul(funcs[f]["proto"], dt, l)):
+                uppers = []
             file = include_manager.get_fd(layer_name, f)
             prefix = _cpp_custom_prefix_generator(f, isa["name"], funcs)
+            if forwards_d2 or uppers:
+                # the includes go before the namespace
+                head, namespace = prefix[:-len("namespace mipp {\n")], "namespace mipp {\n"
+                assert head + namespace == prefix
+                if forwards_d2:
+                    head += (f'// the half-vectors of {isa["name"].upper()} are the registers of {isa["sub_isa"].upper()}: '
+                             f'their unmasked functions are the LMUL 1 ones of {isa["sub_isa"].upper()}\n'
+                             f'#include "mipp/internal/simd_ext/{isa["sub_isa"]}/cpp/functions/{category}/{f}.hpp"\n')
+                if uppers:
+                    head += (f'// {_yield_comment(uppers[0])}\n'
+                             f'#if {_upper_isas_condition(uppers)}\n'
+                             f'#include "{_upper_isa_header(uppers[0], category, f)}"\n'
+                             f'#endif\n')
+                prefix = head + namespace
             print(prefix, file=file)
 
             for dt in funcs[f]["datatypes"]:
@@ -790,15 +874,20 @@ def _gen_cpp_functions_isa(include_manager, isa, funcs):
                     cpp_func_name = build_cpp_func_name(dt_ret, f)
 
                 for lmul in [l for l in all_lmul if isa_provides_lmul(isa, funcs[f]["proto"], l) and is_defined_for_dt_lmul(funcs[f]["proto"], dt, l)]:
+                    yields = bool(uppers) and _yields_to_upper_isa(funcs[f]["proto"], dt_par, dt_ret, lmul)
+                    if yields:
+                        print(f"#if !({_upper_isas_condition(uppers)})", file=file)
                     proto_ = build_proto(funcs[f]["proto"], dt_par, dt_ret, isa, cpp_func_name, lmul, isa_name=True, cpp=True, defaults=True)
                     print(proto_ + " {", file=file)
                     _print_cpp_body(funcs, f, proto_, build_call(funcs[f]["proto"], dt_par, dt_ret, "", c_func_name + "_m" + str(lmul), lmul, False, cpp=True), file)
                     print("}", file=file)
                     _emit_imm_template(funcs, f, dt_par, dt_ret, isa, cpp_func_name, c_func_name + "_m" + str(lmul), lmul, file)
+                    if yields:
+                        print("#endif", file=file)
                 mask_status = funcs[f]["variants"]
 
                 has_ldiv = (isa.get("is_scalar", False) or any(x < 0 for x in isa.get("hw_lmul", []) + isa.get("sw_lmul", []))) and isa_provides_lmul(isa, funcs[f]["proto"], -2) and is_defined_for_dt_lmul(funcs[f]["proto"], dt, -2)
-                if has_ldiv:
+                if has_ldiv and not forwards_d2:
                     ldiv = -2
                     proto_ = build_proto(funcs[f]["proto"], dt_par, dt_ret, isa, cpp_func_name, ldiv, isa_name=True, cpp=True, defaults=True)
                     print(proto_ + " {", file=file)
@@ -820,6 +909,9 @@ def _gen_cpp_functions_isa(include_manager, isa, funcs):
             print(_cpp_close_namespace(), file=file)
     else:
         for f in funcs:
+            category = _match_category(f)
+            forwards_d2 = _d2_is_sub_isa_m1(isa, funcs, f)
+            uppers = _upper_isas(isa, isa_list)
             for dt in funcs[f]["datatypes"]:
                 is_cast = len(dt.split(',')) > 1
                 is_gthr_scttr =  ("gather" in f) or ("scatter" in f)
@@ -846,14 +938,28 @@ def _gen_cpp_functions_isa(include_manager, isa, funcs):
 
                 for lmul in [l for l in all_lmul if isa_provides_lmul(isa, funcs[f]["proto"], l) and is_defined_for_dt_lmul(funcs[f]["proto"], dt, l)]:
                     file_u = include_manager.get_fd(layer_name, f, variant="u", lmul=lmul)
+                    yields = bool(uppers) and _yields_to_upper_isa(funcs[f]["proto"], dt_par, dt_ret, lmul)
+                    if yields:
+                        include_manager.add_atomic_conditional_include(
+                            layer_name, f, "u", lmul, _upper_isas_condition(uppers),
+                            _upper_isa_header(uppers[0], category, f, lmul), _yield_comment(uppers[0]))
+                        print(f"#if !({_upper_isas_condition(uppers)})", file=file_u)
                     proto_ = build_proto(funcs[f]["proto"], dt_par, dt_ret, isa, cpp_func_name, lmul, isa_name=True, cpp=True, defaults=True)
                     print(proto_ + " {", file=file_u)
                     _print_cpp_body(funcs, f, proto_, build_call(funcs[f]["proto"], dt_par, dt_ret, "", c_func_name + "_m" + str(lmul), lmul, False, cpp=True), file_u)
                     print("}", file=file_u)
                     _emit_imm_template(funcs, f, dt_par, dt_ret, isa, cpp_func_name, c_func_name + "_m" + str(lmul), lmul, file_u)
+                    if yields:
+                        print("#endif", file=file_u)
 
                 has_ldiv = (isa.get("is_scalar", False) or any(x < 0 for x in isa.get("hw_lmul", []) + isa.get("sw_lmul", []))) and isa_provides_lmul(isa, funcs[f]["proto"], -2) and is_defined_for_dt_lmul(funcs[f]["proto"], dt, -2)
-                if has_ldiv:
+                if has_ldiv and forwards_d2:
+                    include_manager.set_atomic_forward(
+                        layer_name, f, "u", -2,
+                        f'mipp/internal/simd_ext/{isa["sub_isa"]}/cpp/functions/{category}/u/m1/{f}.hpp',
+                        f'the half-vectors of {isa["name"].upper()} are the registers of {isa["sub_isa"].upper()}: '
+                        f'their unmasked functions are the LMUL 1 ones of {isa["sub_isa"].upper()}')
+                elif has_ldiv:
                     ldiv = -2
                     file_u = include_manager.get_fd(layer_name, f, variant="u", lmul=ldiv)
                     proto_ = build_proto(funcs[f]["proto"], dt_par, dt_ret, isa, cpp_func_name, ldiv, isa_name=True, cpp=True, defaults=True)

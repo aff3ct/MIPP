@@ -206,6 +206,28 @@ def parse_cpp_wrappers(include_dir, isa):
     return out
 
 
+_D2_FORWARD_RE = re.compile(r"\{\s*return\s+(mipp_\w+_m1)\s*\(")
+
+
+def _add_half_vector_wrappers(tables, cpp):
+    """
+    C++ call head of the `_d2` C functions that have no C++ function of their own. When the half-vector of an ISA is
+    the register of its sub-ISA (AVX-512 on AVX, AVX on SSE), the unmasked C++ functions of the half-vectors are the
+    LMUL 1 ones of the sub-ISA (cpp_generator._d2_is_sub_isa_m1): the `_d2` C function, which forwards to the `_m1`
+    function of the sub-ISA, is written as that one in the C++ Functional API.
+    """
+    for isa, symbols in tables.items():
+        for name, variants in symbols.items():
+            if name in cpp[isa] or not name.endswith("_d2"):
+                continue
+            for variant in variants:
+                m = _D2_FORWARD_RE.search(variant["code"]) if variant["kind"] == "func" else None
+                head = next((cpp[other][m.group(1)] for other in cpp if m.group(1) in cpp[other]), None) if m else None
+                if head is not None and "<" not in head:
+                    cpp[isa][name] = head
+                    break
+
+
 def _deps(code, known, self_name):
     names = set(IDENT.findall(_strip_comments(code)))
     names.discard(self_name)
@@ -295,6 +317,7 @@ def export_algo_sources(project_root, isas):
         if os.path.isdir(os.path.join(include_dir, "mipp", "internal", "simd_ext", isa, "c")):
             tables[isa], imports[isa], includes[isa] = parse_isa(include_dir, isa)
             cpp[isa] = parse_cpp_wrappers(include_dir, isa)
+    _add_half_vector_wrappers(tables, cpp)
     # macros shared by all the ISAs (MIPP_VD_SIZE_BYTE, MIPP_LMUL_STRIDE, ...): public C interface
     iface_symbols, iface_imports = {}, set()
     parse_header(os.path.join(include_dir, "mipp", "internal", "interfaces", "c", "common.h"),

@@ -775,6 +775,26 @@ class IncludeManager:
 
         return buf
 
+    def set_atomic_forward(self, layer_name, func, variant, lmul, include, comment):
+        """
+        Makes the atom (func, variant, lmul) of the layer a header that only includes `include` (after the common
+        header of the layer): its functions are the ones of that header. `comment` says why.
+        """
+        v, l = normalize_variant(variant), normalize_lmul(lmul)
+        self._get_atomic_fd(layer_name, func, v, l)
+        self.atomic_files[(layer_name, func, v, l)]["forward"] = (include, comment)
+
+    def add_atomic_conditional_include(self, layer_name, func, variant, lmul, condition, include, comment):
+        """
+        Makes the atom (func, variant, lmul) of the layer include `include` when the preprocessor `condition` holds,
+        after its other includes. `comment` says why.
+        """
+        v, l = normalize_variant(variant), normalize_lmul(lmul)
+        self._get_atomic_fd(layer_name, func, v, l)
+        includes = self.atomic_files[(layer_name, func, v, l)].setdefault("conditional_includes", [])
+        if (condition, include, comment) not in includes:
+            includes.append((condition, include, comment))
+
     def resolve_all_dependencies(self, layer_name, funcs):
         target_dir = self._get_layer_dir(layer_name)
         if self.granularity == "coarse":
@@ -848,6 +868,11 @@ class IncludeManager:
                 category = item["category"]
 
                 item["dependencies"].add(common_include)
+
+                if item.get("forward"):
+                    # the functions are the ones of another header: nothing of this layer to depend on
+                    self._write_atomic_prefix(item)
+                    continue
 
                 if layer_name.endswith("_cpp"):
                     isa = layer_name[:-4]
@@ -1019,6 +1044,17 @@ class IncludeManager:
             except FileNotFoundError:
                 old = ""
 
+        if item.get("forward"):
+            include, comment = item["forward"]
+            common = "".join(f'#include "{dep}"\n' for dep in sorted(item["dependencies"]))
+            os.makedirs(os.path.dirname(full_path), exist_ok=True)
+            with open(full_path, "w", encoding="utf-8", newline="") as f:
+                f.write(f"#pragma once\n// MIPP atomic: {item['func']} [{item['layer']}/{item['variant']}/{item['lmul']}]\n\n"
+                        f"{common}\n// {comment}\n#include \"{include}\"\n")
+            item["file"] = None
+            item["_is_prefixed"] = True
+            return
+
         if self._is_empty_atomic(old):
             # nothing to emit (e.g. wcvt / combine for m8, lo / hi for d2): no empty header
             self._drop_empty_atomic(item)
@@ -1057,6 +1093,9 @@ class IncludeManager:
         if other_deps:
             prefix += "\n"
 
+        for condition, include, comment in item.get("conditional_includes", []):
+            prefix += f'// {comment}\n#if {condition}\n#include "{include}"\n#endif\n\n'
+
         if item["layer"].endswith("_cpp"):
             prefix += "namespace mipp {\n\n"
 
@@ -1073,7 +1112,7 @@ class IncludeManager:
 
     def generate_umbrella_headers(self, layer_name):
         for item in list(self.atomic_files.values()):
-            if (item["layer"] == layer_name and not item.get("_is_prefixed", False)
+            if (item["layer"] == layer_name and not item.get("_is_prefixed", False) and not item.get("forward")
                     and item.get("file") is not None and hasattr(item["file"], "getvalue")
                     and self._is_empty_atomic(item["file"].getvalue())):
                 self._drop_empty_atomic(item)
