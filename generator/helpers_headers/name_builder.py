@@ -15,6 +15,19 @@ import tools
 LOAD_FUNCS = ("load", "loadu", "loadu_unzip", "loadu_strided", "loadu_ff")
 
 
+def obj_func_name(func, iface):
+    """
+    Name of the function `func` (interface `iface` of the registry) in the C++ Object API: its C++ name (`cpp_name`),
+    with the suffix `_obj` when no argument is a register or a mask. T and LMUL cannot be deduced then and the function
+    is called with explicit template arguments (`mipp::loadu_obj<float>(p)`): without the suffix it would be the C++
+    Functional function of the same name.
+    """
+    cpp_name = iface.get("cpp_name", func)
+    if any(a["type"] in ("reg", "regout", "msk") for a in iface["proto"]["args"]):
+        return cpp_name
+    return f"{cpp_name}_obj"
+
+
 def lmul_suffix(lmul, isa_name=True):
     """
     Suffix of the name of a type or of a function for a given LMUL (`_m2`, `_d2`...).

@@ -14,6 +14,9 @@ reference itself is compared with the definition:
 """
 from typing import List, Optional
 
+import registry
+from tools import obj_func_name
+
 STRIDED_FUNCS = ("loadu_strided", "storeu_strided")
 
 _C_STD = ("#include <exception>", "#include <algorithm>", "#include <random>", "#include <cstdio>", "#include <cmath>",
@@ -118,7 +121,9 @@ def _cpp_test(func: str, dialect: str) -> List[str]:
         isa = ", mipp::ISA::SCALAR" if scalar else ""
         if _is_load(func):
             if obj:
-                b += [f"const mipp::Vd<T, LMUL> {p}0 = mipp::{func}<T, LMUL>(mem + 1, s);",
+                # the function of the Object API (`_obj` suffix), not the C++ Functional one of the same name
+                obj_func = obj_func_name(func, registry.interfaces[func])
+                b += [f"const mipp::Vd<T, LMUL> {p}0 = mipp::{obj_func}<T, LMUL>(mem + 1, s);",
                       "for (size_t i = 0; i < N; i++)", f"\t{res}[i] = {p}0[i];"]
             else:
                 b += [f"const auto {p}0 = mipp::{func}<T, LMUL{isa}>(mem + 1, s);", f"mipp::store({res}, {p}0);"]

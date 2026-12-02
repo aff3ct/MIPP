@@ -200,27 +200,6 @@ def resolve_datatypes(spec):
                 resolved.append(s)
     return resolved
 
-#  Operator overloading in the object layer
-operators_arithm = {
-    "add"    : {"operation" : "+", "option"  : "+="},
-    "sub"    : {"operation" : "-", "option"  : "-="},
-    "mul"    : {"operation" : "*", "option"  : "*="},
-    "div"    : {"operation" : "/", "option"  : "/="},
-}
-operators_binary = {
-    "xorb"   : {"operation" : "^", "option"  : "^="},
-    "orb"    : {"operation" : "|", "option"  : "|="},
-    "andb"   : {"operation" : "&", "option"  : "&="},
-}
-operators_order = {
-    "cmpeq"  : {"operation" : "=="},
-    "cmpneq" : {"operation" : "!="},
-    "cmplt"  : {"operation" : "<"},
-    "cmple"  : {"operation" : "<="},
-    "cmpgt"  : {"operation" : ">"},
-    "cmpge"  : {"operation" : ">="},
-}
-
 _ldiv_mask_functions_cache = {}
 
 def ldiv_mask_functions(isa):

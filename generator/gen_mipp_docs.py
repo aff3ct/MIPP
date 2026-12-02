@@ -36,7 +36,7 @@ from gen_mipp_headers import discover_and_sort_isas
 from c_generator import resolve_lmul_in_isa, register_all_candidates
 from codegen.candidate_resolver import resolve_candidates
 from scalar_gen import gen_c_functions_scalar_one
-from name_builder import is_defined_for_lmul, is_defined_for_dt_lmul, resolve_ret_lmul, changes_lmul
+from name_builder import is_defined_for_lmul, is_defined_for_dt_lmul, resolve_ret_lmul, changes_lmul, obj_func_name
 from codegen.ldiv_mask import compute_changing_levels
 
 # Load Centralized Function Documentation Metadata
@@ -48,6 +48,7 @@ else:
     funcs_docs = {}
 # scalar forms without an entry of their own: the description and the formula of their base (forms.expand_docs)
 import forms
+import obj_generator
 from registry import _raw_interfaces, form_functions
 forms.expand_docs(funcs_docs, _raw_interfaces, form_functions)
 
@@ -873,8 +874,8 @@ class SpecFuncInfo:
             fixed = arg.get("fixeddatatype", False)
             arg_type = arg["type"]
             type_str = match_args_type_cpp(arg_type, False, False, fixed, lmul=lmul)
-            if self.func_name in ("set_k", "set1_k") and arg_type in ("Nele", "val"):
-                type_str = "bool"  # the C API takes int32_t
+            if arg.get("cpp_type"):
+                type_str = arg["cpp_type"]  # `cpp_type` of the prototype: bool, the C API takes int32_t
             is_const = arg.get("charac", "RO") == "RO"
             if arg_type == "reg":
                 type_str = index_reg_type_cpp("vd", fixed, lmul) or type_str
@@ -968,12 +969,10 @@ class SpecFuncInfo:
                 return "\n".join(lines)
             return f"{tmpl_str}{type_name}<T_DST{ret_lmul_arg}> {cpp_name}(const {type_name}<T_SRC{lmul_arg}>& {arg_name});"
 
-        has_simd_arg = any(arg["type"] in ("reg", "regout", "msk") for arg in self.args)
-        returns_simd = self.ret["type"] in ("reg", "msk")
-        if not has_simd_arg and returns_simd:
-            func_call_name = f"{self.func_name}_obj"
-        else:
-            func_call_name = cpp_name
+        # `_obj` suffix of the functions without a register or a mask in their arguments (name_builder.obj_func_name)
+        iface = interfaces[self.func_name]
+        has_obj_suffix = obj_func_name(self.func_name, iface) != iface.get("cpp_name", self.func_name)
+        func_call_name = f"{cpp_name}_obj" if has_obj_suffix else cpp_name
 
         tmpl_parts = []
         if mask_kind == "maskm":
@@ -1002,8 +1001,8 @@ class SpecFuncInfo:
             fixed = arg.get("fixeddatatype", False)
             arg_type = arg["type"]
             type_str = match_args_type_obj(arg_type, False, False, fixed, lmul=lmul)
-            if self.func_name in ("set_k", "set1_k") and arg_type in ("Nele", "val"):
-                type_str = "bool"  # the C API takes int32_t
+            if arg.get("cpp_type"):
+                type_str = arg["cpp_type"]  # `cpp_type` of the prototype: bool, the C API takes int32_t
             is_const = arg.get("charac", "RO") == "RO"
             if arg_type == "reg":
                 type_str = index_reg_type_cpp("Vd", fixed, lmul) or type_str
@@ -1064,46 +1063,12 @@ class SpecFuncInfo:
             lines.append(IDX_LMUL_NOTE)
 
         if not mask_kind or mask_kind == "unmasked":
-            op_map = {
-                "add": "+", "sub": "-", "mul": "*", "div": "/",
-                "andb": "&", "orb": "|", "xorb": "^",
-                "andb_k": "&", "orb_k": "|", "xorb_k": "^",
-                "cmpeq": "==", "cmpneq": "!=", "cmplt": "<", "cmple": "<=", "cmpgt": ">", "cmpge": ">=",
-                "lshift": "<<", "rshift": ">>", "lshift_vs": "<<", "rshift_vs": ">>"
-            }
-            if self.func_name in op_map and len(self.args) == 2:
-                op = op_map[self.func_name]
-                if self.func_name.endswith("_k"):
-                    lines.append(f"{tmpl_header}Vm<T{lmul_arg}> operator{op}(const Vm<T{lmul_arg}>& vm0, const Vm<T{lmul_arg}>& vm1);")
-                    lines.append(f"{tmpl_header}Vm<T{lmul_arg}> operator{op}(const Vm<T{lmul_arg}>& vm0, const bool val);")
-                    lines.append(f"{tmpl_header}Vm<T{lmul_arg}> operator{op}(const bool val, const Vm<T{lmul_arg}>& vm1);")
-                    lines.append(f"{tmpl_header}Vm<T{lmul_arg}>& operator{op}=(Vm<T{lmul_arg}>& vm0, const Vm<T{lmul_arg}>& vm1);")
-                    lines.append(f"{tmpl_header}Vm<T{lmul_arg}>& operator{op}=(Vm<T{lmul_arg}>& vm0, const bool val);")
-                elif self.func_name in ("cmpeq", "cmpneq", "cmplt", "cmple", "cmpgt", "cmpge"):
-                    lines.append(f"{tmpl_header}Vm<T{lmul_arg}> operator{op}(const Vd<T{lmul_arg}>& vd0, const Vd<T{lmul_arg}>& vd1);")
-                    lines.append(f"{tmpl_header}Vm<T{lmul_arg}> operator{op}(const Vd<T{lmul_arg}>& vd0, const T val);")
-                    lines.append(f"{tmpl_header}Vm<T{lmul_arg}> operator{op}(const T val, const Vd<T{lmul_arg}>& vd1);")
-                elif self.func_name in ("lshift_vs", "rshift_vs"):
-                    # same count for every lane
-                    lines.append(f"{tmpl_header}Vd<T{lmul_arg}> operator{op}(const Vd<T{lmul_arg}>& vd0, const int32_t val);")
-                    lines.append(f"{tmpl_header}Vd<T{lmul_arg}>& operator{op}=(Vd<T{lmul_arg}>& vd0, const int32_t val);")
-                elif self.func_name in ("lshift", "rshift"):
-                    # count of each lane in a register
-                    lines.append(f"{tmpl_header}Vd<T{lmul_arg}> operator{op}(const Vd<T{lmul_arg}>& vd0, const Vd<T{lmul_arg}>& vd1);")
-                    lines.append(f"{tmpl_header}Vd<T{lmul_arg}>& operator{op}=(Vd<T{lmul_arg}>& vd0, const Vd<T{lmul_arg}>& vd1);")
-                else:
-                    lines.append(f"{tmpl_header}Vd<T{lmul_arg}> operator{op}(const Vd<T{lmul_arg}>& vd0, const Vd<T{lmul_arg}>& vd1);")
-                    lines.append(f"{tmpl_header}Vd<T{lmul_arg}> operator{op}(const Vd<T{lmul_arg}>& vd0, const T val);")
-                    lines.append(f"{tmpl_header}Vd<T{lmul_arg}> operator{op}(const T val, const Vd<T{lmul_arg}>& vd1);")
-                    lines.append(f"{tmpl_header}Vd<T{lmul_arg}>& operator{op}=(Vd<T{lmul_arg}>& vd0, const Vd<T{lmul_arg}>& vd1);")
-                    lines.append(f"{tmpl_header}Vd<T{lmul_arg}>& operator{op}=(Vd<T{lmul_arg}>& vd0, const T val);")
-            elif self.func_name == "notb" and len(self.args) == 1:
-                lines.append(f"{tmpl_header}Vd<T{lmul_arg}> operator~(const Vd<T{lmul_arg}>& vd0);")
-            elif self.func_name == "notb_k" and len(self.args) == 1:
-                lines.append(f"{tmpl_header}Vm<T{lmul_arg}> operator~(const Vm<T{lmul_arg}>& vm0);")
-                lines.append(f"{tmpl_header}Vm<T{lmul_arg}> operator!(const Vm<T{lmul_arg}>& vm0);")
-            elif self.func_name == "neg" and len(self.args) == 1:
-                lines.append(f"{tmpl_header}Vd<T{lmul_arg}> operator-(const Vd<T{lmul_arg}>& vd0);")
+            # Operators (`"operator"` of the registry): the overloads of the Object generator, written with the LMUL
+            # of the page, the compound assignments last
+            operators = obj_generator.operator_overloads(self.func_name)
+            for overload in sorted(operators, key=lambda o: o.ret.endswith("&")):
+                ret, params = (s.replace(", LMUL>", f"{lmul_arg}>") for s in (overload.ret, overload.params))
+                lines.append(f"{tmpl_header}{ret} {overload.name}({params});")
 
         return "\n".join(lines)
 

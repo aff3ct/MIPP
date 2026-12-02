@@ -31,7 +31,6 @@ from tools import (
     load_isa_config, all_datatypes, all_datatypes_cart_prod,
     all_datatypes_same_size, all_datatypes_widenning,
     build_func_name, build_func_name_short, build_proto,
-    operators_arithm, operators_binary, operators_order
 )
 from registry import interfaces, categories, scalar_isa, scalar_implems
 from gen_mipp_headers import discover_and_sort_isas
@@ -65,54 +64,6 @@ def clean_code_indentation(s):
             lines = [lines[0]] + [(l[len(common_prefix):] if l.strip() else '') for l in lines[1:]]
             s = '\n'.join(lines)
     return textwrap.dedent(s).strip()
-
-
-def build_obj_prototype(func, interfaces_dict):
-    """
-    Generates a representative C++ Object API prototype (e.g. `vd0 + vd1` or `select(vm0, vd0, vd1)`).
-    """
-    args = interfaces_dict[func]["proto"]["args"]
-    ret = interfaces_dict[func]["proto"]["ret"]
-    ret_type = "Vm<T,LMUL>" if func.endswith("_k") or ret.get("type") == "msk" else "Vd<T,LMUL>"
-    
-    # Check operator overloads
-    all_binary_ops = {}
-    all_binary_ops.update(operators_arithm)
-    all_binary_ops.update(operators_binary)
-    all_binary_ops.update(operators_order)
-    
-    if func in all_binary_ops and len(args) == 2:
-        sym = all_binary_ops[func]["operation"]
-        return f"inline {ret_type} operator {sym} (const Vd<T,LMUL>& vd1) const;"
-    elif func == "notb" and len(args) == 1:
-        return f"inline {ret_type} operator~ () const;"
-    
-    # Method invocation on object (first argument is 'this', rest are passed as args)
-    method_name = func[:-2] if func.endswith("_k") else func
-    if len(args) <= 1:
-        return f"inline {ret_type} vd0.{method_name}() const;"
-    
-    arg_strs = []
-    reg_idx = 1
-    mask_idx = 0
-    for arg in args[1:]:
-        atype = arg.get("type", "reg")
-        if atype == "reg":
-            arg_strs.append(f"const Vd<T,LMUL>& vd{reg_idx}")
-            reg_idx += 1
-        elif atype == "msk":
-            arg_strs.append(f"const Vm<T,LMUL>& vm{mask_idx}")
-            mask_idx += 1
-        elif atype == "scl":
-            arg_strs.append("const T val")
-        elif atype == "cst":
-            arg_strs.append("const T val")
-        elif atype == "ptr":
-            arg_strs.append("const T* ptr")
-        else:
-            arg_strs.append("arg")
-            
-    return f"inline {ret_type} vd0.{method_name}({', '.join(arg_strs)}) const;"
 
 
 def extract_required_features(cond, isa_features=None):
@@ -1023,10 +974,7 @@ def generate_mipp_api_data(project_root=None):
             }
 
         # Prototypes across flavors and LMUL ratios
-        try:
-            obj_proto = spec_info.func_to_str_obj(1)
-        except Exception:
-            obj_proto = build_obj_prototype(func, interfaces)
+        obj_proto = spec_info.func_to_str_obj(1)
 
         c99_samples = {}
         cpp_samples = {}

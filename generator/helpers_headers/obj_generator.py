@@ -17,7 +17,7 @@ from typing import Optional
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
 
 from registry import interfaces, categories
-from name_builder import LMUL_DIRS
+from name_builder import LMUL_DIRS, obj_func_name
 from tools import datatypes, is_defined_for_lmul, resolve_ret_lmul
 from include_gen import _match_category
 
@@ -300,8 +300,8 @@ def _function_overloads(fn):
     typed, raw, _ = _proto_params(fn, p)
 
     # T and LMUL cannot be deduced without a register or a mask: explicit template arguments and `_obj` suffix
-    deduced = any(a in ("reg", "regout", "msk") for a in args)
-    name = cpp_fn if deduced else f"{cpp_fn}_obj"
+    name = obj_func_name(fn, info)
+    deduced = name == cpp_fn
     callee = f"mipp::{cpp_fn}" if deduced else f"mipp::{cpp_fn}<T, LMUL>"
 
     ret_type = p["ret"]["type"]
@@ -326,7 +326,7 @@ def _function_overloads(fn):
     return res
 
 
-def _operator_overloads(fn):
+def operator_overloads(fn):
     """Operators of a function (`"operator"` of the registry), derived from its prototype."""
     info = interfaces[fn]
     symbols = info.get("operator")
@@ -507,7 +507,7 @@ def _obj_declarations(fn):
         else:
             decls = _dst_typed_declarations(fn)
     else:
-        decls = _function_overloads(fn) + _operator_overloads(fn)
+        decls = _function_overloads(fn) + operator_overloads(fn)
     if info.get("imm"):
         decls.append(_imm_overload(fn))
     return decls

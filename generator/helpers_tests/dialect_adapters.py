@@ -10,6 +10,9 @@ Responsibility: pure syntax/expression formatting only.
 from abc import ABC, abstractmethod
 from typing import List
 
+import registry
+from tools import obj_func_name
+
 
 class DialectAdapter(ABC):
     @property
@@ -281,14 +284,6 @@ class CDialectAdapter(DialectAdapter):
 
 
 class CppObjDialectAdapter(DialectAdapter):
-    op_syms = {
-        "add": "+", "sub": "-", "mul": "*", "div": "/",
-        "andb": "&", "orb": "|", "xorb": "^",
-    }
-    cmp_syms = {
-        "cmpeq": "==", "cmpneq": "!=", "cmplt": "<", "cmple": "<=", "cmpgt": ">", "cmpge": ">="
-    }
-
     @property
     def name(self) -> str:
         return "obj"
@@ -358,37 +353,18 @@ class CppObjDialectAdapter(DialectAdapter):
 
     def format_func_call(self, func_name: str, dt_ext: str, args_str: str, lmul_suffix: str = "", mkind: str = "") -> str:
         parts = [p.strip() for p in args_str.split(",") if p.strip()]
-        all_syms = {**self.op_syms, **self.cmp_syms}
+        iface = registry.interfaces[func_name]
 
-        # Operators for unmasked calls
-        if mkind in ("", "unmasked"):
-            if func_name in all_syms and len(parts) == 2:
-                return f"{parts[0]} {all_syms[func_name]} {parts[1]}"
-            if func_name in ("lshift", "lshift_vs") and len(parts) == 2:
-                return f"{parts[0]} << {parts[1]}"
-            if func_name in ("rshift", "rshift_vs") and len(parts) == 2:
-                return f"{parts[0]} >> {parts[1]}"
-            if func_name == "neg" and len(parts) == 1:
-                return f"-{parts[0]}"
-            if func_name == "notb" and len(parts) == 1:
-                return f"~{parts[0]}"
+        # Operators for unmasked calls (`"operator"` of the registry: the first one when the function has several)
+        operators = iface.get("operator")
+        if mkind in ("", "unmasked") and operators:
+            if len(parts) == 2:
+                return f"{parts[0]} {operators[0]} {parts[1]}"
+            if len(parts) == 1:
+                return f"{operators[0]}{parts[0]}"
 
-        # Memory mapping
-        obj_name_map = {
-            "load": "load_obj",
-            "loadu": "loadu_obj",
-            "loadu_unzip": "loadu_unzip_obj",
-            "set": "set_obj",
-            "set0": "set0_obj",
-            "set1": "set1_obj",
-            "set_k": "set_k_obj",
-            "set0_k": "set0_k_obj",
-            "set1_k": "set1_k_obj",
-            "iota": "iota_obj",
-            "firstn": "firstn_obj",
-            "cast_k": "cast",
-        }
-        fname = obj_name_map.get(func_name, func_name)
+        # Name in the Object API (`_obj` suffix of the loads and of the initializers)
+        fname = obj_func_name(func_name, iface)
 
         mk_map = {"maskm": "mipp::M", "maskz": "mipp::Z", "masks": "mipp::S"}
         if mkind in mk_map:

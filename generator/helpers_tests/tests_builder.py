@@ -20,6 +20,8 @@ from . import interleaved_tests
 from . import strided_tests
 from . import dot_tests
 from tools import DATATYPES_MAP, LMUL_DIRS, resolve_ret_lmul, is_defined_for_lmul, changes_lmul, isa_provides_lmul
+from tools import obj_func_name
+import registry
 from include_gen import _match_category
 import copy
 import forms
@@ -1098,24 +1100,14 @@ class TestsBuilderEngine:
         """
         args = self._build_op_call_args(func_name, mkind, is_scalar=False, valout=valout, regout_amp=False)
 
-        # 1. Operators for unmasked calls
-        if mkind in ("", "unmasked"):
-            all_binary_ops = {
-                "add": "+", "sub": "-", "mul": "*", "div": "/",
-                "andb": "&", "orb": "|", "xorb": "^",
-                "cmpeq": "==", "cmpneq": "!=", "cmplt": "<",
-                "cmple": "<=", "cmpgt": ">", "cmpge": ">=",
-            }
-            if func_name in all_binary_ops and len(args) == 2:
-                return f"{args[0]} {all_binary_ops[func_name]} {args[1]}"
-            if func_name in ("lshift", "lshift_vs") and len(args) == 2:
-                return f"{args[0]} << {args[1]}"
-            if func_name in ("rshift", "rshift_vs") and len(args) == 2:
-                return f"{args[0]} >> {args[1]}"
-            if func_name == "neg" and len(args) == 1:
-                return f"-{args[0]}"
-            if func_name == "notb" and len(args) == 1:
-                return f"~{args[0]}"
+        # 1. Operators for unmasked calls (`"operator"` of the registry: the first one when the function has several)
+        iface = registry.interfaces[func_name]
+        operators = iface.get("operator")
+        if mkind in ("", "unmasked") and operators:
+            if len(args) == 2:
+                return f"{args[0]} {operators[0]} {args[1]}"
+            if len(args) == 1:
+                return f"{operators[0]}{args[0]}"
 
         # 2. Conversion functions: test_helpers wrapper (same as Cpp for scalar compatibility)
         if self.is_product_func(func_name):
@@ -1123,22 +1115,8 @@ class TestsBuilderEngine:
             call_args = ", ".join(args)
             return f"mipp::{fname}<T_dst>({call_args})"
 
-        # 3. Memory / Load / Set specific names
-        obj_name_map = {
-            "load": "load_obj",
-            "loadu": "loadu_obj",
-            "loadu_unzip": "loadu_unzip_obj",
-            "loadu_ff": "loadu_ff_obj",
-            "set": "set_obj",
-            "set0": "set0_obj",
-            "set1": "set1_obj",
-            "set_k": "set_k_obj",
-            "set0_k": "set0_k_obj",
-            "set1_k": "set1_k_obj",
-            "iota": "iota_obj",
-            "firstn": "firstn_obj",
-        }
-        fname = obj_name_map.get(func_name, self.interfaces.get(func_name, {}).get("cpp_name", func_name))
+        # 3. Name in the Object API (`_obj` suffix of the loads and of the initializers)
+        fname = obj_func_name(func_name, iface)
         call_args = ", ".join(args)
 
         # 4. Masked variants
