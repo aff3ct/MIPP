@@ -74,7 +74,13 @@ vd_[isa]_[datatype][_lmul]_t
 vm_[isa]_[datatype][_lmul]_t
 ```
 
-where `[isa]` is one of `scalar`, `sse`, `avx`, `avx512`, `neon`, `sve` or `rvv` (for example `mipp_sse_add_float32_m1` on `vd_sse_float32_m1_t`, or `mipp_scalar_add_float32_m1` on `vd_scalar_float32_m1_t`). This is the C equivalent of the `ISA_TYPE` template parameter of the C++ Functional API, with the same restrictions and the same headers, `<mipp/c/[isa]/...>` (see [section 3.4](#34-explicit-architecture-selection)).
+where `[isa]` is one of `scalar`, `sse`, `avx`, `avx512`, `neon`, `sve` or `rvv` (for example `mipp_sse_add_float32_m1` on `vd_sse_float32_m1_t`, or `mipp_scalar_add_float32_m1` on `vd_scalar_float32_m1_t`). This is the C equivalent of the `ISA_TYPE` template parameter of the C++ Functional API, with the same restrictions and the same headers, `<mipp/c/[isa]/...>` (see [section 3.4](#34-explicit-architecture-selection)). The scalar ISA, for instance, on any target:
+
+```c
+--8<-- "examples/doc/programming_model/c.c:scalar_isa_includes"
+
+--8<-- "examples/doc/programming_model/c.c:scalar_isa"
+```
 
 ---
 
@@ -117,6 +123,14 @@ Selecting an ISA does not make its implementation available: `mipp.h`, `mipp.hpp
 
 On AVX-512 and AVX, the [half-vector](vector_types_and_lmul.md#half-vectors) is the register of the ISA below: `mipp::vd<float, -2>` is `mipp::vd<float, 1, mipp::ISA::AVX>` on AVX-512. The functions of the half-vectors are therefore the functions of that ISA, and a register moves from one to the other without a conversion (`mipp::lo(v)` is an AVX register). A function that returns the LMUL above gives a register of the target when it is called on registers of the ISA below: on AVX-512, `mipp::combine` of two AVX registers is an AVX-512 register, as are `mipp::wcvt_int64` of an AVX register and `mipp::gather` of 64-bit lanes with 32-bit indices in an AVX register. On SVE the half-vector is a type of its own, with no link to NEON.
 
+The scalar ISA, on any target:
+
+```cpp
+--8<-- "examples/doc/programming_model/fun.cpp:scalar_isa_includes"
+
+--8<-- "examples/doc/programming_model/fun.cpp:scalar_isa"
+```
+
 ### 3.5. Template Deduction & `auto` Type Inference
 When operations take vector arguments, the compiler automatically deduces `T`, `LMUL`, and `ISA_TYPE`. Using the `auto` keyword eliminates verbose vector type declarations:
 
@@ -157,6 +171,12 @@ The Object API encapsulates raw SIMD registers and predicates inside high-level 
 - `mipp::Vm<T, LMUL, ISA_TYPE>` for boolean mask vectors.
 
 `LMUL` defaults to `1` and `ISA_TYPE` to `mipp::DEFAULT_ISA`, as in the C++ Functional API: portable code writes `mipp::Vd<float>`. The registers of another ISA are distinct types (`mipp::Vd<float, 1, mipp::ISA::SCALAR>`), with the restrictions and the headers of [section 3.4](#34-explicit-architecture-selection): their functions come from `<mipp/obj/[isa]/...>`, for instance `<mipp/obj/scalar/fun/add.hpp>`. The initializers without a register argument take the ISA as their last template argument: `mipp::loadu_obj<float, 1, mipp::ISA::SCALAR>(p)`. Two translation units compiled for different targets can be linked together: `mipp::Vd<float>` is a different type in each of them.
+
+```cpp
+--8<-- "examples/doc/programming_model/obj.cpp:scalar_isa_includes"
+
+--8<-- "examples/doc/programming_model/obj.cpp:scalar_isa"
+```
 
 On AVX-512 and AVX, the half-vector of the target and the register of the ISA below are two classes on the same register (`mipp::Vd<float, -2>` and `mipp::Vd<float, 1, mipp::ISA::AVX>` on AVX-512): one is built from the `vd` member of the other. As in the C++ Functional API, `combine`, `wcvt`, `wmul` and `gather` with indices half as wide as the data return a register of the target when they are called on registers of the ISA below.
 

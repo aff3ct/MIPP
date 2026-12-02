@@ -3,6 +3,11 @@
 #include <cstdint>
 #include <mipp_obj.hpp>
 // --8<-- [end:includes]
+// --8<-- [start:scalar_isa_includes]
+#include <mipp/obj/scalar/fun/add.hpp>
+#include <mipp/obj/scalar/fun/loadu.hpp>
+#include <mipp/obj/scalar/fun/storeu.hpp>
+// --8<-- [end:scalar_isa_includes]
 #include <cmath>
 #include <sstream>
 
@@ -126,6 +131,23 @@ static void masked_tail()
     }
 }
 
+// §4: classes of the scalar ISA, whatever the target
+static void scalar_isa()
+{
+    const float* ptr_a = A;
+    const float* ptr_b = B;
+    float out[DOC_BUF];
+    float* ptr_out = out;
+    // --8<-- [start:scalar_isa]
+    // Registers of the scalar ISA: the ISA is the third parameter of the classes and of the initializers
+    mipp::Vd<float, 1, mipp::ISA::SCALAR> a(ptr_a);
+    mipp::Vd<float, 1, mipp::ISA::SCALAR> b = mipp::loadu_obj<float, 1, mipp::ISA::SCALAR>(ptr_b);
+    mipp::storeu(ptr_out, a + b);
+    // --8<-- [end:scalar_isa]
+    for (int i = 0; i < (int)mipp::N<float, 1, mipp::ISA::SCALAR>(); i++)
+        DOC_CHECK(out[i] == A[i] + B[i]);
+}
+
 int main()
 {
     fill();
@@ -133,5 +155,6 @@ int main()
     masked();
     utilities();
     masked_tail();
+    scalar_isa();
     return doc_status();
 }

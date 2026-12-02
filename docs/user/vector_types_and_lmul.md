@@ -171,6 +171,8 @@ The same loop in the three APIs (the `MIPP_LDIV_2` guard keeps the code portable
     --8<-- "examples/doc/vector_types_and_lmul/obj.cpp:d2_loop"
     ```
 
+On AVX-512 and AVX, the half-vector is the register of the ISA below (an AVX register on AVX-512, an SSE register on AVX): the two types are the same, and so are their functions. See [Explicit Architecture Selection](programming_model.md#34-explicit-architecture-selection).
+
 ### 4.1. Availability
 
 Today, **every SIMD extension supported by MIPP provides half-vectors** ($\text{LDIV} = 2$). This is not a guarantee for the future: an extension added later may not support $\text{LDIV} = 2$ at first. MIPP therefore defines the `MIPP_LDIV_2` macro when the target provides half-vectors, and portable code should use it as a guard:

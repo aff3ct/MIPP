@@ -3,6 +3,11 @@
 #include <stdint.h>
 #include <mipp.h>
 /* --8<-- [end:includes] */
+/* --8<-- [start:scalar_isa_includes] */
+#include <mipp/c/scalar/fun/add.h>
+#include <mipp/c/scalar/fun/loadu.h>
+#include <mipp/c/scalar/fun/storeu.h>
+/* --8<-- [end:scalar_isa_includes] */
 
 #include "doc_check.h"
 
@@ -44,8 +49,30 @@ static void masked_tail(void)
     }
 }
 
+/* §2.4: functions of the scalar ISA, whatever the target */
+static void scalar_isa(void)
+{
+    float in_a[DOC_BUF], in_b[DOC_BUF], out[DOC_BUF];
+    for (int i = 0; i < DOC_BUF; i++) {
+        in_a[i] = (float)(i % 7) - 3.f;
+        in_b[i] = (float)(i % 5) - 2.f;
+    }
+    const float* ptr_a = in_a;
+    const float* ptr_b = in_b;
+    float* ptr_out = out;
+    /* --8<-- [start:scalar_isa] */
+    // Registers and functions of the scalar ISA: their names carry the ISA
+    vd_scalar_float32_m1_t a = mipp_scalar_loadu_float32_m1(ptr_a);
+    vd_scalar_float32_m1_t b = mipp_scalar_loadu_float32_m1(ptr_b);
+    mipp_scalar_storeu_float32_m1(ptr_out, mipp_scalar_add_float32_m1(a, b));
+    /* --8<-- [end:scalar_isa] */
+    for (int i = 0; i < MIPP_SCALAR_N_FLOAT32; i++)
+        DOC_CHECK(out[i] == in_a[i] + in_b[i]);
+}
+
 int main(void)
 {
     masked_tail();
+    scalar_isa();
     return doc_status();
 }

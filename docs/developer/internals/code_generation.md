@@ -190,6 +190,24 @@ The cost is small: a fallback is a sequential loop through memory, and a call ad
 
 **If it happens again.** The signs: a test fails in the full build for every seed and passes when compiled alone, and the function is a Level 3 (or calls one). To reproduce, compile the unity file of the failing test alone (`CMakeFiles/tests_exe.dir/Unity/unity_<n>_cxx.cxx` in the build directory) with `tests/src/main.cpp`, then compare with `-fno-tree-sra` and `-fno-tree-vectorize`: if one of these flags hides the failure, it is this family of bugs.
 
+### 5.5. C++ Object API
+
+The functions of the Object API are not written from templates: `obj_generator.py` derives them from the prototype, the datatypes and the variants of each function in the registry.
+
+| Step | Description |
+| :--- | :--- |
+| Model | `_obj_declarations(function, isa)` returns the declarations of a function on the registers of one ISA: `Overload` (template parameters, return type, name, parameters, body, mask variant) and `Helper` (a structure that dispatches on a type). |
+| Functions | `_function_overloads()`: a register, a mask, a value, a pointer of the prototype become a `Vd`, a `Vm`, a scalar, a pointer; the masked overloads follow the `variants`. A function without a register or a mask in its arguments cannot deduce `T`, `LMUL` and the ISA: it takes them as template arguments and gets the `_obj` suffix (`name_builder.obj_func_name()`). |
+| Operators | `operator_overloads()`: the `operator` attribute of the function gives the symbol; the compound assignment and the scalar operands come from the prototype. |
+| Other shapes | `_dst_typed_declarations()` for the `"par,ret"` datatypes (`cvt<int32_t>(r)`; `obj_deduce_dst` when the destination is deduced, as for `wmul`), `_accumulated_declarations()` when an argument has the type of the result (`dot2`), `_indexed_declarations()` when an argument is a register of indices (`gather`, `scatter`). |
+| Emission | One header per function and per ISA in coarse granularity; in fine granularity one atom per mask variant and LMUL that the C++ Functional layer of the ISA has, the overloads being selected with an `enable_if` on the LMUL and on the variant. A header includes the C++ Functional header of its ISA first: its calls are qualified (`mipp::add(a.vd, b.vd)`) and bound to the overloads already declared. |
+
+An argument that has no translation stops the generation with an error. The parameters of the overloads of an ISA are the classes of that ISA (`Vd<T, LMUL, AVX>`): the functions of two ISAs are distinct overloads, and the headers of `interfaces/obj/` include the ones of the target (`gen_isa_dispatch_headers()`, shared with the C++ Functional API).
+
+**Classes.** `Vd` and `Vm` are written once, from `templates/mipp_obj.tpl.hpp`, and include no function header. The members that need a function (`MemberOp` in `obj_generator.py`: the constructors, `operator[]`, `lo()`, `hi()`, `combine()`) call a trait `details::<op>_op<T, LMUL, ISA_TYPE>`, that the Object header of the function specializes for its ISA (and for its LMUL in fine granularity). In coarse granularity `common.hpp` includes these headers for the target at its end.
+
+**ISA above.** The functions that take registers of LMUL 1 and return a register of LMUL 2 return `details::widened<R, ...>::type`: `R`, or the class of the ISA above when it is the target ([Half-vectors on a sub-ISA](header_layout.md#1-tree)).
+
 ---
 
 ## 6. Summary Table

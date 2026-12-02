@@ -59,6 +59,20 @@ The same layout exists for categories (`cat/m/m2/arithmetic.hpp`) and for the th
 
     The [scalar forms](scalar_forms.md) have their own headers, at every granularity: `mipp::add(a, 2.f)` needs `fun/add_vs.hpp`, `mipp::sub(2.f, a)` needs `fun/sub_sv.hpp`, `mipp::fmadd(a, 2.f, c)` needs `fun/fmadd_vsv.hpp`. `fun/add.hpp` does not provide them; the category headers (`cat/arithmetic.hpp`) and the umbrella headers do.
 
+### 2.2. Headers of Another ISA
+
+Every header above gives the functions of the target. The functions of another ISA have the same tree, with the name of the ISA after the API:
+
+```text
+include/mipp/cpp/
+├── fun/add.hpp              # add for the target
+├── avx/fun/add.hpp          # add on AVX registers: mipp::vd<T, LMUL, mipp::ISA::AVX>
+├── avx/fun/u/m1/add.hpp     # the same granules as for the target
+└── scalar/cat/arithmetic.hpp
+```
+
+The ISA is `scalar`, `sse`, `avx`, `avx512`, `neon`, `sve` or `rvv`, and the three APIs have these headers (`mipp/c/`, `mipp/cpp/`, `mipp/obj/`). A header compiles when its ISA is the scalar one, the target, or an ISA that the target is built on (`sse` and `avx` on AVX-512, `sse` on AVX, `neon` on SVE); otherwise it stops the compilation with an error. The headers of the target never include them: using another ISA costs nothing to the code that does not. See [Explicit Architecture Selection](programming_model.md#34-explicit-architecture-selection).
+
 ---
 
 ## 3. Measured Impact

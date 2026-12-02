@@ -110,7 +110,7 @@ generator/
 │   ├── ci_generator.py              # C API dispatch headers
 │   ├── cpp_generator.py             # C++ Functional API (namespace mipp)
 │   ├── utils_generator.py           # Utilities of the three APIs, rendered from templates/ (malloc, dump, transpose...)
-│   └── obj_generator.py             # C++ Object API (Vd, Vm) and its internal per-function headers
+│   └── obj_generator.py             # C++ Object API (Vd, Vm): functions and operators of each ISA, from the prototypes
 │
 ├── helpers_tests/                   # Test generation engine
 │   ├── tests_builder.py             # Test engine and test audits

@@ -37,7 +37,9 @@ The input and output arrays are aligned on 64 bytes, which suits `load` and `sto
 | :--- | :--- |
 | `complex.cpp` | Special values of the complex functions (a zero or an infinite part), that the random inputs do not draw. |
 | `forms.cpp` | The [scalar forms](../../user/scalar_forms.md) not covered by the generated tests: the C aliases of the base form `vv`, and the C++ overloads of the base function. |
+| `isa_headers.cpp` | The public headers of an ISA that is not the target (`mipp/{c,cpp,obj}/<isa>/...`): the scalar ISA on every target, NEON on SVE, and on AVX-512 and AVX the ISA below, whose registers are the half-vectors of the target (same functions; `combine`, `wcvt` and `gather` give a register of the target). |
 | `immediates.cpp` | The immediate versions (`codegen/imm.py`): for every value of the integer argument, the call with a constant, the C++ templates `f<S>(...)` and the call with a variable give the same lanes. |
+| `members.cpp` | The members of `Vd` and `Vm` that call a function (`lo()`, `hi()`, `combine()`, `operator[]`, the constructors and assignments from a pointer, a scalar or an array of `bool`): the generated tests of the Object API call the free functions. |
 | `patterns.cpp` | The compile-time permutations `permute<P>` and `permute2<P>` (C++17, `mipp/cpp/patterns.hpp`). |
 | `transpose.cpp` | `transpose` and `transpose_b128`, in the three APIs. |
 | `utils.cpp` | The hand-written utilities (`utils_generator.py`): aligned allocation, printing, `reduce`, the initializer lists of the Object API. |

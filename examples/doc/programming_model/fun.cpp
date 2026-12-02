@@ -3,6 +3,11 @@
 #include <cstdint>
 #include <mipp.hpp>
 // --8<-- [end:includes]
+// --8<-- [start:scalar_isa_includes]
+#include <mipp/cpp/scalar/fun/add.hpp>
+#include <mipp/cpp/scalar/fun/loadu.hpp>
+#include <mipp/cpp/scalar/fun/storeu.hpp>
+// --8<-- [end:scalar_isa_includes]
 
 #include "doc_check.h"
 
@@ -121,6 +126,22 @@ static void masked_tail()
     }
 }
 
+// §3.4: functions of the scalar ISA, whatever the target
+static void scalar_isa()
+{
+    const float* ptr_a = A;
+    const float* ptr_b = B;
+    float* ptr_out = OUT;
+    // --8<-- [start:scalar_isa]
+    // Registers of the scalar ISA: the functions are overloaded on the ISA of their registers
+    mipp::vd<float, 1, mipp::ISA::SCALAR> a = mipp::loadu<float, 1, mipp::ISA::SCALAR>(ptr_a);
+    mipp::vd<float, 1, mipp::ISA::SCALAR> b = mipp::loadu<float, 1, mipp::ISA::SCALAR>(ptr_b);
+    mipp::storeu(ptr_out, mipp::add(a, b));
+    // --8<-- [end:scalar_isa]
+    for (int i = 0; i < (int)mipp::N<float, 1, mipp::ISA::SCALAR>(); i++)
+        DOC_CHECK(OUT[i] == A[i] + B[i]);
+}
+
 int main()
 {
     fill();
@@ -129,5 +150,6 @@ int main()
     namespace_alias();
     masked();
     masked_tail();
+    scalar_isa();
     return doc_status();
 }
