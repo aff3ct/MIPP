@@ -48,8 +48,8 @@ All the commands of this guide assume that you are in `generator/` with this env
 ### 3.1. Headers
 
 ```bash
-./gen_mipp_headers.py                        # all ISAs, coarse headers
-./gen_mipp_headers.py --granularity fine     # also the fine-grained headers (as in the CI)
+./gen_mipp_headers.py                        # all ISAs, fine-grained headers (as in the CI)
+./gen_mipp_headers.py --granularity coarse   # only the coarse headers
 ./gen_mipp_headers.py --simd-ext neon        # only NEON (plus the scalar fallback)
 ```
 
@@ -129,7 +129,7 @@ g++ -std=c++11 -O3 -march=native -DMIPP_PRINT_INFO -I../include -o mipp_cpp mipp
 gcc -std=c11   -O3 -march=native -DMIPP_PRINT_INFO -I../include -o mipp_c   mipp.c   && ./mipp_c
 ```
 
-`mipp_fine_grained.cpp` requires headers generated with `--granularity fine`.
+`mipp_fine_grained.cpp` requires headers generated with `--granularity fine` (the default).
 
 ---
 

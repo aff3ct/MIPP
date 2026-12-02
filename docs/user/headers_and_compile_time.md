@@ -38,7 +38,7 @@ The umbrella headers also include `utils`, `transpose` and `patterns`, which the
 | :--- | :--- | :--- | :--- |
 | **Monolithic** | `#include <mipp.hpp>` | All functions, all masking variants, all LMULs | Every distribution |
 | **Coarse** (per function or category) | `#include <mipp/cpp/fun/add.hpp>` | One function (or category), all variants, all LMULs | Every distribution |
-| **Fine** (per variant and/or LMUL) | `#include <mipp/cpp/fun/m/m2/add.hpp>` | One function, one variant, one LMUL | Release archives, or headers generated with `--granularity fine` |
+| **Fine** (per variant and/or LMUL) | `#include <mipp/cpp/fun/m/m2/add.hpp>` | One function, one variant, one LMUL | Release archives, or headers generated with `--granularity fine` (the default) |
 
 ### 2.1. Fine-Grained Headers
 

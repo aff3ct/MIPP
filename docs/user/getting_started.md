@@ -25,8 +25,8 @@ cd MIPP/generator
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-./gen_mipp_headers.py                          # Default (coarse) headers, emitted into ../include/
-# or: ./gen_mipp_headers.py --granularity fine # Same, plus fine-grained headers (as in the release archives)
+./gen_mipp_headers.py                            # Default (fine-grained) headers, emitted into ../include/
+# or: ./gen_mipp_headers.py --granularity coarse # Only the coarse headers (one per function and per category)
 ```
 
 The generated `include/` directory at the root of the repository is then ready to use.

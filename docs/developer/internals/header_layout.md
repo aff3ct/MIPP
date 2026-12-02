@@ -54,7 +54,7 @@ For these layers, the generators do not open the function headers themselves: th
 
 ## 3. Coarse Granularity
 
-With `--granularity coarse` (default), each layer has one header per function, `functions/<category>/<function>.h` (`.hpp` for the C++ layers). This header contains every datatype, mask variant and LMUL of the function. Its includes are computed after the layer is generated, from the dependencies recorded during the resolution (`resolve_all_dependencies()`), plus:
+With `--granularity coarse`, each layer has one header per function, `functions/<category>/<function>.h` (`.hpp` for the C++ layers). This header contains every datatype, mask variant and LMUL of the function. Its includes are computed after the layer is generated, from the dependencies recorded during the resolution (`resolve_all_dependencies()`), plus:
 
 - the scalar header of the function, for the <span class="mipp-isa-badge lvl-3">L3</span> fallbacks (and the scalar `tovd` / `tovm` headers when the fallback converts hardware masks);
 - the header of the `sub_isa` for the ISAs whose half-vectors are built on it (`"sw_ldiv_type": "sub_isa"`);
@@ -64,7 +64,7 @@ With `--granularity coarse` (default), each layer has one header per function, `
 
 ## 4. Fine Granularity
 
-With `--granularity fine`, the functions are split into **atoms**, one per function, mask variant and LMUL (the `templates` layer stays coarse):
+With `--granularity fine` (default), the functions are split into **atoms**, one per function, mask variant and LMUL (the `templates` layer stays coarse):
 
 ```text
 functions/<category>/<v>/<l>/<function>.h

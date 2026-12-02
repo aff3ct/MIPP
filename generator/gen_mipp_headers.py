@@ -454,7 +454,7 @@ def build_arg_parser():
     parser.add_argument(
         "--granularity",
         choices=["coarse", "fine"],
-        default="coarse",
+        default="fine",
         help=(
             "'coarse': one public header per function and per category ('<mipp/cpp/fun/add.hpp>'). "
             "'fine': in addition, one header per mask variant, per LMUL and per (variant, LMUL) pair "
@@ -476,8 +476,8 @@ def build_arg_parser():
         ),
     )
     set_examples(parser, [
-        ("./gen_mipp_headers.py", "every ISA, coarse granularity"),
-        ("./gen_mipp_headers.py --granularity fine", "every ISA, fine granularity (as in the CI)"),
+        ("./gen_mipp_headers.py", "every ISA, fine granularity (as in the CI)"),
+        ("./gen_mipp_headers.py --granularity coarse", "every ISA, coarse granularity"),
         ("./gen_mipp_headers.py --simd-ext neon --audit none", "NEON and scalar only, no audit"),
         ("./gen_mipp_headers.py --layers neon --no-clean", "regenerate the NEON layer in place"),
     ])
