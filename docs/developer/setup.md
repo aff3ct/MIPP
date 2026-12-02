@@ -131,6 +131,19 @@ gcc -std=c11   -O3 -march=native -DMIPP_PRINT_INFO -I../include -o mipp_c   mipp
 
 `mipp_fine_grained.cpp` requires headers generated with `--granularity fine` (the default).
 
+### 4.3. Headers Included Alone
+
+A header per function (`<mipp/cpp/fun/add.hpp>`) must compile when it is the only MIPP header of a translation unit: each generated header includes what it calls. `<mipp.h>`, `<mipp.hpp>` and the unit tests include everything, so they do not show a missing include. `scripts/check_standalone_headers.sh` compiles each public header alone with `-fsyntax-only` (the C headers in C and in C++):
+
+```bash
+scripts/check_standalone_headers.sh                              # native target, one header per function
+CC="clang -target x86_64-apple-macos" CXX="clang++ -target x86_64-apple-macos" SIMD_EXT="-mavx2 -mfma" \
+  scripts/check_standalone_headers.sh --out /tmp/alone_avx2      # x86 on Apple Silicon, logs kept
+scripts/check_standalone_headers.sh --scope fine --apis cpp      # also the headers per mask variant and per LMUL
+```
+
+The default scope (`fun`) compiles about a thousand translation units, in less than a minute on 10 cores. The `fine` scope compiles all the headers of the fine granularity (about 23,000 translation units).
+
 ---
 
 ## 5. Testing Other Targets
