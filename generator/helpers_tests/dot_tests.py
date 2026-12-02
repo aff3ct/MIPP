@@ -16,6 +16,8 @@ lane of the result): an inactive lane is acc_i (M), 0 (Z) or src_i (S).
 """
 from typing import List, Optional
 
+from . import obj_isa
+
 DOT_FUNCS = ("dot2", "dot4", "dot4us", "wmul")
 
 _C_STD = ("#include <exception>", "#include <algorithm>", "#include <random>", "#include <cstdio>", "#include <cmath>",
@@ -92,8 +94,7 @@ def _compare(nr: str) -> List[str]:
 
 def _scalar_includes(func: str, ext: str) -> List[str]:
     api = "c" if ext == "h" else "cpp"
-    return [f"#include <mipp/internal/simd_ext/scalar/{api}/functions/{cat}/{fn}.{ext}>"
-            for cat, fn in (("load", "load"), ("load", "set_k"), ("store", "store"), ("arithmetic", func))]
+    return [f"#include <mipp/{api}/scalar/fun/{fn}.{ext}>" for fn in ("load", "set_k", "store", func)]
 
 
 # --------------------------------------------------------------------------------------------------
@@ -170,18 +171,19 @@ def _cpp_test(func: str, pair: str, dialect: str, mk: str = "") -> List[str]:
     lines += [""]
     for scalar in (False, True):
         p, res = ("s", "res_s") if scalar else ("r", "res_r")
-        obj = dialect == "obj" and not scalar
+        # the reference is on the scalar ISA: its registers in the Functional API, its classes in the Object API
+        obj = dialect == "obj"
         isa = ", mipp::ISA::SCALAR" if scalar else ""
         if obj:
-            lines += [f"const mipp::Vd<{A}, LMUL> {p}a(a);", f"const mipp::Vd<{B}, LMUL> {p}b(b);"]
+            lines += [f"const mipp::Vd<{A}, LMUL{isa}> {p}a(a);", f"const mipp::Vd<{B}, LMUL{isa}> {p}b(b);"]
             if func != "wmul":
-                lines += [f"const mipp::Vd<{R}, LMUL> {p}c(c);"]
+                lines += [f"const mipp::Vd<{R}, LMUL{isa}> {p}c(c);"]
             margs, tpl = "", ""
             if mk:
-                lines += [f"const mipp::Vm<{R}, LMUL> {p}m(mb);"]
+                lines += [f"const mipp::Vm<{R}, LMUL{isa}> {p}m(mb);"]
                 margs, tpl = f"{p}m, ", f"<mipp::{_MK_LETTER[mk]}>"
             if mk == "masks":
-                lines += [f"const mipp::Vd<{R}, LMUL> {p}src(src);"]
+                lines += [f"const mipp::Vd<{R}, LMUL{isa}> {p}src(src);"]
                 margs += f"{p}src, "
             call = f"mipp::{func}({p}a, {p}b)" if func == "wmul" else f"mipp::{func}{tpl}({margs}{p}c, {p}a, {p}b)"
             lines += [f"const auto {p}res = {call};", "for (size_t i = 0; i < NR; i++)", f"\t{res}[i] = {p}res[i];"]
@@ -212,10 +214,11 @@ def build_cpp(dialect: str, func: str, dts: List[str], lmul_list: Optional[List[
     """`mkinds`: the variants to test ("" for the unmasked one, "maskm", "maskz", "masks"); wmul: unmasked only."""
     mkinds = [""] if (mkinds is None or func == "wmul") else mkinds
     lines = [l.replace("{N_ITER}", str(N)) for l in _C_STD]
-    lines += _scalar_includes(func, "hpp")
+    if dialect == "cpp":
+        lines += _scalar_includes(func, "hpp")
     lines += ["#include <mipp.hpp>"]
     if dialect == "obj":
-        lines += ["#include <mipp_obj.hpp>"]
+        lines += ["#include <mipp_obj.hpp>"] + obj_isa.scalar_object_includes()
     lines += ["", "#include <catch2/catch_test_macros.hpp>", "#include <catch2/catch_get_random_seed.hpp>", ""]
     for mk in mkinds:
         for pair in dts:

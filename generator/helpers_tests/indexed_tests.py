@@ -26,6 +26,8 @@ where this LMUL exists. The mask has the type and the LMUL of the data.
 """
 from typing import List, Optional
 
+from . import obj_isa
+
 INDEXED_FUNCS = ("gather", "scatter")
 
 _MK_ENUM = {"": "mipp::U", "maskm": "mipp::M", "maskz": "mipp::Z", "masks": "mipp::S"}
@@ -34,9 +36,7 @@ _C_STD = ("#include <exception>", "#include <algorithm>", "#include <numeric>", 
           "#include <cstdio>", "#include <cmath>", "#include <cstdlib>", "#include <cstring>", "#include <vector>",
           "#ifndef N_ITER", "#define N_ITER {N_ITER}", "#endif", '#include "utils/random.hpp"')
 # scalar reference headers (first, as in the other tests: see TestsBuilderEngineCppBase._render_headers)
-_SCALAR_FUNCS = (("load", "load"), ("load", "set_k"), ("load", "gather"), ("store", "store"),
-                 ("store", "scatter"), ("store", "get"), ("store", "get_k"),
-                 ("reinterpret", "tovd"), ("reinterpret", "tovm"))
+_SCALAR_FUNCS = ("load", "set_k", "gather", "store", "scatter", "get", "get_k", "tovd", "tovm")
 
 
 def _bits(dt: str) -> int:
@@ -70,8 +70,7 @@ def _c_sfx(lmul: int) -> str:
 
 
 def _scalar_includes(ext: str) -> List[str]:
-    return [f"#include <mipp/internal/simd_ext/scalar/{'c' if ext == 'h' else 'cpp'}/functions/{cat}/{fn}.{ext}>"
-            for cat, fn in _SCALAR_FUNCS]
+    return [f"#include <mipp/{'c' if ext == 'h' else 'cpp'}/scalar/fun/{fn}.{ext}>" for fn in _SCALAR_FUNCS]
 
 
 def _table_size() -> List[str]:
@@ -217,8 +216,8 @@ def _cpp_calls(func: str, dialect: str, mkind: str, scalar: bool) -> List[str]:
     p = "s" if scalar else "r"
     e = _MK_ENUM[mkind]
     isa = ", mipp::ISA::SCALAR" if scalar else ""
-    # Object API: T, T_IDX and LMUL are deduced from the arguments
-    obj = dialect == "obj" and not scalar
+    # Object API: T, T_IDX, LMUL and the ISA are deduced from the arguments
+    obj = dialect == "obj"
     t = "" if obj else f"T, IDX, LMUL{isa}"
     res = "res_s" if scalar else "res_r"
     var = e if obj else f"{e}, {t}"
@@ -237,16 +236,16 @@ def _cpp_calls(func: str, dialect: str, mkind: str, scalar: bool) -> List[str]:
 def _cpp_test(func: str, dialect: str, variants: List[str]) -> List[str]:
     def regs(scalar: bool):
         p = "s" if scalar else "r"
-        if scalar or dialect == "cpp":
-            isa = ", mipp::ISA::SCALAR" if scalar else ""
+        isa = ", mipp::ISA::SCALAR" if scalar else ""
+        if dialect == "cpp":
             return [f"[[maybe_unused]] auto {p}i = mipp::load<IDX, LMUL_IDX{isa}>(idx);",
                     f"[[maybe_unused]] auto {p}m = mipp::set_k<T, LMUL{isa}>(mk);",
                     f"[[maybe_unused]] auto {p}src = mipp::load<T, LMUL{isa}>(src);",
                     f"[[maybe_unused]] auto {p}v = mipp::load<T, LMUL{isa}>(src);"]
-        return [f"[[maybe_unused]] auto ri = mipp::Vd<IDX, LMUL_IDX>(idx);",
-                f"[[maybe_unused]] auto rm = mipp::Vm<T, LMUL>(mk);",
-                f"[[maybe_unused]] auto rsrc = mipp::Vd<T, LMUL>(src);",
-                f"[[maybe_unused]] auto rv = mipp::Vd<T, LMUL>(src);"]
+        return [f"[[maybe_unused]] auto {p}i = mipp::Vd<IDX, LMUL_IDX{isa}>(idx);",
+                f"[[maybe_unused]] auto {p}m = mipp::Vm<T, LMUL{isa}>(mk);",
+                f"[[maybe_unused]] auto {p}src = mipp::Vd<T, LMUL{isa}>(src);",
+                f"[[maybe_unused]] auto {p}v = mipp::Vd<T, LMUL{isa}>(src);"]
 
     def dispatch(scalar: bool, void: bool, var: str) -> List[str]:
         out: List[str] = []
@@ -271,7 +270,7 @@ def _cpp_test(func: str, dialect: str, variants: List[str]) -> List[str]:
         b += ["res_r = table;", "res_s = table;"]
         b += dispatch(False, True, "") + dispatch(True, True, "") + [""]
     b += _compare(func)
-    head = [f"template <mipp::VARIANT V = mipp::U, typename T = double, typename IDX = uint64_t, int LMUL = 1>",
+    head = ["template <mipp::VARIANT V = mipp::U, typename T = double, typename IDX = uint64_t, int LMUL = 1>",
             f"static void test_mipp_{dialect}_{func}()", "{",
             "\t// one index lane per data lane: the index has its own LMUL when its width differs",
             "\tconstexpr int LMUL_IDX = mipp::details::idx_lmul<T, IDX>(LMUL);",
@@ -285,10 +284,11 @@ def build_cpp(dialect: str, func: str, pairs: List[str], mkinds: List[str],
     """One section per pair "data,index" and per LMUL where the index LMUL exists; `cpp_type` gives the C++
     name of a datatype (float64 -> double)."""
     lines = [l.replace("{N_ITER}", str(N)) for l in _C_STD]
-    lines += _scalar_includes("hpp")
+    if dialect == "cpp":
+        lines += _scalar_includes("hpp")
     lines += ["#include <mipp.hpp>"]
     if dialect == "obj":
-        lines += ["#include <mipp_obj.hpp>"]
+        lines += ["#include <mipp_obj.hpp>"] + obj_isa.scalar_object_includes()
     lines += ["#include <type_traits>", "", "#include <catch2/catch_test_macros.hpp>",
               "#include <catch2/catch_get_random_seed.hpp>", ""]
     lines += _cpp_test(func, dialect, mkinds)

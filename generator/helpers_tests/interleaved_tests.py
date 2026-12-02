@@ -14,6 +14,8 @@ definition (field k of the structure i: element `n i + k` of the memory, lane i 
 """
 from typing import List, Optional
 
+from . import obj_isa
+
 INTERLEAVED_FUNCS = ("loadu_unzip2", "loadu_unzip3", "loadu_unzip4", "storeu_zip2", "storeu_zip3", "storeu_zip4")
 
 _C_STD = ("#include <exception>", "#include <algorithm>", "#include <random>", "#include <cstdio>", "#include <cmath>",
@@ -30,9 +32,7 @@ def _is_load(func: str) -> bool:
 
 
 def _scalar_includes(func: str, ext: str) -> List[str]:
-    funcs = (("load", "load"), ("store", "store"), ("rearrangement", func))
-    return [f"#include <mipp/internal/simd_ext/scalar/{'c' if ext == 'h' else 'cpp'}/functions/{cat}/{fn}.{ext}>"
-            for cat, fn in funcs]
+    return [f"#include <mipp/{'c' if ext == 'h' else 'cpp'}/scalar/fun/{fn}.{ext}>" for fn in ("load", "store", func)]
 
 
 def _indent(lines: List[str], n: int) -> List[str]:
@@ -130,8 +130,10 @@ def _cpp_test(func: str, dialect: str) -> List[str]:
     ] + _common(func) + [""]
     for scalar in (False, True):
         p, res = ("s", "res_s") if scalar else ("r", "res_r")
-        obj = dialect == "obj" and not scalar
-        reg_t = "mipp::Vd<T, LMUL>" if obj else ("mipp::vd<T, LMUL, mipp::ISA::SCALAR>" if scalar else "mipp::vd<T, LMUL>")
+        # the reference is on the scalar ISA: its registers in the Functional API, its classes in the Object API
+        obj = dialect == "obj"
+        isa = ", mipp::ISA::SCALAR" if scalar else ""
+        reg_t = f"mipp::{'Vd' if obj else 'vd'}<T, LMUL{isa}>"
         if _is_load(func):
             b += [f"{reg_t} {', '.join(f'{p}{k}' for k in range(n))};",
                   f"mipp::{func}(mem + 1, {', '.join(f'{p}{k}' for k in range(n))});"]
@@ -145,7 +147,6 @@ def _cpp_test(func: str, dialect: str) -> List[str]:
             if obj:
                 b += [f"const {reg_t} {p}{k}(f{k});" for k in range(n)]
             else:
-                isa = ", mipp::ISA::SCALAR" if scalar else ""
                 b += [f"const auto {p}{k} = mipp::load<T, LMUL{isa}>(f{k});" for k in range(n)]
             b += [f"mipp::{func}({res} + 1, {', '.join(f'{p}{k}' for k in range(n))});"]
         b += [""]
@@ -158,10 +159,11 @@ def _cpp_test(func: str, dialect: str) -> List[str]:
 def build_cpp(dialect: str, func: str, dts: List[str], lmul_list: Optional[List[int]],
               ldiv_list: Optional[List[int]], N: int, cpp_type=None) -> str:
     lines = [l.replace("{N_ITER}", str(N)) for l in _C_STD]
-    lines += _scalar_includes(func, "hpp")
+    if dialect == "cpp":
+        lines += _scalar_includes(func, "hpp")
     lines += ["#include <mipp.hpp>"]
     if dialect == "obj":
-        lines += ["#include <mipp_obj.hpp>"]
+        lines += ["#include <mipp_obj.hpp>"] + obj_isa.scalar_object_includes()
     lines += ["", "#include <catch2/catch_test_macros.hpp>", "#include <catch2/catch_get_random_seed.hpp>", ""]
     lines += _cpp_test(func, dialect)
     lmuls = [1, 2, 4, 8]

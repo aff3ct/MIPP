@@ -284,6 +284,11 @@ class CDialectAdapter(DialectAdapter):
 
 
 class CppObjDialectAdapter(DialectAdapter):
+    """
+    C++ Object API. The reference is the same API on the classes of the scalar ISA (`Vd<T, LMUL, mipp::ISA::SCALAR>`):
+    its calls are written as the tested ones, the type, the LMUL and the ISA being deduced from the classes.
+    """
+
     @property
     def name(self) -> str:
         return "obj"
@@ -298,16 +303,10 @@ class CppObjDialectAdapter(DialectAdapter):
         return lmul_suffix  # pass-through for template param strings (e.g. "LMUL")
 
     def format_reg_type(self, dt_ext: str, lmul_suffix: str = "") -> str:
-        coeff = self._coeff(lmul_suffix)
-        if coeff != "1":
-            return f"mipp::Vd<T, {coeff}>"
-        return "mipp::Vd<T>"
+        return f"mipp::Vd<T, {self._coeff(lmul_suffix)}>"
 
     def format_msk_type(self, dt_ext: str, lmul_suffix: str = "") -> str:
-        coeff = self._coeff(lmul_suffix)
-        if coeff != "1":
-            return f"mipp::Vm<T, {coeff}>"
-        return "mipp::Vm<T>"
+        return f"mipp::Vm<T, {self._coeff(lmul_suffix)}>"
 
     def format_scalar_reg_type(self, dt_ext: str, lmul_suffix: str = "") -> str:
         return "auto"
@@ -316,40 +315,28 @@ class CppObjDialectAdapter(DialectAdapter):
         return "auto"
 
     def format_load(self, dt_ext: str, ptr_name: str, lmul_suffix: str = "") -> str:
-        coeff = self._coeff(lmul_suffix)
-        if coeff != "1":
-            return f"mipp::Vd<T, {coeff}>({ptr_name})"
-        return f"mipp::Vd<T>({ptr_name})"
+        return f"mipp::Vd<T, {self._coeff(lmul_suffix)}>({ptr_name})"
 
     def format_scalar_load(self, dt_ext: str, ptr_name: str, lmul_suffix: str = "") -> str:
-        coeff = self._coeff(lmul_suffix)
-        if coeff != "1":
-            return f"mipp::load<T, {coeff}, mipp::ISA::SCALAR>({ptr_name})"
-        return f"mipp::load<T, 1, mipp::ISA::SCALAR>({ptr_name})"
+        return f"mipp::Vd<T, {self._coeff(lmul_suffix)}, mipp::ISA::SCALAR>({ptr_name})"
 
     def format_set_k(self, dt_ext: str, ptr_name: str, lmul_suffix: str = "") -> str:
-        coeff = self._coeff(lmul_suffix)
-        if coeff != "1":
-            return f"mipp::Vm<T, {coeff}>({ptr_name})"
-        return f"mipp::Vm<T>({ptr_name})"
+        return f"mipp::Vm<T, {self._coeff(lmul_suffix)}>({ptr_name})"
 
     def format_scalar_set_k(self, dt_ext: str, ptr_name: str, lmul_suffix: str = "") -> str:
-        coeff = self._coeff(lmul_suffix)
-        if coeff != "1":
-            return f"mipp::set_k<T, {coeff}, mipp::ISA::SCALAR>({ptr_name})"
-        return f"mipp::set_k<T, 1, mipp::ISA::SCALAR>({ptr_name})"
+        return f"mipp::Vm<T, {self._coeff(lmul_suffix)}, mipp::ISA::SCALAR>({ptr_name})"
 
     def format_get(self, reg_name: str, index_expr: str, dt_ext: str, lmul_suffix: str = "") -> str:
         return f"{reg_name}[{index_expr}]"
 
     def format_scalar_get(self, reg_name: str, index_expr: str, dt_ext: str, lmul_suffix: str = "") -> str:
-        return f"mipp::get({reg_name}, {index_expr})"
+        return f"{reg_name}[{index_expr}]"
 
     def format_get_k(self, reg_name: str, index_expr: str, dt_ext: str, lmul_suffix: str = "") -> str:
         return f"{reg_name}[{index_expr}]"
 
     def format_scalar_get_k(self, reg_name: str, index_expr: str, dt_ext: str, lmul_suffix: str = "") -> str:
-        return f"mipp::get({reg_name}, {index_expr})"
+        return f"{reg_name}[{index_expr}]"
 
     def format_func_call(self, func_name: str, dt_ext: str, args_str: str, lmul_suffix: str = "", mkind: str = "") -> str:
         parts = [p.strip() for p in args_str.split(",") if p.strip()]
@@ -373,10 +360,12 @@ class CppObjDialectAdapter(DialectAdapter):
         return f"mipp::{fname}({args_str})"
 
     def format_scalar_func_call(self, func_name: str, dt_ext: str, args_str: str, lmul_suffix: str = "", mkind: str = "") -> str:
+        # the named function, also where the tested call is an operator
+        fname = obj_func_name(func_name, registry.interfaces[func_name])
         mk_map = {"maskm": "mipp::M", "maskz": "mipp::Z", "masks": "mipp::S"}
         if mkind in mk_map:
-            return f"mipp::{func_name}<{mk_map[mkind]}, T, LMUL, mipp::ISA::SCALAR>({args_str})"
-        return f"mipp::{func_name}({args_str})"
+            return f"mipp::{fname}<{mk_map[mkind]}>({args_str})"
+        return f"mipp::{fname}({args_str})"
 
     def format_N(self, dt_type: str) -> str:
         return f"mipp::N<{dt_type}>()"

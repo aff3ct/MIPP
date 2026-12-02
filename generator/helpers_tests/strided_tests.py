@@ -14,6 +14,8 @@ reference itself is compared with the definition:
 """
 from typing import List, Optional
 
+from . import obj_isa
+
 import registry
 from tools import obj_func_name
 
@@ -29,9 +31,7 @@ def _is_load(func: str) -> bool:
 
 
 def _scalar_includes(func: str, ext: str) -> List[str]:
-    funcs = (("load", "load"), ("store", "store"), ("load" if _is_load(func) else "store", func))
-    return [f"#include <mipp/internal/simd_ext/scalar/{'c' if ext == 'h' else 'cpp'}/functions/{cat}/{fn}.{ext}>"
-            for cat, fn in funcs]
+    return [f"#include <mipp/{'c' if ext == 'h' else 'cpp'}/scalar/fun/{fn}.{ext}>" for fn in ("load", "store", func)]
 
 
 def _indent(lines: List[str], n: int) -> List[str]:
@@ -117,19 +117,20 @@ def _cpp_test(func: str, dialect: str) -> List[str]:
     ] + _common(func) + [""]
     for scalar in (False, True):
         p, res = ("s", "res_s") if scalar else ("r", "res_r")
-        obj = dialect == "obj" and not scalar
+        # the reference is on the scalar ISA: its registers in the Functional API, its classes in the Object API
+        obj = dialect == "obj"
         isa = ", mipp::ISA::SCALAR" if scalar else ""
         if _is_load(func):
             if obj:
                 # the function of the Object API (`_obj` suffix), not the C++ Functional one of the same name
                 obj_func = obj_func_name(func, registry.interfaces[func])
-                b += [f"const mipp::Vd<T, LMUL> {p}0 = mipp::{obj_func}<T, LMUL>(mem + 1, s);",
+                b += [f"const mipp::Vd<T, LMUL{isa}> {p}0 = mipp::{obj_func}<T, LMUL{isa}>(mem + 1, s);",
                       "for (size_t i = 0; i < N; i++)", f"\t{res}[i] = {p}0[i];"]
             else:
                 b += [f"const auto {p}0 = mipp::{func}<T, LMUL{isa}>(mem + 1, s);", f"mipp::store({res}, {p}0);"]
         else:
             if obj:
-                b += [f"const mipp::Vd<T, LMUL> {p}0(f);"]
+                b += [f"const mipp::Vd<T, LMUL{isa}> {p}0(f);"]
             else:
                 b += [f"const auto {p}0 = mipp::load<T, LMUL{isa}>(f);"]
             b += [f"mipp::{func}({res} + 1, {p}0, s);"]
@@ -143,10 +144,11 @@ def _cpp_test(func: str, dialect: str) -> List[str]:
 def build_cpp(dialect: str, func: str, dts: List[str], lmul_list: Optional[List[int]],
               ldiv_list: Optional[List[int]], N: int, cpp_type=None) -> str:
     lines = [l.replace("{N_ITER}", str(N)) for l in _C_STD]
-    lines += _scalar_includes(func, "hpp")
+    if dialect == "cpp":
+        lines += _scalar_includes(func, "hpp")
     lines += ["#include <mipp.hpp>"]
     if dialect == "obj":
-        lines += ["#include <mipp_obj.hpp>"]
+        lines += ["#include <mipp_obj.hpp>"] + obj_isa.scalar_object_includes()
     lines += ["", "#include <catch2/catch_test_macros.hpp>", "#include <catch2/catch_get_random_seed.hpp>", ""]
     lines += _cpp_test(func, dialect)
     lmuls = [1, 2, 4, 8]

@@ -17,6 +17,8 @@ half-vector (d2, when the function has one) and mask variant, in the three APIs:
 """
 from typing import List, Optional
 
+from . import obj_isa
+
 PERM_FUNCS = ("permute", "permute2", "permute_b128", "compress", "expand", "storeu_compress", "storeuf_compress",
               "loadu_expand")
 
@@ -26,10 +28,8 @@ _C_STD = ("#include <exception>", "#include <algorithm>", "#include <random>", "
           "#include <cstdlib>", "#include <cstring>", "#include <vector>", "#ifndef N_ITER",
           "#define N_ITER {N_ITER}", "#endif", '#include "utils/random.hpp"')
 # scalar reference headers (first, as in the other tests)
-_SCALAR_FUNCS = (("load", "load"), ("load", "set_k"), ("store", "store"), ("store", "get"), ("reinterpret", "tovd"),
-                 ("reinterpret", "tovm"), ("rearrangement", "permute"), ("rearrangement", "permute2"),
-                 ("rearrangement", "permute_b128"), ("rearrangement", "compress"), ("rearrangement", "expand"),
-                 ("store", "storeu_compress"), ("store", "storeuf_compress"), ("load", "loadu_expand"))
+_SCALAR_FUNCS = ("load", "set_k", "store", "get", "tovd", "tovm", "permute", "permute2", "permute_b128", "compress",
+                 "expand", "storeu_compress", "storeuf_compress", "loadu_expand")
 
 
 def _uint(dt: str) -> str:
@@ -43,8 +43,7 @@ def has_d2(func: str) -> bool:
 
 
 def _scalar_includes(ext: str) -> List[str]:
-    return [f"#include <mipp/internal/simd_ext/scalar/{'c' if ext == 'h' else 'cpp'}/functions/{cat}/{fn}.{ext}>"
-            for cat, fn in _SCALAR_FUNCS]
+    return [f"#include <mipp/{'c' if ext == 'h' else 'cpp'}/scalar/fun/{fn}.{ext}>" for fn in _SCALAR_FUNCS]
 
 
 def _indent(lines: List[str], n: int) -> List[str]:
@@ -159,8 +158,8 @@ def build_c(func: str, dts: List[str], sfx: str, mkind: str, lmul: int, N: int) 
 def _cpp_call(func: str, dialect: str, mkind: str, scalar: bool) -> str:
     """Expression calling the function with the registers (s)a, (s)b, (s)i, (s)m, (s)src."""
     p = "s" if scalar else "r"
-    obj = dialect == "obj" and not scalar
-    var = _MK_ENUM[mkind] if obj else f"{_MK_ENUM[mkind]}, T, LMUL" + (", mipp::ISA::SCALAR" if scalar else "")
+    # Object API: the type, the LMUL and the ISA are deduced from the classes
+    var = _MK_ENUM[mkind] if dialect == "obj" else f"{_MK_ENUM[mkind]}, T, LMUL" + (", mipp::ISA::SCALAR" if scalar else "")
     if func.startswith("permute"):
         args = f"{p}a, {p}b, {p}i" if func == "permute2" else f"{p}a, {p}i"
         if mkind == "":
@@ -178,16 +177,18 @@ def _cpp_call(func: str, dialect: str, mkind: str, scalar: bool) -> str:
 def _cpp_test(func: str, dialect: str, variants: List[str]) -> List[str]:
     def regs(scalar: bool):
         p = "s" if scalar else "r"
-        if scalar or dialect == "cpp":
-            isa = ", mipp::ISA::SCALAR" if scalar else ""
+        isa = ", mipp::ISA::SCALAR" if scalar else ""
+        if dialect == "cpp":
             return [f"[[maybe_unused]] auto {p}a = mipp::load<T, LMUL{isa}>(a);",
                     f"[[maybe_unused]] auto {p}b = mipp::load<T, LMUL{isa}>(b);",
                     f"[[maybe_unused]] auto {p}src = mipp::load<T, LMUL{isa}>(src);",
                     f"[[maybe_unused]] auto {p}i = mipp::load<IDX, LMUL{isa}>(idx);",
                     f"[[maybe_unused]] auto {p}m = mipp::set_k<T, LMUL{isa}>(mk);"]
-        return ["[[maybe_unused]] auto ra = mipp::Vd<T, LMUL>(a);", "[[maybe_unused]] auto rb = mipp::Vd<T, LMUL>(b);",
-                "[[maybe_unused]] auto rsrc = mipp::Vd<T, LMUL>(src);", "[[maybe_unused]] auto ri = mipp::Vd<IDX, LMUL>(idx);",
-                "[[maybe_unused]] auto rm = mipp::Vm<T, LMUL>(mk);"]
+        return [f"[[maybe_unused]] auto {p}a = mipp::Vd<T, LMUL{isa}>(a);",
+                f"[[maybe_unused]] auto {p}b = mipp::Vd<T, LMUL{isa}>(b);",
+                f"[[maybe_unused]] auto {p}src = mipp::Vd<T, LMUL{isa}>(src);",
+                f"[[maybe_unused]] auto {p}i = mipp::Vd<IDX, LMUL{isa}>(idx);",
+                f"[[maybe_unused]] auto {p}m = mipp::Vm<T, LMUL{isa}>(mk);"]
 
     def dispatch(scalar: bool) -> List[str]:
         out: List[str] = []
@@ -212,7 +213,7 @@ def _cpp_test(func: str, dialect: str, variants: List[str]) -> List[str]:
           "[[maybe_unused]] int32_t cnt_r = 0, cnt_s = 0;"]
     b += dispatch(False) + dispatch(True) + [""]
     b += _compare(func)
-    head = [f"template <mipp::VARIANT V = mipp::U, typename T = double, int LMUL = 1>",
+    head = ["template <mipp::VARIANT V = mipp::U, typename T = double, int LMUL = 1>",
             f"static void test_mipp_{dialect}_{func}()", "{",
             "\tusing IDX = typename mipp::details::uint_of<T>::type;",
             "\tstd::mt19937 seed(Catch::getSeed());",
@@ -223,10 +224,11 @@ def _cpp_test(func: str, dialect: str, variants: List[str]) -> List[str]:
 def build_cpp(dialect: str, func: str, dts: List[str], mkinds: List[str],
               lmul_list: Optional[List[int]], ldiv_list: Optional[List[int]], N: int, cpp_type=None) -> str:
     lines = [l.replace("{N_ITER}", str(N)) for l in _C_STD]
-    lines += _scalar_includes("hpp")
+    if dialect == "cpp":
+        lines += _scalar_includes("hpp")
     lines += ["#include <mipp.hpp>"]
     if dialect == "obj":
-        lines += ["#include <mipp_obj.hpp>"]
+        lines += ["#include <mipp_obj.hpp>"] + obj_isa.scalar_object_includes()
     lines += ["#include <type_traits>", "", "#include <catch2/catch_test_macros.hpp>",
               "#include <catch2/catch_get_random_seed.hpp>", ""]
     lines += _cpp_test(func, dialect, mkinds)

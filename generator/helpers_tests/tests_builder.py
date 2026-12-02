@@ -22,7 +22,6 @@ from . import dot_tests
 from tools import DATATYPES_MAP, LMUL_DIRS, resolve_ret_lmul, is_defined_for_lmul, changes_lmul, isa_provides_lmul
 from tools import obj_func_name
 import registry
-from include_gen import _match_category
 import copy
 import forms
 
@@ -1094,16 +1093,20 @@ class TestsBuilderEngine:
         # Default: plain call (T is deduced from arguments)
         return f"mipp::{fname}({call_args})"
 
-    def format_obj_op_call(self, func_name: str, mkind: str, valout: str = "ptr") -> str:
+    def format_obj_op_call(self, func_name: str, mkind: str, valout: str = "ptr", is_scalar: bool = False) -> str:
         """Build a C++ Object call expression using operator overloads where available,
         or free functions in namespace mipp::.
+
+        `is_scalar`: the reference call, on the classes of the scalar ISA. It is written as the tested call (the
+        type, the LMUL and the ISA are deduced from the classes), with the named function where the tested call
+        is an operator.
         """
-        args = self._build_op_call_args(func_name, mkind, is_scalar=False, valout=valout, regout_amp=False)
+        args = self._build_op_call_args(func_name, mkind, is_scalar=is_scalar, valout=valout, regout_amp=False)
 
         # 1. Operators for unmasked calls (`"operator"` of the registry: the first one when the function has several)
         iface = registry.interfaces[func_name]
         operators = iface.get("operator")
-        if mkind in ("", "unmasked") and operators:
+        if mkind in ("", "unmasked") and operators and not is_scalar:
             if len(args) == 2:
                 return f"{args[0]} {operators[0]} {args[1]}"
             if len(args) == 1:
@@ -1125,11 +1128,12 @@ class TestsBuilderEngine:
             mk_sym = mk_map[mkind]
             return f"mipp::{fname}<{mk_sym}>({call_args})"
 
-        # 5. Functions with no register/mask args (set, set0, set1, load, loadu…): explicit T, LMUL
+        # 5. Functions with no register/mask args (set, set0, set1, load, loadu…): explicit T, LMUL and ISA
         args_info = self.get_proto_args_info(func_name)
         has_reg_or_msk = any(arg.get("type") in ("reg", "msk") for arg in args_info)
         if not has_reg_or_msk:
-            return f"mipp::{fname}<T, LMUL>({call_args})"
+            isa_str = ", mipp::ISA::SCALAR" if is_scalar else ""
+            return f"mipp::{fname}<T, LMUL{isa_str}>({call_args})"
 
         # Default: plain free function call
         return f"mipp::{fname}({call_args})"
@@ -1351,7 +1355,7 @@ class TestsBuilderEngineC:
         extra_aux = [inc for inc in extra_includes if inc not in _AUX_HEADERS]
 
         # Scalar reference headers first (self-contained), then the public per-function C wrappers.
-        lines.extend(sorted(f'#include <mipp/internal/simd_ext/scalar/c/functions/{_match_category(fn)}/{fn}.h>' for fn in wrapper_fns))
+        lines.extend(sorted(f'#include <mipp/c/scalar/fun/{fn}.h>' for fn in wrapper_fns))
         lines.extend(sorted(f'#include <mipp/c/fun/{fn}.h>' for fn in wrapper_fns))
         lines.append("")
         # Inject any raw include strings (not auxiliary names)
@@ -1660,8 +1664,6 @@ class TestsBuilderEngineCppBase:
 
         tpl_fixed = self.engine._tpl("headers", "all", "headers_fixed")
         lines = self.engine.render_template(tpl_fixed, N_ITER=str(N))
-        headers_set = set()
-        cat_func = _match_category(func_name)
 
         # Wrapper-level headers (coarse per function) instead of the global umbrellas
         # mipp.hpp / mipp_obj.hpp: parse only what the test actually needs.
@@ -1675,24 +1677,13 @@ class TestsBuilderEngineCppBase:
             for aux in ("loadu", "set1", "set1_k"):
                 if aux in self.engine.interfaces and aux not in wrapper_fns:
                     wrapper_fns.append(aux)
-        # Scalar reference headers are self-contained (they pull the ISA detection and vd/vm types) and
-        # come FIRST: their explicit specializations (hmax<Z,float64_t,-2,SCALAR>, ...) are matched against
-        # every visible same-name template, so the obj overloads (Vm<T,LMUL>) must not be declared yet.
+        # The reference: the same functions on the scalar ISA, in the API under test
+        scalar_lines = sorted(f'#include <mipp/{wrapper_ns}/scalar/fun/{wfn}.hpp>' for wfn in wrapper_fns)
         wrapper_lines = sorted(f'#include <mipp/{wrapper_ns}/fun/{wfn}.hpp>' for wfn in wrapper_fns)
 
-        headers_set.add(f'#include <mipp/internal/simd_ext/scalar/cpp/functions/{cat_func}/{func_name}.hpp>')
-        for aux in _AUX_HEADERS:
-            if aux in self.engine.interfaces:
-                cat_aux = _match_category(aux)
-                headers_set.add(f'#include <mipp/internal/simd_ext/scalar/cpp/functions/{cat_aux}/{aux}.hpp>')
-
         extra_aux = [inc for inc in extra_includes if inc not in _AUX_HEADERS]
-        for aux in extra_includes:
-            if aux in _AUX_HEADERS:
-                cat_aux = _match_category(aux)
-                headers_set.add(f'#include <mipp/internal/simd_ext/scalar/cpp/functions/{cat_aux}/{aux}.hpp>')
 
-        lines.extend(sorted(list(headers_set)))
+        lines.extend(scalar_lines)
         lines.extend(wrapper_lines)
         lines.append("")
 
@@ -1797,12 +1788,10 @@ class TestsBuilderEngineCppBase:
             out.append(f"\t\t\t{keyword} (V == {mk_enum})")
             out.append("\t\t\t{")
             self._append_cpp_mask_loads(out, adapter, mkind, n_masks, is_scalar=is_scalar)
-            if is_scalar:
-                call_code = self.engine.format_cpp_op_call(func_name, mkind, is_scalar=True, valout=valout)
-            elif dialect == "obj":
-                call_code = self.engine.format_obj_op_call(func_name, mkind, valout=valout)
+            if dialect == "obj":
+                call_code = self.engine.format_obj_op_call(func_name, mkind, valout=valout, is_scalar=is_scalar)
             else:
-                call_code = self.engine.format_cpp_op_call(func_name, mkind, is_scalar=False, valout=valout)
+                call_code = self.engine.format_cpp_op_call(func_name, mkind, is_scalar=is_scalar, valout=valout)
             out.append(f"\t\t\t\t{ret_prefix}{call_code};")
             out.append("\t\t\t}")
         out.append("\t\t}();")
@@ -2022,8 +2011,7 @@ class TestsBuilderEngineObj(TestsBuilderEngineCppBase):
             rt = "typename mipp::details::int_of<T>::type" if fixed == "int" else "T"
             lines.append(f"\t\tusing TO{k} = {rt};")
             lines.append(f"\t\tmipp::Vd<TO{k}, LMUL> rout{k};")
-            lines.append(f"\t\talignas(64) TO{k} zo{k}[size] = {{}};")
-            lines.append(f"\t\tauto sout{k} = mipp::load<TO{k}, LMUL, mipp::ISA::SCALAR>(zo{k});")
+            lines.append(f"\t\tmipp::Vd<TO{k}, LMUL, mipp::ISA::SCALAR> sout{k};")
         lines.extend(self._render_op_lambda(
             func_name, r_var, is_void_ret, ret_prefix, supported_mkinds, adapter, n_masks, is_scalar=False, dialect="obj"
         ))
@@ -2050,7 +2038,7 @@ class TestsBuilderEngineObj(TestsBuilderEngineCppBase):
             lines.append("\t\tfor (size_t i = 0; i < size; i++)")
             lines.append("\t\t{")
             lines.extend(self.engine.render_skip_condition(func_name, "inputs1[i]"))
-            lines.append(f"\t\t\tREQUIRE(rout{k}[i] == mipp::get(sout{k}, i));")
+            lines.append(f"\t\t\tREQUIRE(rout{k}[i] == sout{k}[i]);")
             lines.append("\t\t}")
 
         lines.extend(self.engine._tpl("func_templates", "obj", "func_footer"))

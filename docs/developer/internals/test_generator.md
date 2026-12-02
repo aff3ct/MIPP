@@ -9,7 +9,7 @@ This page describes how `gen_mipp_tests.py` turns the function registry and the 
 Every generated test compares the API under test with the **scalar reference** on the same random inputs:
 
 1. fill the input arrays with random values, in the domain given by `tests_specs.json`;
-2. load them into the registers of the selected ISA, and into the registers of the scalar target (`mipp_scalar_*` in C, `mipp::ISA::SCALAR` in C++);
+2. load them into the registers of the selected ISA, and into the registers of the scalar ISA (`mipp_scalar_*` in C, `mipp::ISA::SCALAR` in C++), whose functions come from its public headers (`mipp/{c,cpp,obj}/scalar/fun/...`);
 3. call the function on both;
 4. compare the results lane by lane: exactly, or within a tolerance for the floating-point functions.
 
@@ -27,7 +27,7 @@ The input and output arrays are aligned on 64 bytes, which suits `load` and `sto
 | :--- | :--- | :--- |
 | C | `c/<category>/<m0\|m1\|m2\|m4\|m8\|d2>/<unmasked\|maskm\|maskz\|masks>/<function>.cpp` | One file per function, LMUL and mask variant; one test function per datatype. `m0` is LMUL 0, which calls the names without suffix (`mipp_add_float32`), and `m1` calls the `_m1` names. |
 | C++ Functional | `cpp/<category>/<function>.cpp` | One file per function: one template test (`<VARIANT, T, LMUL>`), instantiated in nested `SECTION`s for each mask variant, datatype and LMUL. |
-| C++ Object | `obj/<category>/<function>.cpp` | Same structure, with `mipp::Vd` and `mipp::Vm`. |
+| C++ Object | `obj/<category>/<function>.cpp` | Same structure, with `mipp::Vd` and `mipp::Vm`. The reference is the Object API itself, on the classes of the scalar ISA (`mipp::Vd<T, LMUL, mipp::ISA::SCALAR>`): its calls are written as the tested ones (`mipp::permute<mipp::M>(sm, sa, si)`), the type, the LMUL and the ISA being deduced from the classes, so every function is also tested on an ISA that is not the target. Where the tested call is an operator, the reference calls the named function. An error common to the Object functions of every ISA is on both sides, so these tests do not see it. |
 
 `--lmul`, `--ldiv` and `--mask-kind` restrict the generated combinations; a function is only tested for the mask variants of its `variants`. `tests/CMakeLists.txt` compiles every `.cpp` found under `tests/src/`, with the helpers of `tests/src/utils/` (random generators, overflow checks, `abs_diff`).
 
@@ -123,5 +123,6 @@ These markers are resolved by the **dialect adapters** (`dialect_adapters.py`): 
 | `helpers_tests/interleaved_tests.py` | Tests of `loadu_unzip2/3/4` and `storeu_zip2/3/4`, written in Python. |
 | `helpers_tests/perm_tests.py` | Tests of `permute`, `permute2`, `permute_b128`, `compress`, `expand`, `storeu_compress`, `storeuf_compress` and `loadu_expand`, written in Python. |
 | `helpers_tests/strided_tests.py` | Tests of `loadu_strided` and `storeu_strided`, written in Python. |
+| `helpers_tests/obj_isa.py` | Headers of the scalar ISA (the reference) in the tests of the Object API, for the test modules written in Python. |
 | `helpers_tests/tests_specs.json`, `tests_templates.json` | Test properties and code templates. |
 | `helpers_tests/schemas/` | JSON Schemas of the two files above. |
