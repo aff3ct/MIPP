@@ -6,8 +6,12 @@ headers formatting, and dependency generation structures.
 from name_builder import LOAD_FUNCS
 import os, re, tempfile, shutil, io
 
-# mipp_<isa>_<fn>_<datatype>[_maskm|_maskz|_masks]_<lmul>( : call to another C atom in an emitted body
-_CALL_RE = re.compile(r"\bmipp_([a-z0-9]+)_([a-z0-9_]+?)_(float(?:32|64)|u?int(?:8|16|32|64))(?:_(maskm|maskz|masks))?_(m[1248]|d2)\(")
+# mipp_<isa>_<fn>_<datatype>[_<datatype>][_maskm|_maskz|_masks]_<lmul>( : call to another C atom in an emitted body.
+# The name has one datatype (name_builder.build_func_name_short), or the datatype of the parameters then the one of
+# the result when they differ (name_builder.build_func_name: cvt, gather, scatter...). No function name of the
+# registry has a datatype in it, so the lazy <fn> stops before the first datatype.
+_DT_RE = r"(?:float(?:32|64)|u?int(?:8|16|32|64))"
+_CALL_RE = re.compile(rf"\bmipp_([a-z0-9]+)_([a-z0-9_]+?)(?:_{_DT_RE}){{1,2}}(?:_(maskm|maskz|masks))?_(m[1248]|d2)\(")
 
 from tools import *
 from registry import *
@@ -955,7 +959,7 @@ class IncludeManager:
                     buf = item.get("file")
                     if buf is not None and hasattr(buf, "getvalue"):
                         for m in _CALL_RE.finditer(buf.getvalue()):
-                            c_isa, c_fn, c_mask, c_l = m.group(1), m.group(2), m.group(4), m.group(5)
+                            c_isa, c_fn, c_mask, c_l = m.groups()
                             if c_isa != layer_name:
                                 continue
                             c_v = normalize_variant(c_mask) if c_mask else "u"
