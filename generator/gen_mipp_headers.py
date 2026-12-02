@@ -389,6 +389,76 @@ def generate_public_headers(output_dir="../include", granularity="coarse"):
                         f.write(f"#pragma once\n#include \"mipp/internal/interfaces/{w_name}/functions/{cat}/{l}/{fn}.{ext}\"\n")
 
 
+def generate_isa_public_headers(isas, output_dir="../include"):
+    """
+    Public headers of each ISA, next to the ones of the target: `mipp/{c, cpp}/<isa>/{cat, fun}/...` is the tree of
+    `mipp/{c, cpp}/{cat, fun}/...` for the functions of `<isa>` (`mipp_<isa>_add_float32_m1` in C, the overloads and
+    specializations on `vd<T, LMUL, <ISA>>` in C++), whatever the target. They are how a program uses another ISA
+    than its target: the scalar ISA, or an ISA that the target is built on (its `sub_isa`, and so on: SSE and AVX on
+    AVX-512, NEON on SVE). The headers of the target never include them, and an ISA that is not allowed stops the
+    compilation (`mipp/internal/interfaces/c/require_<isa>.h`).
+
+    The tree mirrors the headers that the layer of the ISA wrote (`mipp/internal/simd_ext/<isa>/{c, cpp}/functions/`):
+    a function, a variant or an LMUL that the ISA does not have has no header.
+
+    isas: configurations of the generated ISAs (the scalar one included).
+    """
+    mipp_dir = os.path.join(output_dir, "mipp")
+    by_name = {isa["name"]: isa for isa in isas}
+
+    def built_on(isa):
+        """Names of the ISAs that `isa` is built on: its sub_isa, the sub_isa of that one..."""
+        res, sub = [], isa.get("sub_isa")
+        while sub in by_name:
+            res.append(sub)
+            sub = by_name[sub].get("sub_isa")
+        return res
+
+    def write(path, includes):
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as f:
+            f.write("#pragma once\n" + "".join(f'#include "{inc}"\n' for inc in includes))
+
+    for name, isa in by_name.items():
+        # Guard: the ISA is the target, or the target is built on it (the scalar ISA is always allowed)
+        require = f"mipp/internal/interfaces/c/require_{name}.h"
+        targets = [name] + sorted(other for other, cfg in by_name.items() if name in built_on(cfg))
+        guard = ("#pragma once\n"
+                 f"// Included by the public headers of {name.upper()} (<mipp/c/{name}/...>, <mipp/cpp/{name}/...>).\n\n"
+                 '#include "mipp/internal/interfaces/c/common.h"\n')
+        if not isa.get("is_scalar", False):
+            condition = " || ".join(f"defined(MIPP_{t.upper()})" for t in targets)
+            guard += (f"\n#if !({condition})\n"
+                      f'#error "MIPP: the headers of <mipp/c/{name}/...> and <mipp/cpp/{name}/...> need a target that has '
+                      f'{name.upper()}: {", ".join(t.upper() for t in targets)}."\n'
+                      "#endif\n")
+        with open(os.path.join(output_dir, require), "w", encoding="utf-8") as f:
+            f.write(guard)
+
+        for api, ext in (("c", "h"), ("cpp", "hpp")):
+            internal = f"mipp/internal/simd_ext/{name}/{api}/functions"
+            root = os.path.join(output_dir, internal)
+            # headers written by the layer of the ISA: "<category>/[<variant>/][<lmul>/]<function>.<ext>"
+            existing = set()
+            for dirpath, _, files in os.walk(root):
+                rel_dir = os.path.relpath(dirpath, root).replace(os.sep, "/")
+                existing.update(f"{rel_dir}/{file}" for file in files if rel_dir != "." and file.endswith("." + ext))
+
+            # mipp/<api>/<isa>/fun/[<variant>/][<lmul>/]<function>
+            for rel in sorted(existing):
+                write(os.path.join(mipp_dir, api, name, "fun", rel.split("/", 1)[1]), [require, f"{internal}/{rel}"])
+
+            # mipp/<api>/<isa>/cat/[<variant>/][<lmul>/]<category>: the functions of the category that the ISA has
+            shapes = sorted({os.path.dirname(rel.split("/", 1)[1]) for rel in existing})
+            for cat, funcs in categories.items():
+                for shape in shapes:
+                    sub_dir = f"{shape}/" if shape else ""
+                    rels = [f"{_match_category(fn)}/{sub_dir}{fn}.{ext}" for fn in funcs]
+                    includes = [f"{internal}/{rel}" for rel in rels if rel in existing]
+                    if includes:
+                        write(os.path.join(mipp_dir, api, name, "cat", shape, f"{cat}.{ext}"), [require] + includes)
+
+
 def build_arg_parser():
     """Command-line parser of gen_mipp_headers.py (also rendered in the CLI reference by gen_mipp_docs.py)."""
     from tools import list_simd_ext_names
@@ -608,6 +678,7 @@ def main(argv=None):
         generate_cpp(include_manager, isa_list, all_isa_names=available_isas)
         generate_obj(include_manager, output_dir=include_gen_path)
         generate_public_headers(output_dir=include_gen_path, granularity=args.granularity)
+        generate_isa_public_headers(isa_list, output_dir=include_gen_path)
         generate_utils(output_dir=include_gen_path)
         print(f" Done (elapsed time: {time.perf_counter() - t0:.3f} sec)!")
 

@@ -74,7 +74,7 @@ vd_[isa]_[datatype][_lmul]_t
 vm_[isa]_[datatype][_lmul]_t
 ```
 
-where `[isa]` is one of `scalar`, `sse`, `avx`, `avx512`, `neon`, `sve` or `rvv` (for example `mipp_sse_add_float32_m1` on `vd_sse_float32_m1_t`, or `mipp_scalar_add_float32_m1` on `vd_scalar_float32_m1_t`). This is the C equivalent of the `ISA_TYPE` template parameter of the C++ Functional API, with the same restrictions (see [section 3.4](#34-explicit-architecture-selection)).
+where `[isa]` is one of `scalar`, `sse`, `avx`, `avx512`, `neon`, `sve` or `rvv` (for example `mipp_sse_add_float32_m1` on `vd_sse_float32_m1_t`, or `mipp_scalar_add_float32_m1` on `vd_scalar_float32_m1_t`). This is the C equivalent of the `ISA_TYPE` template parameter of the C++ Functional API, with the same restrictions and the same headers, `<mipp/c/[isa]/...>` (see [section 3.4](#34-explicit-architecture-selection)).
 
 ---
 
@@ -110,7 +110,12 @@ The third template parameter `ISA_TYPE` defaults to `mipp::DEFAULT_ISA`, which i
 !!! warning "Portability Scope of `ISA_TYPE`"
     Explicitly hardcoding a specific hardware instruction set (such as `mipp::ISA::SSE`, `mipp::ISA::AVX`, `mipp::ISA::NEON`, or `mipp::ISA::RVV`) is **non-portable by design**: the code will only compile on toolchains and targets that provide that specific ISA's intrinsics and register sets. Always rely on the default `mipp::DEFAULT_ISA` in application code.
 
-Selecting an ISA does not make its implementation available: the public headers only include the implementation of the active ISA. The other values are mainly used internally. MIPP's unit tests, for instance, compare each function to its scalar implementation (`mipp::ISA::SCALAR` in C++, `mipp_scalar_*` in C) by including the corresponding internal headers (`<mipp/internal/simd_ext/scalar/...>`), which are not a stable interface.
+Selecting an ISA does not make its implementation available: `mipp.h`, `mipp.hpp` and the headers of `mipp/c/` and `mipp/cpp/` only include the implementation of the target. The functions of another ISA come from its own public headers, which have the layout of the [granular headers](headers_and_compile_time.md) with the name of the ISA after the API: `<mipp/cpp/scalar/fun/add.hpp>`, `<mipp/c/avx/fun/u/m1/add.h>`, `<mipp/cpp/sse/cat/arithmetic.hpp>`. Two kinds of ISA can be included this way, and any other one stops the compilation with an error:
+
+- the scalar ISA (`scalar`), on every target: MIPP's unit tests compare each function to its scalar implementation this way;
+- the ISAs that the target is built on: `sse` and `avx` on AVX-512, `sse` on AVX, `neon` on SVE.
+
+On AVX-512 and AVX, the [half-vector](vector_types_and_lmul.md#half-vectors) is the register of the ISA below: `mipp::vd<float, -2>` is `mipp::vd<float, 1, mipp::ISA::AVX>` on AVX-512. The functions of the half-vectors are therefore the functions of that ISA, and a register moves from one to the other without a conversion (`mipp::lo(v)` is an AVX register). A function that returns the LMUL above gives a register of the target when it is called on registers of the ISA below: on AVX-512, `mipp::combine` of two AVX registers is an AVX-512 register, as are `mipp::wcvt_int64` of an AVX register and `mipp::gather` of 64-bit lanes with 32-bit indices in an AVX register. On SVE the half-vector is a type of its own, with no link to NEON.
 
 ### 3.5. Template Deduction & `auto` Type Inference
 When operations take vector arguments, the compiler automatically deduces `T`, `LMUL`, and `ISA_TYPE`. Using the `auto` keyword eliminates verbose vector type declarations:
