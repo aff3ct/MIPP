@@ -44,7 +44,7 @@ jobs:
       - name: Generate MIPP C/C++ headers
         run: |
           cd generator
-          ./gen_mipp_headers.py --simd-ext sse avx avx512 rvv neon scalar sve --granularity fine
+          ./gen_mipp_headers.py --simd-ext sse avx avx512 rvv neon scalar sve --granularity fine --multi-isa-headers
 
       - name: Generate MIPP tests
         run: |

@@ -1,7 +1,9 @@
 // Tests of the public headers of an ISA that is not the target (mipp/{c,cpp,obj}/<isa>/...): the scalar ISA, on every
-// target, and the ISAs that the target is built on (SSE and AVX on AVX-512, SSE on AVX, NEON on SVE). On AVX-512 and
-// AVX the half-vectors are the registers of the ISA below: their functions are the same, and the functions that
-// return the LMUL above (combine, wcvt, gather with indices half as wide as the data) give a register of the target.
+// target, and the ISAs that the target is built on (SSE and AVX on AVX-512, SSE on AVX, NEON on SVE). The headers of
+// the scalar ISA are always generated; the ones of the other ISAs only with `gen_mipp_headers.py --multi-isa-headers`,
+// which defines MIPP_MULTI_ISA_HEADERS: their tests are compiled when it is defined. On AVX-512 and AVX the
+// half-vectors are the registers of the ISA below: their functions are the same, and the functions that return the
+// LMUL above (combine, wcvt, gather with indices half as wide as the data) give a register of the target.
 // Not generated: tests/src/manual/ is kept by gen_mipp_tests.py.
 #include <cstdint>
 #include <type_traits>
@@ -23,6 +25,7 @@
 #include <mipp/obj/scalar/fun/storeu.hpp>
 
 // the ISA that the target is built on
+#if defined(MIPP_MULTI_ISA_HEADERS)
 #if defined(MIPP_AVX512)
 #define MIPP_TEST_SUB_ISA AVX
 #include <mipp/cpp/avx/fun/add.hpp>
@@ -64,6 +67,7 @@
 #include <mipp/obj/neon/fun/loadu.hpp>
 #include <mipp/obj/neon/fun/set1.hpp>
 #include <mipp/obj/neon/fun/storeu.hpp>
+#endif
 #endif
 
 #include <catch2/catch_test_macros.hpp>
@@ -112,7 +116,7 @@ TEST_CASE("isa headers - scalar ISA", "[isa_headers]")
 		REQUIRE(r[i] == 3.f);
 }
 
-#if defined(MIPP_SVE)
+#if defined(MIPP_SVE) && defined(MIPP_MULTI_ISA_HEADERS)
 TEST_CASE("isa headers - NEON on SVE", "[isa_headers]")
 {
 	check_add<mipp::NEON>();

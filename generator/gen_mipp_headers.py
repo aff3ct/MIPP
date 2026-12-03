@@ -389,7 +389,7 @@ def generate_public_headers(output_dir="../include", granularity="coarse"):
                         f.write(f"#pragma once\n#include \"mipp/internal/interfaces/{w_name}/functions/{cat}/{l}/{fn}.{ext}\"\n")
 
 
-def generate_isa_public_headers(isas, output_dir="../include"):
+def generate_isa_public_headers(isas, output_dir="../include", every_isa=False):
     """
     Public headers of each ISA, next to the ones of the target: `mipp/{c, cpp, obj}/<isa>/{cat, fun}/...` is the
     tree of `mipp/{c, cpp, obj}/{cat, fun}/...` for the functions of `<isa>` (`mipp_<isa>_add_float32_m1` in C, the
@@ -403,6 +403,10 @@ def generate_isa_public_headers(isas, output_dir="../include"):
     a function, a variant or an LMUL that the ISA does not have has no header.
 
     isas: configurations of the generated ISAs (the scalar one included).
+    every_isa: False (`--no-multi-isa-headers`, the default) writes the headers of the scalar ISA only, which the
+        generated tests take as reference; True (`--multi-isa-headers`, which also defines `MIPP_MULTI_ISA_HEADERS` in
+        the common header) writes the ones of every generated ISA. The headers of an ISA that is not written are
+        removed from an existing tree (`--no-clean`).
     """
     mipp_dir = os.path.join(output_dir, "mipp")
     by_name = {isa["name"]: isa for isa in isas}
@@ -423,6 +427,12 @@ def generate_isa_public_headers(isas, output_dir="../include"):
     for name, isa in by_name.items():
         # Guard: the ISA is the target, or the target is built on it (the scalar ISA is always allowed)
         require = f"mipp/internal/interfaces/c/require_{name}.h"
+        if not every_isa and not isa.get("is_scalar", False):
+            for api in ("c", "cpp", "obj"):
+                shutil.rmtree(os.path.join(mipp_dir, api, name), ignore_errors=True)
+            if os.path.exists(os.path.join(output_dir, require)):
+                os.remove(os.path.join(output_dir, require))
+            continue
         targets = [name] + sorted(other for other, cfg in by_name.items() if name in built_on(cfg))
         guard = ("#pragma once\n"
                  f"// Included by the public headers of {name.upper()} (<mipp/{{c,cpp,obj}}/{name}/...>).\n\n"
@@ -527,6 +537,17 @@ def build_arg_parser():
         ),
     )
     parser.add_argument(
+        "--multi-isa-headers",
+        action=argparse.BooleanOptionalAction,
+        default=False,
+        help=(
+            "Also write the public headers of each ISA ('<mipp/cpp/avx/fun/add.hpp>': the functions of one "
+            "ISA, for a program that uses an ISA its target is built on, such as AVX on AVX-512 or NEON on "
+            "SVE), and define 'MIPP_MULTI_ISA_HEADERS' in the generated headers. They are one more public tree per "
+            "ISA. The ones of the scalar ISA ('<mipp/cpp/scalar/fun/add.hpp>') are always written."
+        ),
+    )
+    parser.add_argument(
         "--audit",
         nargs="+",
         metavar="AUDIT",
@@ -541,8 +562,9 @@ def build_arg_parser():
         ),
     )
     set_examples(parser, [
-        ("./gen_mipp_headers.py", "every ISA, fine granularity (as in the CI)"),
+        ("./gen_mipp_headers.py", "every ISA, fine granularity"),
         ("./gen_mipp_headers.py --granularity coarse", "every ISA, coarse granularity"),
+        ("./gen_mipp_headers.py --multi-isa-headers", "with the public headers of each ISA (as in the CI)"),
         ("./gen_mipp_headers.py --simd-ext neon --audit none", "NEON and scalar only, no audit"),
         ("./gen_mipp_headers.py --layers neon --no-clean", "regenerate the NEON layer in place"),
     ])
@@ -675,11 +697,11 @@ def main(argv=None):
         t0 = time.perf_counter()
         generate_mipp_h(include_manager)
         isa_list = [isas_dict[name] for name in sorted_names]
-        generate_c_interface(isa_list, include_manager)
+        generate_c_interface(isa_list, include_manager, multi_isa=args.multi_isa_headers)
         generate_cpp(include_manager, isa_list, all_isa_names=available_isas)
         generate_obj(include_manager, isa_list, output_dir=include_gen_path)
         generate_public_headers(output_dir=include_gen_path, granularity=args.granularity)
-        generate_isa_public_headers(isa_list, output_dir=include_gen_path)
+        generate_isa_public_headers(isa_list, output_dir=include_gen_path, every_isa=args.multi_isa_headers)
         generate_utils(output_dir=include_gen_path)
         print(f" Done (elapsed time: {time.perf_counter() - t0:.3f} sec)!")
 

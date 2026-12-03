@@ -126,6 +126,8 @@ def _invocation(action, formatter):
 def _md_default(action):
     if isinstance(action, argparse._StoreTrueAction):
         return "off"
+    if isinstance(action, argparse.BooleanOptionalAction):
+        return "on" if action.default else "off"
     if action.default is None or action.default is argparse.SUPPRESS:
         return "—"
     return f"`{_plain_default(action.default)}`"

@@ -37,7 +37,7 @@ def _isa_include_function(isa, func):
         content += "#include \"mipp/internal/simd_ext/"+isa["sub_isa"]+"/c/functions/" + category + "/" + func + ".h\"\n"
     return content
 
-def _custom_prefix_generator(func, isa_list, is_common=False, mode="function_header"):
+def _custom_prefix_generator(func, isa_list, is_common=False, mode="function_header", multi_isa=False):
     """
     Creates custom prefix for the function inside of c/functions/name.h 
     
@@ -68,6 +68,11 @@ def _custom_prefix_generator(func, isa_list, is_common=False, mode="function_hea
         tpl_path = os.path.join(os.path.dirname(__file__), "templates", "mipp_common_head.tpl.h")
         with open(tpl_path, "r") as f_tpl:
             content += "\n" + f_tpl.read() + "\n"
+
+        if multi_isa:
+            content += ("// Defined when the headers have the public headers of each ISA, next to the ones of the scalar ISA\n"
+                        "// (<mipp/{c,cpp,obj}/<isa>/...>, gen_mipp_headers.py --multi-isa-headers).\n"
+                        "#define MIPP_MULTI_ISA_HEADERS\n\n")
 
         is_first_block = True
         for isa in isa_list:
@@ -168,11 +173,11 @@ def _gen_mipp_info_simd_ext_block(isa_list):
         lines.append('\tsimd_ext = "UNKNOWN (this case should never happen)";')
     return "\n".join(lines)
 
-def generate_c_interface(isa_list, include_manager=None):
+def generate_c_interface(isa_list, include_manager=None, multi_isa=False):
     
     # file = open("../include/mipp.h", "a")
     file_common = include_manager.get_fd("c", "common")
-    custom_prefix = _custom_prefix_generator("common", isa_list, is_common=True)
+    custom_prefix = _custom_prefix_generator("common", isa_list, is_common=True, multi_isa=multi_isa)
     print(custom_prefix, file=file_common)
     
     tpl_header_interface = """#ifndef MIPP_INTERNAL_INTERFACE_COMMON_H_
