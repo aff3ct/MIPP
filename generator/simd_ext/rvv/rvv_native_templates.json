@@ -388,12 +388,6 @@
             "{{ isa.prefix }}_vlse{{ isa_dt_par.width }}_v_{{ isa_dt_par.data_ext }}(({{ isa_dt_par.to_ptr }}*) p0, (int64_t)s0 * {{ dt_par.n_bits // 8 }}, %N<tp>%);"
         ]
     },
-    "store_strided": {
-        "format": "short",
-        "code": [
-            "{{ isa.prefix }}_vsse{{ isa_dt_par.width }}_v_{{ isa_dt_par.data_ext }}(({{ isa_dt_par.to_ptr }}*) p0, (int64_t)s0 * {{ dt_par.n_bits // 8 }}, vd0.vd, %N<tp>%);"
-        ]
-    },
     "loadu_unzipn": {
         "format": "long",
         "code": [
@@ -716,6 +710,12 @@
         "format": "short",
         "code": [
             "{{ isa.prefix }}_vse{{ isa_dt_par.width}}_v_{{ isa_dt_par.data_ext }}_m(vm0.vm, ({{ isa_dt_par.to_ptr }}*) p0, vd0.vd , %N<tp>%);"
+        ]
+    },
+    "store_strided": {
+        "format": "short",
+        "code": [
+            "{{ isa.prefix }}_vsse{{ isa_dt_par.width }}_v_{{ isa_dt_par.data_ext }}(({{ isa_dt_par.to_ptr }}*) p0, (int64_t)s0 * {{ dt_par.n_bits // 8 }}, vd0.vd, %N<tp>%);"
         ]
     },
     "storeu_zipn": {

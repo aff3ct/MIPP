@@ -828,6 +828,24 @@
             "template_ref": "tpl_generic_emu.div4_int"
         }
     ],
+    "dot2": [
+        {
+            "datatypes": ["int16,int32", "uint16,uint32"],
+            "template_ref": "tpl_generic_emu.dot2"
+        }
+    ],
+    "dot4": [
+        {
+            "datatypes": ["int8,int32", "uint8,uint32"],
+            "template_ref": "tpl_generic_emu.dot4"
+        }
+    ],
+    "dot4us": [
+        {
+            "datatypes": ["uint8,int32"],
+            "template_ref": "tpl_generic_emu.dot4us"
+        }
+    ],
     "erf": [
         {
             "datatypes": "all_float",
@@ -1100,24 +1118,6 @@
                 "float64"
             ],
             "template_ref": "tpl_generic_emu.hypot_f64"
-        }
-    ],
-    "dot2": [
-        {
-            "datatypes": ["int16,int32", "uint16,uint32"],
-            "template_ref": "tpl_generic_emu.dot2"
-        }
-    ],
-    "dot4": [
-        {
-            "datatypes": ["int8,int32", "uint8,uint32"],
-            "template_ref": "tpl_generic_emu.dot4"
-        }
-    ],
-    "dot4us": [
-        {
-            "datatypes": ["uint8,int32"],
-            "template_ref": "tpl_generic_emu.dot4us"
         }
     ],
     "insert": [

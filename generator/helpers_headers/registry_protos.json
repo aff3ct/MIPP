@@ -13,25 +13,6 @@
             }
         ]
     },
-    "ret_i32_2args_reg_valout": {
-        "ret": {
-            "type": "val",
-            "fixeddatatype": "int32",
-            "charac": "WO"
-        },
-        "args": [
-            {
-                "type": "reg",
-                "fixeddatatype": false,
-                "charac": "RO"
-            },
-            {
-                "type": "valout",
-                "fixeddatatype": false,
-                "charac": "WO"
-            }
-        ]
-    },
     "ret_i32_2args_msk": {
         "ret": {
             "type": "val",
@@ -48,6 +29,25 @@
                 "type": "msk",
                 "fixeddatatype": false,
                 "charac": "RO"
+            }
+        ]
+    },
+    "ret_i32_2args_reg_valout": {
+        "ret": {
+            "type": "val",
+            "fixeddatatype": "int32",
+            "charac": "WO"
+        },
+        "args": [
+            {
+                "type": "reg",
+                "fixeddatatype": false,
+                "charac": "RO"
+            },
+            {
+                "type": "valout",
+                "fixeddatatype": false,
+                "charac": "WO"
             }
         ]
     },
@@ -368,75 +368,6 @@
             }
         ]
     },
-    "ret_reg_2args_reg_lmul_up_conv": {
-        "ret": {
-            "type": "reg",
-            "fixeddatatype": false,
-            "charac": "WO",
-            "lmul": "up",
-            "changes_type": true
-        },
-        "args": [
-            {
-                "type": "reg",
-                "fixeddatatype": false,
-                "charac": "RO"
-            },
-            {
-                "type": "reg",
-                "fixeddatatype": false,
-                "charac": "RO"
-            }
-        ]
-    },
-    "ret_reg_3args_ret_reg_reg_dot": {
-        "ret": {
-            "type": "reg",
-            "fixeddatatype": false,
-            "charac": "WO"
-        },
-        "args": [
-            {
-                "type": "reg",
-                "fixeddatatype": "ret",
-                "charac": "RO"
-            },
-            {
-                "type": "reg",
-                "fixeddatatype": false,
-                "charac": "RO"
-            },
-            {
-                "type": "reg",
-                "fixeddatatype": false,
-                "charac": "RO"
-            }
-        ]
-    },
-    "ret_reg_3args_ret_reg_sreg_dot": {
-        "ret": {
-            "type": "reg",
-            "fixeddatatype": false,
-            "charac": "WO"
-        },
-        "args": [
-            {
-                "type": "reg",
-                "fixeddatatype": "ret",
-                "charac": "RO"
-            },
-            {
-                "type": "reg",
-                "fixeddatatype": false,
-                "charac": "RO"
-            },
-            {
-                "type": "reg",
-                "fixeddatatype": "int",
-                "charac": "RO"
-            }
-        ]
-    },
     "ret_reg_1arg_reg_noldiv": {
         "ret": {
             "type": "reg",
@@ -610,6 +541,27 @@
             "fixeddatatype": false,
             "charac": "WO",
             "lmul": "up"
+        },
+        "args": [
+            {
+                "type": "reg",
+                "fixeddatatype": false,
+                "charac": "RO"
+            },
+            {
+                "type": "reg",
+                "fixeddatatype": false,
+                "charac": "RO"
+            }
+        ]
+    },
+    "ret_reg_2args_reg_lmul_up_conv": {
+        "ret": {
+            "type": "reg",
+            "fixeddatatype": false,
+            "charac": "WO",
+            "lmul": "up",
+            "changes_type": true
         },
         "args": [
             {
@@ -936,6 +888,54 @@
             {
                 "type": "val",
                 "fixeddatatype": "int32",
+                "charac": "RO"
+            }
+        ]
+    },
+    "ret_reg_3args_ret_reg_reg_dot": {
+        "ret": {
+            "type": "reg",
+            "fixeddatatype": false,
+            "charac": "WO"
+        },
+        "args": [
+            {
+                "type": "reg",
+                "fixeddatatype": "ret",
+                "charac": "RO"
+            },
+            {
+                "type": "reg",
+                "fixeddatatype": false,
+                "charac": "RO"
+            },
+            {
+                "type": "reg",
+                "fixeddatatype": false,
+                "charac": "RO"
+            }
+        ]
+    },
+    "ret_reg_3args_ret_reg_sreg_dot": {
+        "ret": {
+            "type": "reg",
+            "fixeddatatype": false,
+            "charac": "WO"
+        },
+        "args": [
+            {
+                "type": "reg",
+                "fixeddatatype": "ret",
+                "charac": "RO"
+            },
+            {
+                "type": "reg",
+                "fixeddatatype": false,
+                "charac": "RO"
+            },
+            {
+                "type": "reg",
+                "fixeddatatype": "int",
                 "charac": "RO"
             }
         ]

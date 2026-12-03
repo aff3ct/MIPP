@@ -261,6 +261,10 @@
         "format": "short",
         "code": "_mm512_maskz_{{ 'srai' if dt_par.category == 'int' else 'srli' }}_epi{{ dt_par.n_bits }}(vm0.vm, vd0.vd, 2);"
     },
+    "dot_acc3": {
+        "format": "short",
+        "code": "{{ isa.prefix }}_{{ instr_name }}(vd0.vd, vd1.vd, vd2.vd);"
+    },
     "floor": {
         "format": "short",
         "code": "{{ isa.prefix }}_{{ instr_name }}_{{ isa_dt_par.data_ext }}(vd0.vd, _MM_FROUND_TO_NEG_INF | _MM_FROUND_NO_EXC);"
@@ -377,6 +381,14 @@
         "format": "long",
         "code": [
             "return ({{ cstdint_ret }})_mm_cvtsi128_si32(_mm512_castsi512_si128(vd0.vd));"
+        ]
+    },
+    "insert_mask_set1": {
+        "format": "long",
+        "code": [
+            "{% set b = dt_par.n_bits %}{% set k = '__mmask' ~ (512 // dt_par.n_bits) %}%vd<tp>% res;",
+            "res.vd = _mm512_mask_set1_epi{{ b }}(vd0.vd, ({{ k }})((uint64_t)1 << s1), ({{ 'long long' if b == 64 else 'int' }})s0);",
+            "return res;"
         ]
     },
     "isnan_float": {
@@ -1065,18 +1077,6 @@
             "// vd0 xor the sign bit of vd1: ternary logic A ^ (B & C) (0x78), zeros in the inactive lanes",
             "%vd<tp>% res;",
             "{% set fl = dt_par.category == 'float' %}{% set ci = ('_mm512_cast' ~ isa_dt_par.data_ext ~ '_si512') if fl else '' %}{% set co = ('_mm512_castsi512_' ~ isa_dt_par.data_ext) if fl else '' %}res.vd = {{ co }}(_mm512_maskz_ternarylogic_epi{{ dt_par.n_bits }}(vm0.vm, {{ ci }}(vd0.vd), {{ ci }}(vd1.vd), _mm512_set1_epi{{ dt_par.n_bits }}(INT{{ dt_par.n_bits }}_MIN), 0x78));",
-            "return res;"
-        ]
-    },
-    "dot_acc3": {
-        "format": "short",
-        "code": "{{ isa.prefix }}_{{ instr_name }}(vd0.vd, vd1.vd, vd2.vd);"
-    },
-    "insert_mask_set1": {
-        "format": "long",
-        "code": [
-            "{% set b = dt_par.n_bits %}{% set k = '__mmask' ~ (512 // dt_par.n_bits) %}%vd<tp>% res;",
-            "res.vd = _mm512_mask_set1_epi{{ b }}(vd0.vd, ({{ k }})((uint64_t)1 << s1), ({{ 'long long' if b == 64 else 'int' }})s0);",
             "return res;"
         ]
     }

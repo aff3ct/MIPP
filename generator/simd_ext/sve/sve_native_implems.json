@@ -631,6 +631,16 @@
             "template": "form_n_x"
         }
     ],
+    "dot4": [
+        {
+            "instr_name": "dot",
+            "datatypes": [
+                "int8,int32",
+                "uint8,uint32"
+            ],
+            "template": "dot4_dot"
+        }
+    ],
     "dupeven": [
         {
             "instr_name": "trn1",
@@ -1869,16 +1879,6 @@
             "instr_name": "zip1",
             "datatypes": "all_datatypes",
             "template": "rea_2"
-        }
-    ],
-    "dot4": [
-        {
-            "instr_name": "dot",
-            "datatypes": [
-                "int8,int32",
-                "uint8,uint32"
-            ],
-            "template": "dot4_dot"
         }
     ]
 }

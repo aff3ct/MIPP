@@ -920,6 +920,60 @@
             ]
         }
     ],
+    "dot2": [
+        {
+            "type": "vector-wide",
+            "datatypes": "all_defs",
+            "variants": [],
+            "implem": [
+                "// computed modulo 2^32 (the bits of the products of the sign-extended elements)",
+                "%vd<tr>% res;",
+                "for (size_t i = 0; i < %N<tr>%; i++){",
+                "\tuint32_t s = (uint32_t)vd0.vd[i];",
+                "\tfor (size_t k = 0; k < 2; k++)",
+                "\t\ts += (uint32_t)(%s<tr>%)vd1.vd[2 * i + k] * (uint32_t)(%s<tr>%)vd2.vd[2 * i + k];",
+                "\tres.vd[i] = %!pred_cond!% (%s<tr>%)s %!pred_alt!%;",
+                "}",
+                "return res;"
+            ]
+        }
+    ],
+    "dot4": [
+        {
+            "type": "vector-wide",
+            "datatypes": "all_defs",
+            "variants": [],
+            "implem": [
+                "// computed modulo 2^32 (the bits of the products of the sign-extended elements)",
+                "%vd<tr>% res;",
+                "for (size_t i = 0; i < %N<tr>%; i++){",
+                "\tuint32_t s = (uint32_t)vd0.vd[i];",
+                "\tfor (size_t k = 0; k < 4; k++)",
+                "\t\ts += (uint32_t)(%s<tr>%)vd1.vd[4 * i + k] * (uint32_t)(%s<tr>%)vd2.vd[4 * i + k];",
+                "\tres.vd[i] = %!pred_cond!% (%s<tr>%)s %!pred_alt!%;",
+                "}",
+                "return res;"
+            ]
+        }
+    ],
+    "dot4us": [
+        {
+            "type": "vector-wide",
+            "datatypes": "all_defs",
+            "variants": [],
+            "implem": [
+                "// computed modulo 2^32 (the bits of the products of the sign-extended elements)",
+                "%vd<tr>% res;",
+                "for (size_t i = 0; i < %N<tr>%; i++){",
+                "\tuint32_t s = (uint32_t)vd0.vd[i];",
+                "\tfor (size_t k = 0; k < 4; k++)",
+                "\t\ts += (uint32_t)(%s<tr>%)vd1.vd[4 * i + k] * (uint32_t)(%s<tr>%)vd2.vd[4 * i + k];",
+                "\tres.vd[i] = %!pred_cond!% (%s<tr>%)s %!pred_alt!%;",
+                "}",
+                "return res;"
+            ]
+        }
+    ],
     "dupeven": [
         {
             "type": "element-wide",
@@ -2573,6 +2627,22 @@
             ]
         }
     ],
+    "rshiftround": [
+        {
+            "type": "element-wide",
+            "datatypes": "all_int_uint",
+            "variants": [],
+            "implem": ["// (vd0 + 2^(n-1)) >> n without overflow: the shift, plus the bit n - 1 of vd0 (none for n = 0)", "res.vd[i] = %!pred_cond!% (%s<tr>%)((vd0.vd[i] >> (unsigned)vd1.vd[i]) + (vd1.vd[i] > 0 ? ((vd0.vd[i] >> ((unsigned)vd1.vd[i] - 1)) & 1) : 0)) %!pred_alt!%;"]
+        }
+    ],
+    "rshiftround_vs": [
+        {
+            "type": "element-wide",
+            "datatypes": "all_int_uint",
+            "variants": [],
+            "implem": ["// (vd0 + 2^(s0-1)) >> s0 without overflow: the shift, plus the bit s0 - 1 of vd0 (none for s0 = 0)", "res.vd[i] = %!pred_cond!% (%s<tr>%)((vd0.vd[i] >> s0) + (s0 > 0 ? ((vd0.vd[i] >> (s0 - 1)) & 1) : 0)) %!pred_alt!%;"]
+        }
+    ],
       "rsqrt": [
           {
               "type": "element-wide",
@@ -2616,22 +2686,6 @@
               ]
           }
       ],
-    "rshiftround": [
-        {
-            "type": "element-wide",
-            "datatypes": "all_int_uint",
-            "variants": [],
-            "implem": ["// (vd0 + 2^(n-1)) >> n without overflow: the shift, plus the bit n - 1 of vd0 (none for n = 0)", "res.vd[i] = %!pred_cond!% (%s<tr>%)((vd0.vd[i] >> (unsigned)vd1.vd[i]) + (vd1.vd[i] > 0 ? ((vd0.vd[i] >> ((unsigned)vd1.vd[i] - 1)) & 1) : 0)) %!pred_alt!%;"]
-        }
-    ],
-    "rshiftround_vs": [
-        {
-            "type": "element-wide",
-            "datatypes": "all_int_uint",
-            "variants": [],
-            "implem": ["// (vd0 + 2^(s0-1)) >> s0 without overflow: the shift, plus the bit s0 - 1 of vd0 (none for s0 = 0)", "res.vd[i] = %!pred_cond!% (%s<tr>%)((vd0.vd[i] >> s0) + (s0 > 0 ? ((vd0.vd[i] >> (s0 - 1)) & 1) : 0)) %!pred_alt!%;"]
-        }
-    ],
     "select": [
         {
             "type": "element-wide",
@@ -2919,14 +2973,63 @@
               ]
           }
       ],
-      "storeu_zip": [
+    "storent": [
         {
             "type": "element-wide",
             "datatypes": "all_defs",
+            "variants": [
+                "u",
+                "z"
+            ],
+            "implem": [
+                "p0[i] = %!pred_cond!% vd0.vd[i] %!pred_alt!%;"
+            ]
+        },
+        {
+            "type": "element-wide",
+            "datatypes": "all_defs",
+            "variants": [
+                "m"
+            ],
+            "implem": [
+                "if (vm0.vm[i]) p0[i] = vd0.vd[i];"
+            ]
+        }
+    ],
+      "storeu": [
+          {
+              "type": "element-wide",
+              "datatypes": "all_defs",
+              "variants": [
+                  "u",
+                  "z"
+              ],
+              "implem": [
+                  "p0[i] = %!pred_cond!% vd0.vd[i] %!pred_alt!%;"
+              ]
+          },
+          {
+              "type": "element-wide",
+              "datatypes": "all_defs",
+              "variants": [
+                  "m"
+              ],
+              "implem": [
+                  "if (vm0.vm[i]) p0[i] = vd0.vd[i];"
+              ]
+          }
+      ],
+    "storeu_compress": [
+        {
+            "type": "vector-wide",
+            "datatypes": "all_defs",
             "variants": [],
             "implem": [
-                "const size_t h = (%N<tp>% + 1) / 2;",
-                "p0[i] = (i & 1) ? vd0.vd[h + (i >> 1)] : vd0.vd[i >> 1];"
+                "%s<c:int|b:32>% k = 0;",
+                "for (size_t i = 0; i < %N<tp>%; i++)",
+                "\tif (vm0.vm[i])",
+                "\t\tp0[k++] = vd0.vd[i];",
+                "return k;"
             ]
         }
     ],
@@ -2936,6 +3039,17 @@
             "datatypes": "all_defs",
             "variants": [],
             "implem": ["// the lane i to the element i * s0 (s0 >= 0, in elements)", "p0[(int64_t)i * s0] = vd0.vd[i];"]
+        }
+    ],
+      "storeu_zip": [
+        {
+            "type": "element-wide",
+            "datatypes": "all_defs",
+            "variants": [],
+            "implem": [
+                "const size_t h = (%N<tp>% + 1) / 2;",
+                "p0[i] = (i & 1) ? vd0.vd[h + (i >> 1)] : vd0.vd[i >> 1];"
+            ]
         }
     ],
     "storeu_zip2": [
@@ -2976,29 +3090,20 @@
             ]
         }
     ],
-      "storeu": [
-          {
-              "type": "element-wide",
-              "datatypes": "all_defs",
-              "variants": [
-                  "u",
-                  "z"
-              ],
-              "implem": [
-                  "p0[i] = %!pred_cond!% vd0.vd[i] %!pred_alt!%;"
-              ]
-          },
-          {
-              "type": "element-wide",
-              "datatypes": "all_defs",
-              "variants": [
-                  "m"
-              ],
-              "implem": [
-                  "if (vm0.vm[i]) p0[i] = vd0.vd[i];"
-              ]
-          }
-      ],
+    "storeuf_compress": [
+        {
+            "type": "vector-wide",
+            "datatypes": "all_defs",
+            "variants": [],
+            "implem": [
+                "%s<c:int|b:32>% k = 0;",
+                "for (size_t i = 0; i < %N<tp>%; i++)",
+                "\tif (vm0.vm[i])",
+                "\t\tp0[k++] = vd0.vd[i];",
+                "return k;"
+            ]
+        }
+    ],
       "sub": [
           {
               "type": "element-wide",
@@ -3079,57 +3184,6 @@
             ]
           }
       ],
-    "storent": [
-        {
-            "type": "element-wide",
-            "datatypes": "all_defs",
-            "variants": [
-                "u",
-                "z"
-            ],
-            "implem": [
-                "p0[i] = %!pred_cond!% vd0.vd[i] %!pred_alt!%;"
-            ]
-        },
-        {
-            "type": "element-wide",
-            "datatypes": "all_defs",
-            "variants": [
-                "m"
-            ],
-            "implem": [
-                "if (vm0.vm[i]) p0[i] = vd0.vd[i];"
-            ]
-        }
-    ],
-    "storeu_compress": [
-        {
-            "type": "vector-wide",
-            "datatypes": "all_defs",
-            "variants": [],
-            "implem": [
-                "%s<c:int|b:32>% k = 0;",
-                "for (size_t i = 0; i < %N<tp>%; i++)",
-                "\tif (vm0.vm[i])",
-                "\t\tp0[k++] = vd0.vd[i];",
-                "return k;"
-            ]
-        }
-    ],
-    "storeuf_compress": [
-        {
-            "type": "vector-wide",
-            "datatypes": "all_defs",
-            "variants": [],
-            "implem": [
-                "%s<c:int|b:32>% k = 0;",
-                "for (size_t i = 0; i < %N<tp>%; i++)",
-                "\tif (vm0.vm[i])",
-                "\t\tp0[k++] = vd0.vd[i];",
-                "return k;"
-            ]
-        }
-    ],
     "tanh": [
         {
           "type": "element-wide",
@@ -3336,60 +3390,6 @@
                 "%vd<tr>% res;",
                 "for (size_t i = 0; i < %N<tr>%; i++){",
                 "\tres.vd[i] = (%s<tr>%)vd0.vd[i];",
-                "}",
-                "return res;"
-            ]
-        }
-    ],
-    "dot2": [
-        {
-            "type": "vector-wide",
-            "datatypes": "all_defs",
-            "variants": [],
-            "implem": [
-                "// computed modulo 2^32 (the bits of the products of the sign-extended elements)",
-                "%vd<tr>% res;",
-                "for (size_t i = 0; i < %N<tr>%; i++){",
-                "\tuint32_t s = (uint32_t)vd0.vd[i];",
-                "\tfor (size_t k = 0; k < 2; k++)",
-                "\t\ts += (uint32_t)(%s<tr>%)vd1.vd[2 * i + k] * (uint32_t)(%s<tr>%)vd2.vd[2 * i + k];",
-                "\tres.vd[i] = %!pred_cond!% (%s<tr>%)s %!pred_alt!%;",
-                "}",
-                "return res;"
-            ]
-        }
-    ],
-    "dot4": [
-        {
-            "type": "vector-wide",
-            "datatypes": "all_defs",
-            "variants": [],
-            "implem": [
-                "// computed modulo 2^32 (the bits of the products of the sign-extended elements)",
-                "%vd<tr>% res;",
-                "for (size_t i = 0; i < %N<tr>%; i++){",
-                "\tuint32_t s = (uint32_t)vd0.vd[i];",
-                "\tfor (size_t k = 0; k < 4; k++)",
-                "\t\ts += (uint32_t)(%s<tr>%)vd1.vd[4 * i + k] * (uint32_t)(%s<tr>%)vd2.vd[4 * i + k];",
-                "\tres.vd[i] = %!pred_cond!% (%s<tr>%)s %!pred_alt!%;",
-                "}",
-                "return res;"
-            ]
-        }
-    ],
-    "dot4us": [
-        {
-            "type": "vector-wide",
-            "datatypes": "all_defs",
-            "variants": [],
-            "implem": [
-                "// computed modulo 2^32 (the bits of the products of the sign-extended elements)",
-                "%vd<tr>% res;",
-                "for (size_t i = 0; i < %N<tr>%; i++){",
-                "\tuint32_t s = (uint32_t)vd0.vd[i];",
-                "\tfor (size_t k = 0; k < 4; k++)",
-                "\t\ts += (uint32_t)(%s<tr>%)vd1.vd[4 * i + k] * (uint32_t)(%s<tr>%)vd2.vd[4 * i + k];",
-                "\tres.vd[i] = %!pred_cond!% (%s<tr>%)s %!pred_alt!%;",
                 "}",
                 "return res;"
             ]

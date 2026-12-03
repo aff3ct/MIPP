@@ -69,6 +69,58 @@
             "return res;"
         ]
     },
+    "dot2_madd": {
+        "format": "long",
+        "code": [
+            "// pmaddwd: the sums of the products of the 16-bit lanes 2i and 2i + 1",
+            "%vd<tr>% res;",
+            "res.vd = _mm512_add_epi32(vd0.vd, _mm512_madd_epi16(vd1.vd, vd2.vd));",
+            "return res;"
+        ]
+    },
+    "dot4_madd": {
+        "format": "long",
+        "code": [
+            "{% set ua = dt_par.category == 'uint' %}{% set ub = dt_ret.category == 'uint' %}// the even and the odd bytes extended to 16 bits, then two pmaddwd: the sums of the products of the bytes",
+            "// 4i, 4i + 2 and 4i + 1, 4i + 3 of each 32-bit lane",
+            "__m512i a0 = {% if ua %}_mm512_and_si512(vd1.vd, _mm512_set1_epi16(0x00FF)){% else %}_mm512_srai_epi16(_mm512_slli_epi16(vd1.vd, 8), 8){% endif %};",
+            "__m512i a1 = {% if ua %}_mm512_srli_epi16(vd1.vd, 8){% else %}_mm512_srai_epi16(vd1.vd, 8){% endif %};",
+            "__m512i b0 = {% if ub %}_mm512_and_si512(vd2.vd, _mm512_set1_epi16(0x00FF)){% else %}_mm512_srai_epi16(_mm512_slli_epi16(vd2.vd, 8), 8){% endif %};",
+            "__m512i b1 = {% if ub %}_mm512_srli_epi16(vd2.vd, 8){% else %}_mm512_srai_epi16(vd2.vd, 8){% endif %};",
+            "%vd<tr>% res;",
+            "res.vd = _mm512_add_epi32(vd0.vd, _mm512_add_epi32(_mm512_madd_epi16(a0, b0), _mm512_madd_epi16(a1, b1)));",
+            "return res;"
+        ]
+    },
+    "dot4_vnni": {
+        "format": "long",
+        "code": [
+            "{% set P = isa.prefix %}{% set W = '512' if P == '_mm512' else '256' %}{% set signed = dt_par.category == 'int' %}// vpdpbusd multiplies unsigned bytes by signed bytes: {% if signed %}(a + 128) b, minus 128 times the sum of b{% else %}a (b - 128), plus 128 times the sum of a{% endif %}",
+            "const __m{{ W }}i x80 = {{ P }}_set1_epi8((char)0x80);",
+            "%vd<tr>% res;",
+            "{% if signed %}",
+            "// a ^ 0x80 is a + 128 as an unsigned byte; 0x80 as an unsigned byte is 128",
+            "const __m{{ W }}i t = {{ P }}_{{ instr_name }}(vd0.vd, {{ P }}_xor_si{{ W }}(vd1.vd, x80), vd2.vd);",
+            "const __m{{ W }}i s = {{ P }}_{{ instr_name }}({{ P }}_setzero_si{{ W }}(), x80, vd2.vd);",
+            "{% else %}",
+            "// b ^ 0x80 is b - 128 as a signed byte; 0x80 as a signed byte is -128",
+            "const __m{{ W }}i t = {{ P }}_{{ instr_name }}(vd0.vd, vd1.vd, {{ P }}_xor_si{{ W }}(vd2.vd, x80));",
+            "const __m{{ W }}i s = {{ P }}_{{ instr_name }}({{ P }}_setzero_si{{ W }}(), vd1.vd, x80);",
+            "{% endif %}",
+            "res.vd = {{ P }}_sub_epi32(t, s);",
+            "return res;"
+        ]
+    },
+    "insert_mask_broadcast": {
+        "format": "long",
+        "code": [
+            "// s0 broadcast under the mask of the lane s1",
+            "%vd<tp>% res;",
+            "{% if dt_par.n_bits == 32 %}res.vd = _mm512_mask_broadcastss_ps(vd0.vd, (__mmask16)(1u << s1), _mm_set_ss(s0));",
+            "{% else %}res.vd = _mm512_mask_broadcastsd_pd(vd0.vd, (__mmask8)(1u << s1), _mm_set_sd(s0));{% endif %}",
+            "return res;"
+        ]
+    },
     "ldexp_scalef": {
         "format": "short",
         "code": "{{ isa.prefix }}_scalef_{{ isa_dt_par.data_ext }}(vd0.vd, {% if dt_par.n_bits == 32 %}{{ isa.prefix }}_cvtepi32_ps(vd1.vd){% else %}{{ isa.prefix }}_cvtepi64_pd(vd1.vd){% endif %});"
@@ -440,58 +492,6 @@
             "%vd<tp>% blended;",
             "blended.vd = {{ isa.prefix }}_mask_blend_{{ isa_dt_par.data_ext }}(vm0.vm, zeroes.vd, vd1.vd);",
             "{{ isa.prefix }}_i{{ dt_par.n_bits }}{{ instr_name }}_{{ isa_dt_par.data_ext }}(p0,vd0.vd, blended.vd, {{dt_par.n_bits//8}});"
-        ]
-    },
-    "dot4_madd": {
-        "format": "long",
-        "code": [
-            "{% set ua = dt_par.category == 'uint' %}{% set ub = dt_ret.category == 'uint' %}// the even and the odd bytes extended to 16 bits, then two pmaddwd: the sums of the products of the bytes",
-            "// 4i, 4i + 2 and 4i + 1, 4i + 3 of each 32-bit lane",
-            "__m512i a0 = {% if ua %}_mm512_and_si512(vd1.vd, _mm512_set1_epi16(0x00FF)){% else %}_mm512_srai_epi16(_mm512_slli_epi16(vd1.vd, 8), 8){% endif %};",
-            "__m512i a1 = {% if ua %}_mm512_srli_epi16(vd1.vd, 8){% else %}_mm512_srai_epi16(vd1.vd, 8){% endif %};",
-            "__m512i b0 = {% if ub %}_mm512_and_si512(vd2.vd, _mm512_set1_epi16(0x00FF)){% else %}_mm512_srai_epi16(_mm512_slli_epi16(vd2.vd, 8), 8){% endif %};",
-            "__m512i b1 = {% if ub %}_mm512_srli_epi16(vd2.vd, 8){% else %}_mm512_srai_epi16(vd2.vd, 8){% endif %};",
-            "%vd<tr>% res;",
-            "res.vd = _mm512_add_epi32(vd0.vd, _mm512_add_epi32(_mm512_madd_epi16(a0, b0), _mm512_madd_epi16(a1, b1)));",
-            "return res;"
-        ]
-    },
-    "dot2_madd": {
-        "format": "long",
-        "code": [
-            "// pmaddwd: the sums of the products of the 16-bit lanes 2i and 2i + 1",
-            "%vd<tr>% res;",
-            "res.vd = _mm512_add_epi32(vd0.vd, _mm512_madd_epi16(vd1.vd, vd2.vd));",
-            "return res;"
-        ]
-    },
-    "insert_mask_broadcast": {
-        "format": "long",
-        "code": [
-            "// s0 broadcast under the mask of the lane s1",
-            "%vd<tp>% res;",
-            "{% if dt_par.n_bits == 32 %}res.vd = _mm512_mask_broadcastss_ps(vd0.vd, (__mmask16)(1u << s1), _mm_set_ss(s0));",
-            "{% else %}res.vd = _mm512_mask_broadcastsd_pd(vd0.vd, (__mmask8)(1u << s1), _mm_set_sd(s0));{% endif %}",
-            "return res;"
-        ]
-    },
-    "dot4_vnni": {
-        "format": "long",
-        "code": [
-            "{% set P = isa.prefix %}{% set W = '512' if P == '_mm512' else '256' %}{% set signed = dt_par.category == 'int' %}// vpdpbusd multiplies unsigned bytes by signed bytes: {% if signed %}(a + 128) b, minus 128 times the sum of b{% else %}a (b - 128), plus 128 times the sum of a{% endif %}",
-            "const __m{{ W }}i x80 = {{ P }}_set1_epi8((char)0x80);",
-            "%vd<tr>% res;",
-            "{% if signed %}",
-            "// a ^ 0x80 is a + 128 as an unsigned byte; 0x80 as an unsigned byte is 128",
-            "const __m{{ W }}i t = {{ P }}_{{ instr_name }}(vd0.vd, {{ P }}_xor_si{{ W }}(vd1.vd, x80), vd2.vd);",
-            "const __m{{ W }}i s = {{ P }}_{{ instr_name }}({{ P }}_setzero_si{{ W }}(), x80, vd2.vd);",
-            "{% else %}",
-            "// b ^ 0x80 is b - 128 as a signed byte; 0x80 as a signed byte is -128",
-            "const __m{{ W }}i t = {{ P }}_{{ instr_name }}(vd0.vd, vd1.vd, {{ P }}_xor_si{{ W }}(vd2.vd, x80));",
-            "const __m{{ W }}i s = {{ P }}_{{ instr_name }}({{ P }}_setzero_si{{ W }}(), vd1.vd, x80);",
-            "{% endif %}",
-            "res.vd = {{ P }}_sub_epi32(t, s);",
-            "return res;"
         ]
     }
 }

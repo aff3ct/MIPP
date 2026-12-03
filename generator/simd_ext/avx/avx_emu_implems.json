@@ -169,6 +169,55 @@
             "template": "cvt_f32_u32"
         }
     ],
+    "dot2": [
+        {
+            "instr_name": "dot2",
+            "datatypes": [
+                "int16,int32"
+            ],
+            "template": "dot2_madd",
+            "if": "defined(__AVX2__) && !(defined(__AVX512VNNI__) && defined(__AVX512VL__)) && !defined(__AVXVNNI__)"
+        }
+    ],
+    "dot4": [
+        {
+            "instr_name": "dpbusd_epi32",
+            "datatypes": [
+                "int8,int32",
+                "uint8,uint32"
+            ],
+            "template": "dot4_vnni",
+            "if": "defined(__AVX512VNNI__) && defined(__AVX512VL__) && !(defined(__AVXVNNIINT8__) || defined(__AVX10_2__))"
+        },
+        {
+            "instr_name": "dpbusd_avx_epi32",
+            "datatypes": [
+                "int8,int32",
+                "uint8,uint32"
+            ],
+            "template": "dot4_vnni",
+            "if": "defined(__AVXVNNI__) && !(defined(__AVX512VNNI__) && defined(__AVX512VL__)) && !(defined(__AVXVNNIINT8__) || defined(__AVX10_2__))"
+        },
+        {
+            "instr_name": "dot4",
+            "datatypes": [
+                "int8,int32",
+                "uint8,uint32"
+            ],
+            "template": "dot4_madd",
+            "if": "defined(__AVX2__) && !(defined(__AVX512VNNI__) && defined(__AVX512VL__)) && !defined(__AVXVNNI__) && !(defined(__AVXVNNIINT8__) || defined(__AVX10_2__))"
+        }
+    ],
+    "dot4us": [
+        {
+            "instr_name": "dot4us",
+            "datatypes": [
+                "uint8,int32"
+            ],
+            "template": "dot4_madd",
+            "if": "defined(__AVX2__) && !(defined(__AVX512VNNI__) && defined(__AVX512VL__)) && !defined(__AVXVNNI__)"
+        }
+    ],
     "findfirst": [
         {
             "instr_name": "findfirst",
@@ -973,55 +1022,6 @@
             ],
             "template": "rea_zip_i",
             "if": "defined(__AVX2__)"
-        }
-    ],
-    "dot2": [
-        {
-            "instr_name": "dot2",
-            "datatypes": [
-                "int16,int32"
-            ],
-            "template": "dot2_madd",
-            "if": "defined(__AVX2__) && !(defined(__AVX512VNNI__) && defined(__AVX512VL__)) && !defined(__AVXVNNI__)"
-        }
-    ],
-    "dot4": [
-        {
-            "instr_name": "dpbusd_epi32",
-            "datatypes": [
-                "int8,int32",
-                "uint8,uint32"
-            ],
-            "template": "dot4_vnni",
-            "if": "defined(__AVX512VNNI__) && defined(__AVX512VL__) && !(defined(__AVXVNNIINT8__) || defined(__AVX10_2__))"
-        },
-        {
-            "instr_name": "dpbusd_avx_epi32",
-            "datatypes": [
-                "int8,int32",
-                "uint8,uint32"
-            ],
-            "template": "dot4_vnni",
-            "if": "defined(__AVXVNNI__) && !(defined(__AVX512VNNI__) && defined(__AVX512VL__)) && !(defined(__AVXVNNIINT8__) || defined(__AVX10_2__))"
-        },
-        {
-            "instr_name": "dot4",
-            "datatypes": [
-                "int8,int32",
-                "uint8,uint32"
-            ],
-            "template": "dot4_madd",
-            "if": "defined(__AVX2__) && !(defined(__AVX512VNNI__) && defined(__AVX512VL__)) && !defined(__AVXVNNI__) && !(defined(__AVXVNNIINT8__) || defined(__AVX10_2__))"
-        }
-    ],
-    "dot4us": [
-        {
-            "instr_name": "dot4us",
-            "datatypes": [
-                "uint8,int32"
-            ],
-            "template": "dot4_madd",
-            "if": "defined(__AVX2__) && !(defined(__AVX512VNNI__) && defined(__AVX512VL__)) && !defined(__AVXVNNI__)"
         }
     ]
 }

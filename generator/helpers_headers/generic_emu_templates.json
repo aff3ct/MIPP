@@ -583,6 +583,31 @@
             "return %set1<tp>%(%get<tp>%(vd0, (uint32_t)s0));"
         ]
     },
+    "bcast_b128_perm": {
+        "format": "long",
+        "code": [
+            "// in each block of 128 bits, the lane s0 of the block: permute with the indices (first lane of the block) + s0",
+            "{% if isa.size is number %}{% set n = isa.size // dt_par.n_bits %}{% set nb = [128 // dt_par.n_bits, n] | min %}static const %s<c:uint|b:tp>% base[{{ n }}] = {{ iota_block(n, nb) }};",
+            "return %permute<tp>%(vd0, %add<c:uint|b:tp>%(%loadu<c:uint|b:tp>%(base), %set1<c:uint|b:tp>%((%s<c:uint|b:tp>%)s0)));",
+            "{%- else -%}",
+            "// register size unknown at generation time (SVE, RVV): the indices computed in an array",
+            "const size_t nb = 16 / sizeof(%s<tp>%) < %N<tp>% ? 16 / sizeof(%s<tp>%) : %N<tp>%; // lanes of a block",
+            "if (%N<tp>% - 1 > (size_t)(%s<c:uint|b:tp>%)~(%s<c:uint|b:tp>%)0)",
+            "{",
+            "\t// 8-bit indices and more than 256 lanes: through memory",
+            "\t%s<tp>% c[%N<tp>%];",
+            "\t%s<tp>% o[%N<tp>%];",
+            "\t%storeu<tp>%(c, vd0);",
+            "\tfor (size_t i = 0; i < %N<tp>%; i++)",
+            "\t\to[i] = c[(i & ~(nb - 1)) + (size_t)s0];",
+            "\treturn %loadu<tp>%(o);",
+            "}",
+            "%s<c:uint|b:tp>% idx[%N<tp>%];",
+            "for (size_t i = 0; i < %N<tp>%; i++)",
+            "\tidx[i] = (%s<c:uint|b:tp>%)((i & ~(nb - 1)) + (size_t)s0);",
+            "return %permute<tp>%(vd0, %loadu<c:uint|b:tp>%(idx));{% endif %}"
+        ]
+    },
     "byteswap_shifts": {
         "format": "long",
         "code": [
@@ -893,227 +918,6 @@
             "return %xorb<tp>%(vd0, sgn);"
         ]
     },
-    "ctz_popcount": {
-        "format": "long",
-        "code": [
-            "// the zeros below the trailing one: ~x & (x - 1), all ones for x = 0",
-            "%vd<c:uint|b:tp>% x = %cast<tp,c:uint|b:tp>%(vd0);",
-            "return %cast<c:uint|b:tp,tp>%(%popcount<c:uint|b:tp>%(%andnb<c:uint|b:tp>%(x, %sub<c:uint|b:tp>%(x, %set1<c:uint|b:tp>%(1)))));"
-        ]
-    },
-    "cvt_rounding": {
-        "format": "long",
-        "code": [
-            "// the rounding of the floating-point register, then the conversion (exact: an integer)",
-            "return %cvt<tp,tr>%(%{{ func_name[3:] }}<tp>%(vd0));"
-        ]
-    },
-    "findfirst_hmin": {
-        "format": "long",
-        "code": [
-            "if (!%any<tp>%(vm0))",
-            "\treturn -1;",
-            "// the indices of the active lanes, the largest index elsewhere",
-            "%vd<c:uint|b:tp>% idx = %select<c:uint|b:tp>%(%cast_k<tp,c:uint|b:tp>%(vm0), %iota<c:uint|b:tp>%(0), %set1<c:uint|b:tp>%((%s<c:uint|b:tp>%)-1));",
-            "return (%s<c:int|b:32>%)%hmin<c:uint|b:tp>%(idx);"
-        ]
-    },
-    "findlast_hmax": {
-        "format": "long",
-        "code": [
-            "if (!%any<tp>%(vm0))",
-            "\treturn -1;",
-            "// the indices of the active lanes, 0 elsewhere",
-            "%vd<c:uint|b:tp>% idx = %select<c:uint|b:tp>%(%cast_k<tp,c:uint|b:tp>%(vm0), %iota<c:uint|b:tp>%(0), %set0<c:uint|b:tp>%());",
-            "return (%s<c:int|b:32>%)%hmax<c:uint|b:tp>%(idx);"
-        ]
-    },
-    "firstn_cmplt": {
-        "format": "long",
-        "code": [
-            "// n in [0, N]: it fits in the type of the lanes, as their indices",
-            "%s<c:int|b:32>% n = s0 < 0 ? 0 : (s0 > (%s<c:int|b:32>%)%N<tp>% ? (%s<c:int|b:32>%)%N<tp>% : s0);",
-            "return %cast_k<c:int|b:tp,tp>%(%cmplt<c:int|b:tp>%(%iota<c:int|b:tp>%(0), %set1<c:int|b:tp>%((%s<c:int|b:tp>%)n)));"
-        ]
-    },
-    "floor_trunc": {
-        "format": "long",
-        "code": [
-            "// trunc(x) - 1 where trunc rounded up (the negative non-integers); trunc keeps the sign of a zero",
-            "%vd<tp>% t = %trunc<tp>%(vd0);",
-            "return %select<tp>%(%cmpgt<tp>%(t, vd0), %sub<tp>%(t, %set1<tp>%(1.0)), t);"
-        ]
-    },
-    "iota_add": {
-        "format": "long",
-        "code": [
-            "// s0 broadcast plus the indices of the lanes, a constant: no loop over the lanes (at most 64 lanes in a",
-            "// register of the ISAs with a fixed size, 64 int8 for AVX-512); the integers wrap around as the scalar reference",
-            "static const %s<tp>% idx[64] = { {{ range(64) | join(', ') }} };",
-            "return %add<tp>%(%set1<tp>%(s0), %loadu<tp>%(idx));"
-        ]
-    },
-    "isfinite_abs": {
-        "format": "long",
-        "code": [
-            "%vd<tp>% inf = %cast<c:uint|b:tp,tp>%(%set1<c:uint|b:tp>%({{ '0x7FF0000000000000ull' if dt_par.n_bits == 64 else '0x7F800000u' }}));",
-            "// false for NaN, as every ordered comparison",
-            "return %cmplt<tp>%(%abs<tp>%(vd0), inf);"
-        ]
-    },
-    "isinf_abs": {
-        "format": "long",
-        "code": [
-            "%vd<tp>% inf = %cast<c:uint|b:tp,tp>%(%set1<c:uint|b:tp>%({{ '0x7FF0000000000000ull' if dt_par.n_bits == 64 else '0x7F800000u' }}));",
-            "return %cmpeq<tp>%(%abs<tp>%(vd0), inf);"
-        ]
-    },
-    "isnan_cmpneq": {
-        "format": "long",
-        "code": [
-            "// NaN is the only value that is not equal to itself",
-            "return %cmpneq<tp>%(vd0, vd0);"
-        ]
-    },
-    "mulhi_halves": {
-        "format": "long",
-        "code": [
-            "{% set h = dt_par.n_bits // 2 %}// the product of the halves of h = {{ h }} bits, on the unsigned type",
-            "%vd<c:uint|b:tp>% a = %cast<tp,c:uint|b:tp>%(vd0);",
-            "%vd<c:uint|b:tp>% b = %cast<tp,c:uint|b:tp>%(vd1);",
-            "%vd<c:uint|b:tp>% m = %set1<c:uint|b:tp>%((%s<c:uint|b:tp>%)(((%s<c:uint|b:tp>%)1 << {{ h }}) - 1));",
-            "%vd<c:uint|b:tp>% al = %andb<c:uint|b:tp>%(a, m);",
-            "%vd<c:uint|b:tp>% ah = %rshift_vs<c:uint|b:tp>%(a, {{ h }});",
-            "%vd<c:uint|b:tp>% bl = %andb<c:uint|b:tp>%(b, m);",
-            "%vd<c:uint|b:tp>% bh = %rshift_vs<c:uint|b:tp>%(b, {{ h }});",
-            "%vd<c:uint|b:tp>% ll = %mul<c:uint|b:tp>%(al, bl);",
-            "%vd<c:uint|b:tp>% lh = %mul<c:uint|b:tp>%(al, bh);",
-            "%vd<c:uint|b:tp>% hl = %mul<c:uint|b:tp>%(ah, bl);",
-            "%vd<c:uint|b:tp>% hh = %mul<c:uint|b:tp>%(ah, bh);",
-            "%vd<c:uint|b:tp>% mid = %add<c:uint|b:tp>%(%add<c:uint|b:tp>%(%rshift_vs<c:uint|b:tp>%(ll, {{ h }}), %andb<c:uint|b:tp>%(lh, m)), %andb<c:uint|b:tp>%(hl, m));",
-            "%vd<c:uint|b:tp>% hi = %add<c:uint|b:tp>%(%add<c:uint|b:tp>%(hh, %rshift_vs<c:uint|b:tp>%(lh, {{ h }})), %add<c:uint|b:tp>%(%rshift_vs<c:uint|b:tp>%(hl, {{ h }}), %rshift_vs<c:uint|b:tp>%(mid, {{ h }})));",
-            "{% if dt_par.category == 'int' %}// signed: minus b where a < 0 and a where b < 0 (modulo 2^n)",
-            "%vd<c:uint|b:tp>% sa = %cast<tp,c:uint|b:tp>%(%rshift_vs<tp>%(vd0, {{ dt_par.n_bits - 1 }}));",
-            "%vd<c:uint|b:tp>% sb = %cast<tp,c:uint|b:tp>%(%rshift_vs<tp>%(vd1, {{ dt_par.n_bits - 1 }}));",
-            "hi = %sub<c:uint|b:tp>%(%sub<c:uint|b:tp>%(hi, %andb<c:uint|b:tp>%(b, sa)), %andb<c:uint|b:tp>%(a, sb));",
-            "{% endif %}return %cast<c:uint|b:tp,tp>%(hi);"
-        ]
-    },
-    "popcount_swar": {
-        "format": "long",
-        "code": [
-            "{% set n = dt_par.n_bits %}{% set k1 = '0x' + '55' * (n // 8) + 'ull' %}{% set k2 = '0x' + '33' * (n // 8) + 'ull' %}{% set k4 = '0x' + '0F' * (n // 8) + 'ull' %}",
-            "// counts of 2, 4 then 8 bits (SWAR), then the sum of the bytes",
-            "%vd<c:uint|b:tp>% x = %cast<tp,c:uint|b:tp>%(vd0);",
-            "x = %sub<c:uint|b:tp>%(x, %andb<c:uint|b:tp>%(%rshift_vs<c:uint|b:tp>%(x, 1), %set1<c:uint|b:tp>%((%s<c:uint|b:tp>%){{ k1 }})));",
-            "x = %add<c:uint|b:tp>%(%andb<c:uint|b:tp>%(x, %set1<c:uint|b:tp>%((%s<c:uint|b:tp>%){{ k2 }})), %andb<c:uint|b:tp>%(%rshift_vs<c:uint|b:tp>%(x, 2), %set1<c:uint|b:tp>%((%s<c:uint|b:tp>%){{ k2 }})));",
-            "x = %andb<c:uint|b:tp>%(%add<c:uint|b:tp>%(x, %rshift_vs<c:uint|b:tp>%(x, 4)), %set1<c:uint|b:tp>%((%s<c:uint|b:tp>%){{ k4 }}));",
-            "{% if n > 8 %}",
-            "x = %add<c:uint|b:tp>%(x, %rshift_vs<c:uint|b:tp>%(x, 8));",
-            "{% endif %}",
-            "{% if n > 16 %}",
-            "x = %add<c:uint|b:tp>%(x, %rshift_vs<c:uint|b:tp>%(x, 16));",
-            "{% endif %}",
-            "{% if n > 32 %}",
-            "x = %add<c:uint|b:tp>%(x, %rshift_vs<c:uint|b:tp>%(x, 32));",
-            "{% endif %}",
-            "{% if n > 8 %}",
-            "x = %andb<c:uint|b:tp>%(x, %set1<c:uint|b:tp>%((%s<c:uint|b:tp>%)0x7F));",
-            "{% endif %}",
-            "return %cast<c:uint|b:tp,tp>%(x);"
-        ]
-    },
-    "rcp_div": {
-        "format": "long",
-        "code": [
-            "return %div<tp>%(%set1<tp>%(1.0), vd0);"
-        ]
-    },
-    "rotl_shifts": {
-        "format": "long",
-        "code": [
-            "// counts modulo n: c and (n - c) mod n, no shift by n",
-            "%vd<c:uint|b:tp>% x = %cast<tp,c:uint|b:tp>%(vd0);",
-            "%vd<c:uint|b:tp>% m = %set1<c:uint|b:tp>%({{ dt_par.n_bits - 1 }});",
-            "%vd<c:uint|b:tp>% c = %andb<c:uint|b:tp>%(%cast<tp,c:uint|b:tp>%(vd1), m);",
-            "%vd<c:uint|b:tp>% d = %andb<c:uint|b:tp>%(%sub<c:uint|b:tp>%(%set0<c:uint|b:tp>%(), c), m);",
-            "return %cast<c:uint|b:tp,tp>%(%orb<c:uint|b:tp>%(%lshift<c:uint|b:tp>%(x, c), %rshift<c:uint|b:tp>%(x, d)));"
-        ]
-    },
-    "rotl_vs_shifts": {
-        "format": "long",
-        "code": [
-            "// count modulo n: c and (n - c) mod n, no shift by n",
-            "const %s<c:int|b:32>% c = s0 & {{ dt_par.n_bits - 1 }};",
-            "%vd<c:uint|b:tp>% x = %cast<tp,c:uint|b:tp>%(vd0);",
-            "return %cast<c:uint|b:tp,tp>%(%orb<c:uint|b:tp>%(%lshift_vs<c:uint|b:tp>%(x, c), %rshift_vs<c:uint|b:tp>%(x, ({{ dt_par.n_bits }} - c) & {{ dt_par.n_bits - 1 }})));"
-        ]
-    },
-    "rotr_shifts": {
-        "format": "long",
-        "code": [
-            "// counts modulo n: c and (n - c) mod n, no shift by n",
-            "%vd<c:uint|b:tp>% x = %cast<tp,c:uint|b:tp>%(vd0);",
-            "%vd<c:uint|b:tp>% m = %set1<c:uint|b:tp>%({{ dt_par.n_bits - 1 }});",
-            "%vd<c:uint|b:tp>% c = %andb<c:uint|b:tp>%(%cast<tp,c:uint|b:tp>%(vd1), m);",
-            "%vd<c:uint|b:tp>% d = %andb<c:uint|b:tp>%(%sub<c:uint|b:tp>%(%set0<c:uint|b:tp>%(), c), m);",
-            "return %cast<c:uint|b:tp,tp>%(%orb<c:uint|b:tp>%(%rshift<c:uint|b:tp>%(x, c), %lshift<c:uint|b:tp>%(x, d)));"
-        ]
-    },
-    "rotr_vs_shifts": {
-        "format": "long",
-        "code": [
-            "// count modulo n: c and (n - c) mod n, no shift by n",
-            "const %s<c:int|b:32>% c = s0 & {{ dt_par.n_bits - 1 }};",
-            "%vd<c:uint|b:tp>% x = %cast<tp,c:uint|b:tp>%(vd0);",
-            "return %cast<c:uint|b:tp,tp>%(%orb<c:uint|b:tp>%(%rshift_vs<c:uint|b:tp>%(x, c), %lshift_vs<c:uint|b:tp>%(x, ({{ dt_par.n_bits }} - c) & {{ dt_par.n_bits - 1 }})));"
-        ]
-    },
-    "rshiftround": {
-        "format": "long",
-        "code": [
-            "// (vd0 + 2^(n-1)) >> n without overflow: the shift, plus 1 where the bit n - 1 of vd0 is set;",
-            "// (1 << n) >> 1 selects this bit, and no bit for n = 0",
-            "%vd<tp>% half = %rshiftl_vs<tp>%(%lshift<tp>%(%set1<tp>%(1), vd1), 1);",
-            "%vm<tp>% up = %cmpneq<tp>%(%andb<tp>%(vd0, half), %set0<tp>%());",
-            "return %add<tp>%(%rshift<tp>%(vd0, vd1), %select<tp>%(up, %set1<tp>%(1), %set0<tp>%()));"
-        ]
-    },
-    "rshiftround_vs": {
-        "format": "long",
-        "code": [
-            "if (s0 == 0)",
-            "\treturn vd0;",
-            "// (vd0 + 2^(s0-1)) >> s0 without overflow: the shift, plus the bit s0 - 1 of vd0",
-            "return %add<tp>%(%rshift_vs<tp>%(vd0, s0), %andb<tp>%(%rshift_vs<tp>%(vd0, s0 - 1), %set1<tp>%(1)));"
-        ]
-    },
-    "storent_store": {
-        "format": "long",
-        "code": [
-            "// no non-temporal store: an ordinary aligned store",
-            "%store<tp>%(p0, vd0);"
-        ]
-    },
-    "storeu_compress_buf": {
-        "format": "long",
-        "code": [
-            "// compress in a register, then exactly the active lanes copied to p0",
-            "%s<tp>% tmp[%N<tp>%];",
-            "%storeu<tp>%(tmp, %compress<tp>%(vd0, vm0));",
-            "const %s<c:int|b:32>% n = %count<tp>%(vm0);",
-            "memcpy(p0, tmp, (size_t)n * sizeof(%s<tp>%));",
-            "return n;"
-        ]
-    },
-    "storeuf_compress": {
-        "format": "long",
-        "code": [
-            "// the whole register (the lanes after the count are zero), then the count",
-            "%storeu<tp>%(p0, %compress<tp>%(vd0, vm0));",
-            "return %count<tp>%(vm0);"
-        ]
-    },
     "copysign": {
         "format": "long",
         "code": [
@@ -1274,11 +1078,19 @@
             "return %add<tp>%(m, q);"
         ]
     },
-    "unzip": {
+    "ctz_popcount": {
         "format": "long",
         "code": [
-            "// [even lanes | even lanes] and [odd lanes | odd lanes]: the second half of the first, then the first half of the second",
-            "return %slide<tp>%(%unziplo<tp>%(vd0, vd0), %unziphi<tp>%(vd0, vd0), (int32_t)(%N<tp>% / 2));"
+            "// the zeros below the trailing one: ~x & (x - 1), all ones for x = 0",
+            "%vd<c:uint|b:tp>% x = %cast<tp,c:uint|b:tp>%(vd0);",
+            "return %cast<c:uint|b:tp,tp>%(%popcount<c:uint|b:tp>%(%andnb<c:uint|b:tp>%(x, %sub<c:uint|b:tp>%(x, %set1<c:uint|b:tp>%(1)))));"
+        ]
+    },
+    "cvt_rounding": {
+        "format": "long",
+        "code": [
+            "// the rounding of the floating-point register, then the conversion (exact: an integer)",
+            "return %cvt<tp,tr>%(%{{ func_name[3:] }}<tp>%(vd0));"
         ]
     },
     "div2": {
@@ -1309,6 +1121,49 @@
         "format": "long",
         "code": [
             "return %rshift_vs<tp>%(vd0, 2);"
+        ]
+    },
+    "dot2": {
+        "format": "long",
+        "code": [
+            "// the 2 elements of each 32-bit lane, extended to 32 bits (shifted to the top of the lane, then back",
+            "// with an arithmetic or a logical shift), multiplied and summed modulo 2^32",
+            "%vd<tr>% a = %cast<tp,tr>%(vd1);",
+            "%vd<tr>% b = %cast<tp,tr>%(vd2);",
+            "%vd<tr>% acc = vd0;",
+            "acc = %add<tr>%(acc, %mul<tr>%(%rshift_vs<tr>%(%lshift_vs<tr>%(a, 16), 16), %rshift_vs<tr>%(%lshift_vs<tr>%(b, 16), 16)));",
+            "acc = %add<tr>%(acc, %mul<tr>%(%rshift_vs<tr>%(a, 16), %rshift_vs<tr>%(b, 16)));",
+            "return acc;"
+        ]
+    },
+    "dot4": {
+        "format": "long",
+        "code": [
+            "// the 4 elements of each 32-bit lane, extended to 32 bits (shifted to the top of the lane, then back",
+            "// with an arithmetic or a logical shift), multiplied and summed modulo 2^32",
+            "%vd<tr>% a = %cast<tp,tr>%(vd1);",
+            "%vd<tr>% b = %cast<tp,tr>%(vd2);",
+            "%vd<tr>% acc = vd0;",
+            "acc = %add<tr>%(acc, %mul<tr>%(%rshift_vs<tr>%(%lshift_vs<tr>%(a, 24), 24), %rshift_vs<tr>%(%lshift_vs<tr>%(b, 24), 24)));",
+            "acc = %add<tr>%(acc, %mul<tr>%(%rshift_vs<tr>%(%lshift_vs<tr>%(a, 16), 24), %rshift_vs<tr>%(%lshift_vs<tr>%(b, 16), 24)));",
+            "acc = %add<tr>%(acc, %mul<tr>%(%rshift_vs<tr>%(%lshift_vs<tr>%(a, 8), 24), %rshift_vs<tr>%(%lshift_vs<tr>%(b, 8), 24)));",
+            "acc = %add<tr>%(acc, %mul<tr>%(%rshift_vs<tr>%(a, 24), %rshift_vs<tr>%(b, 24)));",
+            "return acc;"
+        ]
+    },
+    "dot4us": {
+        "format": "long",
+        "code": [
+            "// the 4 elements of each 32-bit lane, extended to 32 bits (shifted to the top of the lane, then back",
+            "// with an arithmetic or a logical shift), multiplied and summed modulo 2^32",
+            "%vd<tr>% a = %cast<tp,tr>%(vd1);",
+            "%vd<tr>% b = %cast<c:int|b:tp,tr>%(vd2);",
+            "%vd<tr>% acc = vd0;",
+            "acc = %add<tr>%(acc, %mul<tr>%(%rshiftl_vs<tr>%(%lshift_vs<tr>%(a, 24), 24), %rshift_vs<tr>%(%lshift_vs<tr>%(b, 24), 24)));",
+            "acc = %add<tr>%(acc, %mul<tr>%(%rshiftl_vs<tr>%(%lshift_vs<tr>%(a, 16), 24), %rshift_vs<tr>%(%lshift_vs<tr>%(b, 16), 24)));",
+            "acc = %add<tr>%(acc, %mul<tr>%(%rshiftl_vs<tr>%(%lshift_vs<tr>%(a, 8), 24), %rshift_vs<tr>%(%lshift_vs<tr>%(b, 8), 24)));",
+            "acc = %add<tr>%(acc, %mul<tr>%(%rshiftl_vs<tr>%(a, 24), %rshift_vs<tr>%(b, 24)));",
+            "return acc;"
         ]
     },
     "erf": {
@@ -1539,38 +1394,40 @@
             "return %select<tp>%(tiny, vd0, %select<tp>%(small, r, d));"
         ]
     },
-    "ldexp": {
+    "findfirst_hmin": {
         "format": "long",
         "code": [
-            "// x * 2^n with a single rounding: the exponent field is replaced when the result is normal; a subnormal result is",
-            "// m * 2^(e + off) * 2^-off with m in [1, 2): the first product is exact, only the last one rounds",
-            "%vd<c:int|b:tp>% n = %min<c:int|b:tp>%(%max<c:int|b:tp>%(vd1, %set1<c:int|b:tp>%(-{{ '400' if dt_par.n_bits == 32 else '2500' }})), %set1<c:int|b:tp>%({{ '400' if dt_par.n_bits == 32 else '2500' }}));",
-            "// a subnormal x is scaled by 2^s first, and s is subtracted from its exponent",
-            "%vm<tp>% sub = %cmplt<tp>%(%abs<tp>%(vd0), %set1<tp>%({{ '1.17549435082228751e-38f' if dt_par.n_bits == 32 else '2.2250738585072014e-308' }}));",
-            "%vd<tp>% sx = %select<tp>%(sub, %mul<tp>%(vd0, %set1<tp>%({{ '4294967296.0f' if dt_par.n_bits == 32 else '18446744073709551616.0' }})), vd0);",
-            "%vd<c:int|b:tp>% bits = %cast<tp,c:int|b:tp>%(sx);",
-            "%vd<c:int|b:tp>% k = %add<c:int|b:tp>%(%andb<c:int|b:tp>%(%rshiftl_vs<c:int|b:tp>%(bits, {{ '23' if dt_par.n_bits == 32 else '52' }}), %set1<c:int|b:tp>%({{ '255' if dt_par.n_bits == 32 else '2047' }})), n);",
-            "k = %select<c:int|b:tp>%(%cast_k<tp,c:int|b:tp>%(sub), %sub<c:int|b:tp>%(k, %set1<c:int|b:tp>%({{ '32' if dt_par.n_bits == 32 else '64' }})), k);",
-            "// k: the biased exponent of the result; keep: the sign and the mantissa of x",
-            "%vd<c:int|b:tp>% keep = %andb<c:int|b:tp>%(bits, %set1<c:int|b:tp>%({{ '(int32_t)0x807FFFFF' if dt_par.n_bits == 32 else '(int64_t)0x800FFFFFFFFFFFFFLL' }}));",
-            "%vd<c:int|b:tp>% normal = %orb<c:int|b:tp>%(keep, %lshift_vs<c:int|b:tp>%(k, {{ '23' if dt_par.n_bits == 32 else '52' }}));",
-            "%vd<c:int|b:tp>% inf = %orb<c:int|b:tp>%(%andb<c:int|b:tp>%(bits, %set1<c:int|b:tp>%({{ '(int32_t)0x80000000' if dt_par.n_bits == 32 else '(int64_t)0x8000000000000000LL' }})), %set1<c:int|b:tp>%({{ '0x7F800000' if dt_par.n_bits == 32 else '0x7FF0000000000000LL' }}));",
-            "%vd<tp>% m = %cast<c:int|b:tp,tp>%(%orb<c:int|b:tp>%(keep, %set1<c:int|b:tp>%({{ '0x3F800000' if dt_par.n_bits == 32 else '0x3FF0000000000000LL' }})));",
-            "%vd<c:int|b:tp>% kc = %max<c:int|b:tp>%(k, %set1<c:int|b:tp>%({{ '-63' if dt_par.n_bits == 32 else '-127' }}));",
-            "%vd<tp>% tiny = %mul<tp>%(%mul<tp>%(m, %cast<c:int|b:tp,tp>%(%lshift_vs<c:int|b:tp>%(%add<c:int|b:tp>%(kc, %set1<c:int|b:tp>%({{ '64' if dt_par.n_bits == 32 else '128' }})), {{ '23' if dt_par.n_bits == 32 else '52' }}))), %set1<tp>%({{ '5.42101086242752217e-20f' if dt_par.n_bits == 32 else '2.9387358770557188e-39' }}));",
-            "%vd<c:int|b:tp>% r = %select<c:int|b:tp>%(%cmpgt<c:int|b:tp>%(k, %set1<c:int|b:tp>%({{ '254' if dt_par.n_bits == 32 else '2046' }})), inf, %select<c:int|b:tp>%(%cmplt<c:int|b:tp>%(k, %set1<c:int|b:tp>%(1)), %cast<tp,c:int|b:tp>%(tiny), normal));",
-            "// +-0, +-inf and NaN: unchanged",
-            "%vm<tp>% same = %orb_k<tp>%(%cmpeq<tp>%(vd0, %set0<tp>%()), %notb_k<tp>%(%isfinite<tp>%(vd0)));",
-            "return %select<tp>%(same, vd0, %cast<c:int|b:tp,tp>%(r));"
+            "if (!%any<tp>%(vm0))",
+            "\treturn -1;",
+            "// the indices of the active lanes, the largest index elsewhere",
+            "%vd<c:uint|b:tp>% idx = %select<c:uint|b:tp>%(%cast_k<tp,c:uint|b:tp>%(vm0), %iota<c:uint|b:tp>%(0), %set1<c:uint|b:tp>%((%s<c:uint|b:tp>%)-1));",
+            "return (%s<c:int|b:32>%)%hmin<c:uint|b:tp>%(idx);"
         ]
     },
-    "loadu_expand_buf": {
+    "findlast_hmax": {
         "format": "long",
         "code": [
-            "// exactly the count of active lanes read from p0, then expand",
-            "%s<tp>% tmp[%N<tp>%] = {0};",
-            "memcpy(tmp, p0, (size_t)%count<tp>%(vm0) * sizeof(%s<tp>%));",
-            "return %expand<tp>%(%loadu<tp>%(tmp), vm0);"
+            "if (!%any<tp>%(vm0))",
+            "\treturn -1;",
+            "// the indices of the active lanes, 0 elsewhere",
+            "%vd<c:uint|b:tp>% idx = %select<c:uint|b:tp>%(%cast_k<tp,c:uint|b:tp>%(vm0), %iota<c:uint|b:tp>%(0), %set0<c:uint|b:tp>%());",
+            "return (%s<c:int|b:32>%)%hmax<c:uint|b:tp>%(idx);"
+        ]
+    },
+    "firstn_cmplt": {
+        "format": "long",
+        "code": [
+            "// n in [0, N]: it fits in the type of the lanes, as their indices",
+            "%s<c:int|b:32>% n = s0 < 0 ? 0 : (s0 > (%s<c:int|b:32>%)%N<tp>% ? (%s<c:int|b:32>%)%N<tp>% : s0);",
+            "return %cast_k<c:int|b:tp,tp>%(%cmplt<c:int|b:tp>%(%iota<c:int|b:tp>%(0), %set1<c:int|b:tp>%((%s<c:int|b:tp>%)n)));"
+        ]
+    },
+    "floor_trunc": {
+        "format": "long",
+        "code": [
+            "// trunc(x) - 1 where trunc rounded up (the negative non-integers); trunc keeps the sign of a zero",
+            "%vd<tp>% t = %trunc<tp>%(vd0);",
+            "return %select<tp>%(%cmpgt<tp>%(t, vd0), %sub<tp>%(t, %set1<tp>%(1.0)), t);"
         ]
     },
     "fmadd": {
@@ -1685,49 +1542,6 @@
             "return %select<tp>%(keep, m, h);"
         ]
     },
-    "dot2": {
-        "format": "long",
-        "code": [
-            "// the 2 elements of each 32-bit lane, extended to 32 bits (shifted to the top of the lane, then back",
-            "// with an arithmetic or a logical shift), multiplied and summed modulo 2^32",
-            "%vd<tr>% a = %cast<tp,tr>%(vd1);",
-            "%vd<tr>% b = %cast<tp,tr>%(vd2);",
-            "%vd<tr>% acc = vd0;",
-            "acc = %add<tr>%(acc, %mul<tr>%(%rshift_vs<tr>%(%lshift_vs<tr>%(a, 16), 16), %rshift_vs<tr>%(%lshift_vs<tr>%(b, 16), 16)));",
-            "acc = %add<tr>%(acc, %mul<tr>%(%rshift_vs<tr>%(a, 16), %rshift_vs<tr>%(b, 16)));",
-            "return acc;"
-        ]
-    },
-    "dot4": {
-        "format": "long",
-        "code": [
-            "// the 4 elements of each 32-bit lane, extended to 32 bits (shifted to the top of the lane, then back",
-            "// with an arithmetic or a logical shift), multiplied and summed modulo 2^32",
-            "%vd<tr>% a = %cast<tp,tr>%(vd1);",
-            "%vd<tr>% b = %cast<tp,tr>%(vd2);",
-            "%vd<tr>% acc = vd0;",
-            "acc = %add<tr>%(acc, %mul<tr>%(%rshift_vs<tr>%(%lshift_vs<tr>%(a, 24), 24), %rshift_vs<tr>%(%lshift_vs<tr>%(b, 24), 24)));",
-            "acc = %add<tr>%(acc, %mul<tr>%(%rshift_vs<tr>%(%lshift_vs<tr>%(a, 16), 24), %rshift_vs<tr>%(%lshift_vs<tr>%(b, 16), 24)));",
-            "acc = %add<tr>%(acc, %mul<tr>%(%rshift_vs<tr>%(%lshift_vs<tr>%(a, 8), 24), %rshift_vs<tr>%(%lshift_vs<tr>%(b, 8), 24)));",
-            "acc = %add<tr>%(acc, %mul<tr>%(%rshift_vs<tr>%(a, 24), %rshift_vs<tr>%(b, 24)));",
-            "return acc;"
-        ]
-    },
-    "dot4us": {
-        "format": "long",
-        "code": [
-            "// the 4 elements of each 32-bit lane, extended to 32 bits (shifted to the top of the lane, then back",
-            "// with an arithmetic or a logical shift), multiplied and summed modulo 2^32",
-            "%vd<tr>% a = %cast<tp,tr>%(vd1);",
-            "%vd<tr>% b = %cast<c:int|b:tp,tr>%(vd2);",
-            "%vd<tr>% acc = vd0;",
-            "acc = %add<tr>%(acc, %mul<tr>%(%rshiftl_vs<tr>%(%lshift_vs<tr>%(a, 24), 24), %rshift_vs<tr>%(%lshift_vs<tr>%(b, 24), 24)));",
-            "acc = %add<tr>%(acc, %mul<tr>%(%rshiftl_vs<tr>%(%lshift_vs<tr>%(a, 16), 24), %rshift_vs<tr>%(%lshift_vs<tr>%(b, 16), 24)));",
-            "acc = %add<tr>%(acc, %mul<tr>%(%rshiftl_vs<tr>%(%lshift_vs<tr>%(a, 8), 24), %rshift_vs<tr>%(%lshift_vs<tr>%(b, 8), 24)));",
-            "acc = %add<tr>%(acc, %mul<tr>%(%rshiftl_vs<tr>%(a, 24), %rshift_vs<tr>%(b, 24)));",
-            "return acc;"
-        ]
-    },
     "insert": {
         "format": "long",
         "code": [
@@ -1737,11 +1551,69 @@
             "return %select<tp>%(k, %set1<tp>%(s0), vd0);"
         ]
     },
-    "zip": {
+    "iota_add": {
         "format": "long",
         "code": [
-            "// lower halves of vd0 and of vd0 slid down by N/2 (its upper half), interleaved",
-            "return %ziplo<tp>%(vd0, %slidedown<tp>%(vd0, (int32_t)(%N<tp>% / 2)));"
+            "// s0 broadcast plus the indices of the lanes, a constant: no loop over the lanes (at most 64 lanes in a",
+            "// register of the ISAs with a fixed size, 64 int8 for AVX-512); the integers wrap around as the scalar reference",
+            "static const %s<tp>% idx[64] = { {{ range(64) | join(', ') }} };",
+            "return %add<tp>%(%set1<tp>%(s0), %loadu<tp>%(idx));"
+        ]
+    },
+    "isfinite_abs": {
+        "format": "long",
+        "code": [
+            "%vd<tp>% inf = %cast<c:uint|b:tp,tp>%(%set1<c:uint|b:tp>%({{ '0x7FF0000000000000ull' if dt_par.n_bits == 64 else '0x7F800000u' }}));",
+            "// false for NaN, as every ordered comparison",
+            "return %cmplt<tp>%(%abs<tp>%(vd0), inf);"
+        ]
+    },
+    "isinf_abs": {
+        "format": "long",
+        "code": [
+            "%vd<tp>% inf = %cast<c:uint|b:tp,tp>%(%set1<c:uint|b:tp>%({{ '0x7FF0000000000000ull' if dt_par.n_bits == 64 else '0x7F800000u' }}));",
+            "return %cmpeq<tp>%(%abs<tp>%(vd0), inf);"
+        ]
+    },
+    "isnan_cmpneq": {
+        "format": "long",
+        "code": [
+            "// NaN is the only value that is not equal to itself",
+            "return %cmpneq<tp>%(vd0, vd0);"
+        ]
+    },
+    "ldexp": {
+        "format": "long",
+        "code": [
+            "// x * 2^n with a single rounding: the exponent field is replaced when the result is normal; a subnormal result is",
+            "// m * 2^(e + off) * 2^-off with m in [1, 2): the first product is exact, only the last one rounds",
+            "%vd<c:int|b:tp>% n = %min<c:int|b:tp>%(%max<c:int|b:tp>%(vd1, %set1<c:int|b:tp>%(-{{ '400' if dt_par.n_bits == 32 else '2500' }})), %set1<c:int|b:tp>%({{ '400' if dt_par.n_bits == 32 else '2500' }}));",
+            "// a subnormal x is scaled by 2^s first, and s is subtracted from its exponent",
+            "%vm<tp>% sub = %cmplt<tp>%(%abs<tp>%(vd0), %set1<tp>%({{ '1.17549435082228751e-38f' if dt_par.n_bits == 32 else '2.2250738585072014e-308' }}));",
+            "%vd<tp>% sx = %select<tp>%(sub, %mul<tp>%(vd0, %set1<tp>%({{ '4294967296.0f' if dt_par.n_bits == 32 else '18446744073709551616.0' }})), vd0);",
+            "%vd<c:int|b:tp>% bits = %cast<tp,c:int|b:tp>%(sx);",
+            "%vd<c:int|b:tp>% k = %add<c:int|b:tp>%(%andb<c:int|b:tp>%(%rshiftl_vs<c:int|b:tp>%(bits, {{ '23' if dt_par.n_bits == 32 else '52' }}), %set1<c:int|b:tp>%({{ '255' if dt_par.n_bits == 32 else '2047' }})), n);",
+            "k = %select<c:int|b:tp>%(%cast_k<tp,c:int|b:tp>%(sub), %sub<c:int|b:tp>%(k, %set1<c:int|b:tp>%({{ '32' if dt_par.n_bits == 32 else '64' }})), k);",
+            "// k: the biased exponent of the result; keep: the sign and the mantissa of x",
+            "%vd<c:int|b:tp>% keep = %andb<c:int|b:tp>%(bits, %set1<c:int|b:tp>%({{ '(int32_t)0x807FFFFF' if dt_par.n_bits == 32 else '(int64_t)0x800FFFFFFFFFFFFFLL' }}));",
+            "%vd<c:int|b:tp>% normal = %orb<c:int|b:tp>%(keep, %lshift_vs<c:int|b:tp>%(k, {{ '23' if dt_par.n_bits == 32 else '52' }}));",
+            "%vd<c:int|b:tp>% inf = %orb<c:int|b:tp>%(%andb<c:int|b:tp>%(bits, %set1<c:int|b:tp>%({{ '(int32_t)0x80000000' if dt_par.n_bits == 32 else '(int64_t)0x8000000000000000LL' }})), %set1<c:int|b:tp>%({{ '0x7F800000' if dt_par.n_bits == 32 else '0x7FF0000000000000LL' }}));",
+            "%vd<tp>% m = %cast<c:int|b:tp,tp>%(%orb<c:int|b:tp>%(keep, %set1<c:int|b:tp>%({{ '0x3F800000' if dt_par.n_bits == 32 else '0x3FF0000000000000LL' }})));",
+            "%vd<c:int|b:tp>% kc = %max<c:int|b:tp>%(k, %set1<c:int|b:tp>%({{ '-63' if dt_par.n_bits == 32 else '-127' }}));",
+            "%vd<tp>% tiny = %mul<tp>%(%mul<tp>%(m, %cast<c:int|b:tp,tp>%(%lshift_vs<c:int|b:tp>%(%add<c:int|b:tp>%(kc, %set1<c:int|b:tp>%({{ '64' if dt_par.n_bits == 32 else '128' }})), {{ '23' if dt_par.n_bits == 32 else '52' }}))), %set1<tp>%({{ '5.42101086242752217e-20f' if dt_par.n_bits == 32 else '2.9387358770557188e-39' }}));",
+            "%vd<c:int|b:tp>% r = %select<c:int|b:tp>%(%cmpgt<c:int|b:tp>%(k, %set1<c:int|b:tp>%({{ '254' if dt_par.n_bits == 32 else '2046' }})), inf, %select<c:int|b:tp>%(%cmplt<c:int|b:tp>%(k, %set1<c:int|b:tp>%(1)), %cast<tp,c:int|b:tp>%(tiny), normal));",
+            "// +-0, +-inf and NaN: unchanged",
+            "%vm<tp>% same = %orb_k<tp>%(%cmpeq<tp>%(vd0, %set0<tp>%()), %notb_k<tp>%(%isfinite<tp>%(vd0)));",
+            "return %select<tp>%(same, vd0, %cast<c:int|b:tp,tp>%(r));"
+        ]
+    },
+    "loadu_expand_buf": {
+        "format": "long",
+        "code": [
+            "// exactly the count of active lanes read from p0, then expand",
+            "%s<tp>% tmp[%N<tp>%] = {0};",
+            "memcpy(tmp, p0, (size_t)%count<tp>%(vm0) * sizeof(%s<tp>%));",
+            "return %expand<tp>%(%loadu<tp>%(tmp), vm0);"
         ]
     },
     "loadu_ff": {
@@ -2157,6 +2029,30 @@
             "return %andb<tp>%(vd0, rm);"
         ]
     },
+    "mulhi_halves": {
+        "format": "long",
+        "code": [
+            "{% set h = dt_par.n_bits // 2 %}// the product of the halves of h = {{ h }} bits, on the unsigned type",
+            "%vd<c:uint|b:tp>% a = %cast<tp,c:uint|b:tp>%(vd0);",
+            "%vd<c:uint|b:tp>% b = %cast<tp,c:uint|b:tp>%(vd1);",
+            "%vd<c:uint|b:tp>% m = %set1<c:uint|b:tp>%((%s<c:uint|b:tp>%)(((%s<c:uint|b:tp>%)1 << {{ h }}) - 1));",
+            "%vd<c:uint|b:tp>% al = %andb<c:uint|b:tp>%(a, m);",
+            "%vd<c:uint|b:tp>% ah = %rshift_vs<c:uint|b:tp>%(a, {{ h }});",
+            "%vd<c:uint|b:tp>% bl = %andb<c:uint|b:tp>%(b, m);",
+            "%vd<c:uint|b:tp>% bh = %rshift_vs<c:uint|b:tp>%(b, {{ h }});",
+            "%vd<c:uint|b:tp>% ll = %mul<c:uint|b:tp>%(al, bl);",
+            "%vd<c:uint|b:tp>% lh = %mul<c:uint|b:tp>%(al, bh);",
+            "%vd<c:uint|b:tp>% hl = %mul<c:uint|b:tp>%(ah, bl);",
+            "%vd<c:uint|b:tp>% hh = %mul<c:uint|b:tp>%(ah, bh);",
+            "%vd<c:uint|b:tp>% mid = %add<c:uint|b:tp>%(%add<c:uint|b:tp>%(%rshift_vs<c:uint|b:tp>%(ll, {{ h }}), %andb<c:uint|b:tp>%(lh, m)), %andb<c:uint|b:tp>%(hl, m));",
+            "%vd<c:uint|b:tp>% hi = %add<c:uint|b:tp>%(%add<c:uint|b:tp>%(hh, %rshift_vs<c:uint|b:tp>%(lh, {{ h }})), %add<c:uint|b:tp>%(%rshift_vs<c:uint|b:tp>%(hl, {{ h }}), %rshift_vs<c:uint|b:tp>%(mid, {{ h }})));",
+            "{% if dt_par.category == 'int' %}// signed: minus b where a < 0 and a where b < 0 (modulo 2^n)",
+            "%vd<c:uint|b:tp>% sa = %cast<tp,c:uint|b:tp>%(%rshift_vs<tp>%(vd0, {{ dt_par.n_bits - 1 }}));",
+            "%vd<c:uint|b:tp>% sb = %cast<tp,c:uint|b:tp>%(%rshift_vs<tp>%(vd1, {{ dt_par.n_bits - 1 }}));",
+            "hi = %sub<c:uint|b:tp>%(%sub<c:uint|b:tp>%(hi, %andb<c:uint|b:tp>%(b, sa)), %andb<c:uint|b:tp>%(a, sb));",
+            "{% endif %}return %cast<c:uint|b:tp,tp>%(hi);"
+        ]
+    },
     "neg_f": {
         "format": "long",
         "code": [
@@ -2219,6 +2115,30 @@
             "%s<tp>% buf[%N<tp>%];",
             "%storeu<tp>%(buf, vd0);",
             "return %gather<tp,c:uint|b:tp>%(buf, vd1);"
+        ]
+    },
+    "popcount_swar": {
+        "format": "long",
+        "code": [
+            "{% set n = dt_par.n_bits %}{% set k1 = '0x' + '55' * (n // 8) + 'ull' %}{% set k2 = '0x' + '33' * (n // 8) + 'ull' %}{% set k4 = '0x' + '0F' * (n // 8) + 'ull' %}",
+            "// counts of 2, 4 then 8 bits (SWAR), then the sum of the bytes",
+            "%vd<c:uint|b:tp>% x = %cast<tp,c:uint|b:tp>%(vd0);",
+            "x = %sub<c:uint|b:tp>%(x, %andb<c:uint|b:tp>%(%rshift_vs<c:uint|b:tp>%(x, 1), %set1<c:uint|b:tp>%((%s<c:uint|b:tp>%){{ k1 }})));",
+            "x = %add<c:uint|b:tp>%(%andb<c:uint|b:tp>%(x, %set1<c:uint|b:tp>%((%s<c:uint|b:tp>%){{ k2 }})), %andb<c:uint|b:tp>%(%rshift_vs<c:uint|b:tp>%(x, 2), %set1<c:uint|b:tp>%((%s<c:uint|b:tp>%){{ k2 }})));",
+            "x = %andb<c:uint|b:tp>%(%add<c:uint|b:tp>%(x, %rshift_vs<c:uint|b:tp>%(x, 4)), %set1<c:uint|b:tp>%((%s<c:uint|b:tp>%){{ k4 }}));",
+            "{% if n > 8 %}",
+            "x = %add<c:uint|b:tp>%(x, %rshift_vs<c:uint|b:tp>%(x, 8));",
+            "{% endif %}",
+            "{% if n > 16 %}",
+            "x = %add<c:uint|b:tp>%(x, %rshift_vs<c:uint|b:tp>%(x, 16));",
+            "{% endif %}",
+            "{% if n > 32 %}",
+            "x = %add<c:uint|b:tp>%(x, %rshift_vs<c:uint|b:tp>%(x, 32));",
+            "{% endif %}",
+            "{% if n > 8 %}",
+            "x = %andb<c:uint|b:tp>%(x, %set1<c:uint|b:tp>%((%s<c:uint|b:tp>%)0x7F));",
+            "{% endif %}",
+            "return %cast<c:uint|b:tp,tp>%(x);"
         ]
     },
     "pow2_f32": {
@@ -2350,10 +2270,62 @@
             "return %exp<tp>%(arg);"
         ]
     },
+    "rcp_div": {
+        "format": "long",
+        "code": [
+            "return %div<tp>%(%set1<tp>%(1.0), vd0);"
+        ]
+    },
     "rotate": {
         "format": "long",
         "code": [
             "return %slide<tp>%(vd0, vd0, s0);"
+        ]
+    },
+    "rotate_b128": {
+        "format": "long",
+        "code": [
+            "return %slide_b128<tp>%(vd0, vd0, s0);"
+        ]
+    },
+    "rotl_shifts": {
+        "format": "long",
+        "code": [
+            "// counts modulo n: c and (n - c) mod n, no shift by n",
+            "%vd<c:uint|b:tp>% x = %cast<tp,c:uint|b:tp>%(vd0);",
+            "%vd<c:uint|b:tp>% m = %set1<c:uint|b:tp>%({{ dt_par.n_bits - 1 }});",
+            "%vd<c:uint|b:tp>% c = %andb<c:uint|b:tp>%(%cast<tp,c:uint|b:tp>%(vd1), m);",
+            "%vd<c:uint|b:tp>% d = %andb<c:uint|b:tp>%(%sub<c:uint|b:tp>%(%set0<c:uint|b:tp>%(), c), m);",
+            "return %cast<c:uint|b:tp,tp>%(%orb<c:uint|b:tp>%(%lshift<c:uint|b:tp>%(x, c), %rshift<c:uint|b:tp>%(x, d)));"
+        ]
+    },
+    "rotl_vs_shifts": {
+        "format": "long",
+        "code": [
+            "// count modulo n: c and (n - c) mod n, no shift by n",
+            "const %s<c:int|b:32>% c = s0 & {{ dt_par.n_bits - 1 }};",
+            "%vd<c:uint|b:tp>% x = %cast<tp,c:uint|b:tp>%(vd0);",
+            "return %cast<c:uint|b:tp,tp>%(%orb<c:uint|b:tp>%(%lshift_vs<c:uint|b:tp>%(x, c), %rshift_vs<c:uint|b:tp>%(x, ({{ dt_par.n_bits }} - c) & {{ dt_par.n_bits - 1 }})));"
+        ]
+    },
+    "rotr_shifts": {
+        "format": "long",
+        "code": [
+            "// counts modulo n: c and (n - c) mod n, no shift by n",
+            "%vd<c:uint|b:tp>% x = %cast<tp,c:uint|b:tp>%(vd0);",
+            "%vd<c:uint|b:tp>% m = %set1<c:uint|b:tp>%({{ dt_par.n_bits - 1 }});",
+            "%vd<c:uint|b:tp>% c = %andb<c:uint|b:tp>%(%cast<tp,c:uint|b:tp>%(vd1), m);",
+            "%vd<c:uint|b:tp>% d = %andb<c:uint|b:tp>%(%sub<c:uint|b:tp>%(%set0<c:uint|b:tp>%(), c), m);",
+            "return %cast<c:uint|b:tp,tp>%(%orb<c:uint|b:tp>%(%rshift<c:uint|b:tp>%(x, c), %lshift<c:uint|b:tp>%(x, d)));"
+        ]
+    },
+    "rotr_vs_shifts": {
+        "format": "long",
+        "code": [
+            "// count modulo n: c and (n - c) mod n, no shift by n",
+            "const %s<c:int|b:32>% c = s0 & {{ dt_par.n_bits - 1 }};",
+            "%vd<c:uint|b:tp>% x = %cast<tp,c:uint|b:tp>%(vd0);",
+            "return %cast<c:uint|b:tp,tp>%(%orb<c:uint|b:tp>%(%rshift_vs<c:uint|b:tp>%(x, c), %lshift_vs<c:uint|b:tp>%(x, ({{ dt_par.n_bits }} - c) & {{ dt_par.n_bits - 1 }})));"
         ]
     },
     "round_float": {
@@ -2381,6 +2353,46 @@
             "// |x| >= 2^p (and NaN, Inf) are already integers: kept",
             "r = %select<tp>%(%cmplt<tp>%(ax, magic), r, ax);",
             "return %orb<tp>%(r, sign);"
+        ]
+    },
+    "rshiftl_int": {
+        "format": "long",
+        "code": [
+            "// logical shift: the shift of the unsigned type of the same size",
+            "return %cast<c:uint|b:tp,tp>%(%rshift<c:uint|b:tp>%(%cast<tp,c:uint|b:tp>%(vd0), %cast<tp,c:uint|b:tp>%(vd1)));"
+        ]
+    },
+    "rshiftl_uint": {
+        "format": "long",
+        "code": [
+            "// logical shift: the shift of the unsigned types",
+            "return %rshift<tp>%(vd0, vd1);"
+        ]
+    },
+    "rshiftl_vs_uint": {
+        "format": "long",
+        "code": [
+            "// logical shift: the shift of the unsigned types",
+            "return %rshift_vs<tp>%(vd0, s0);"
+        ]
+    },
+    "rshiftround": {
+        "format": "long",
+        "code": [
+            "// (vd0 + 2^(n-1)) >> n without overflow: the shift, plus 1 where the bit n - 1 of vd0 is set;",
+            "// (1 << n) >> 1 selects this bit, and no bit for n = 0",
+            "%vd<tp>% half = %rshiftl_vs<tp>%(%lshift<tp>%(%set1<tp>%(1), vd1), 1);",
+            "%vm<tp>% up = %cmpneq<tp>%(%andb<tp>%(vd0, half), %set0<tp>%());",
+            "return %add<tp>%(%rshift<tp>%(vd0, vd1), %select<tp>%(up, %set1<tp>%(1), %set0<tp>%()));"
+        ]
+    },
+    "rshiftround_vs": {
+        "format": "long",
+        "code": [
+            "if (s0 == 0)",
+            "\treturn vd0;",
+            "// (vd0 + 2^(s0-1)) >> s0 without overflow: the shift, plus the bit s0 - 1 of vd0",
+            "return %add<tp>%(%rshift_vs<tp>%(vd0, s0), %andb<tp>%(%rshift_vs<tp>%(vd0, s0 - 1), %set1<tp>%(1)));"
         ]
     },
     "rsqrt_div": {
@@ -2716,27 +2728,6 @@
             "return %select<tp>%(%cmplt<tp>%(abs_x, %set1<tp>%(0.5)), small, res);"
         ]
     },
-    "slidedown": {
-        "format": "long",
-        "code": [
-            "return %slide<tp>%(vd0, %set0<tp>%(), s0);"
-        ]
-    },
-    "slide_perm": {
-        "format": "long",
-        "code": [
-            "// lanes s0.. of vd0 then of vd1: permute2 with the indices i + s0, the lane indices read from a constant table",
-            "// (no store and load of the registers, which stall the store-to-load forwarding)",
-            "{% if isa.size is number %}static const %s<c:uint|b:tp>% idx[{{ isa.size // dt_par.n_bits }}] = {{ iota(isa.size // dt_par.n_bits) }};",
-            "return %permute2<tp>%(vd0, vd1, %add<c:uint|b:tp>%(%loadu<c:uint|b:tp>%(idx), %set1<c:uint|b:tp>%((%s<c:uint|b:tp>%)s0)));",
-            "{%- else -%}",
-            "// register size unknown at generation time (SVE, RVV): through memory",
-            "%s<tp>% buf[2 * %N<tp>%];",
-            "%storeu<tp>%(buf, vd0);",
-            "%storeu<tp>%(buf + %N<tp>%, vd1);",
-            "return %loadu<tp>%(buf + s0);{% endif %}"
-        ]
-    },
     "slide_b128_perm": {
         "format": "long",
         "code": [
@@ -2769,50 +2760,6 @@
             "return %permute2<tp>%(vd0, vd1, %loadu<c:uint|b:tp>%(idx));{% endif %}"
         ]
     },
-    "bcast_b128_perm": {
-        "format": "long",
-        "code": [
-            "// in each block of 128 bits, the lane s0 of the block: permute with the indices (first lane of the block) + s0",
-            "{% if isa.size is number %}{% set n = isa.size // dt_par.n_bits %}{% set nb = [128 // dt_par.n_bits, n] | min %}static const %s<c:uint|b:tp>% base[{{ n }}] = {{ iota_block(n, nb) }};",
-            "return %permute<tp>%(vd0, %add<c:uint|b:tp>%(%loadu<c:uint|b:tp>%(base), %set1<c:uint|b:tp>%((%s<c:uint|b:tp>%)s0)));",
-            "{%- else -%}",
-            "// register size unknown at generation time (SVE, RVV): the indices computed in an array",
-            "const size_t nb = 16 / sizeof(%s<tp>%) < %N<tp>% ? 16 / sizeof(%s<tp>%) : %N<tp>%; // lanes of a block",
-            "if (%N<tp>% - 1 > (size_t)(%s<c:uint|b:tp>%)~(%s<c:uint|b:tp>%)0)",
-            "{",
-            "\t// 8-bit indices and more than 256 lanes: through memory",
-            "\t%s<tp>% c[%N<tp>%];",
-            "\t%s<tp>% o[%N<tp>%];",
-            "\t%storeu<tp>%(c, vd0);",
-            "\tfor (size_t i = 0; i < %N<tp>%; i++)",
-            "\t\to[i] = c[(i & ~(nb - 1)) + (size_t)s0];",
-            "\treturn %loadu<tp>%(o);",
-            "}",
-            "%s<c:uint|b:tp>% idx[%N<tp>%];",
-            "for (size_t i = 0; i < %N<tp>%; i++)",
-            "\tidx[i] = (%s<c:uint|b:tp>%)((i & ~(nb - 1)) + (size_t)s0);",
-            "return %permute<tp>%(vd0, %loadu<c:uint|b:tp>%(idx));{% endif %}"
-        ]
-    },
-    "rotate_b128": {
-        "format": "long",
-        "code": [
-            "return %slide_b128<tp>%(vd0, vd0, s0);"
-        ]
-    },
-    "slidedown_b128": {
-        "format": "long",
-        "code": [
-            "return %slide_b128<tp>%(vd0, %set0<tp>%(), s0);"
-        ]
-    },
-    "slideup_b128": {
-        "format": "long",
-        "code": [
-            "const int32_t nb = (int32_t)(16 / sizeof(%s<tp>%) < %N<tp>% ? 16 / sizeof(%s<tp>%) : %N<tp>%); // lanes of a block",
-            "return %slide_b128<tp>%(%set0<tp>%(), vd0, nb - s0);"
-        ]
-    },
     "slide_mem": {
         "format": "long",
         "code": [
@@ -2823,10 +2770,62 @@
             "return %loadu<tp>%(buf + s0);"
         ]
     },
+    "slide_perm": {
+        "format": "long",
+        "code": [
+            "// lanes s0.. of vd0 then of vd1: permute2 with the indices i + s0, the lane indices read from a constant table",
+            "// (no store and load of the registers, which stall the store-to-load forwarding)",
+            "{% if isa.size is number %}static const %s<c:uint|b:tp>% idx[{{ isa.size // dt_par.n_bits }}] = {{ iota(isa.size // dt_par.n_bits) }};",
+            "return %permute2<tp>%(vd0, vd1, %add<c:uint|b:tp>%(%loadu<c:uint|b:tp>%(idx), %set1<c:uint|b:tp>%((%s<c:uint|b:tp>%)s0)));",
+            "{%- else -%}",
+            "// register size unknown at generation time (SVE, RVV): through memory",
+            "%s<tp>% buf[2 * %N<tp>%];",
+            "%storeu<tp>%(buf, vd0);",
+            "%storeu<tp>%(buf + %N<tp>%, vd1);",
+            "return %loadu<tp>%(buf + s0);{% endif %}"
+        ]
+    },
+    "slidedown": {
+        "format": "long",
+        "code": [
+            "return %slide<tp>%(vd0, %set0<tp>%(), s0);"
+        ]
+    },
+    "slidedown_b128": {
+        "format": "long",
+        "code": [
+            "return %slide_b128<tp>%(vd0, %set0<tp>%(), s0);"
+        ]
+    },
     "slideup": {
         "format": "long",
         "code": [
             "return %slide<tp>%(%set0<tp>%(), vd0, (int32_t)%N<tp>% - s0);"
+        ]
+    },
+    "slideup_b128": {
+        "format": "long",
+        "code": [
+            "const int32_t nb = (int32_t)(16 / sizeof(%s<tp>%) < %N<tp>% ? 16 / sizeof(%s<tp>%) : %N<tp>%); // lanes of a block",
+            "return %slide_b128<tp>%(%set0<tp>%(), vd0, nb - s0);"
+        ]
+    },
+    "storent_store": {
+        "format": "long",
+        "code": [
+            "// no non-temporal store: an ordinary aligned store",
+            "%store<tp>%(p0, vd0);"
+        ]
+    },
+    "storeu_compress_buf": {
+        "format": "long",
+        "code": [
+            "// compress in a register, then exactly the active lanes copied to p0",
+            "%s<tp>% tmp[%N<tp>%];",
+            "%storeu<tp>%(tmp, %compress<tp>%(vd0, vm0));",
+            "const %s<c:int|b:32>% n = %count<tp>%(vm0);",
+            "memcpy(p0, tmp, (size_t)n * sizeof(%s<tp>%));",
+            "return n;"
         ]
     },
     "storeu_strided": {
@@ -2872,6 +2871,14 @@
             "%scatter<tp,c:uint|b:tp>%(p0 + 1, ix, vd1);",
             "%scatter<tp,c:uint|b:tp>%(p0 + 2, ix, vd2);",
             "%scatter<tp,c:uint|b:tp>%(p0 + 3, ix, vd3);"
+        ]
+    },
+    "storeuf_compress": {
+        "format": "long",
+        "code": [
+            "// the whole register (the lanes after the count are zero), then the count",
+            "%storeu<tp>%(p0, %compress<tp>%(vd0, vm0));",
+            "return %count<tp>%(vm0);"
         ]
     },
     "subs_int": {
@@ -3114,6 +3121,13 @@
             "return %orb<tp>%(t, sign);"
         ]
     },
+    "unzip": {
+        "format": "long",
+        "code": [
+            "// [even lanes | even lanes] and [odd lanes | odd lanes]: the second half of the first, then the first half of the second",
+            "return %slide<tp>%(%unziplo<tp>%(vd0, vd0), %unziphi<tp>%(vd0, vd0), (int32_t)(%N<tp>% / 2));"
+        ]
+    },
     "wpadd": {
         "format": "long",
         "code": [
@@ -3147,25 +3161,11 @@
             "return %sub<tp>%(%xorb<tp>%(vd0, s), s);"
         ]
     },
-    "rshiftl_uint": {
+    "zip": {
         "format": "long",
         "code": [
-            "// logical shift: the shift of the unsigned types",
-            "return %rshift<tp>%(vd0, vd1);"
-        ]
-    },
-    "rshiftl_int": {
-        "format": "long",
-        "code": [
-            "// logical shift: the shift of the unsigned type of the same size",
-            "return %cast<c:uint|b:tp,tp>%(%rshift<c:uint|b:tp>%(%cast<tp,c:uint|b:tp>%(vd0), %cast<tp,c:uint|b:tp>%(vd1)));"
-        ]
-    },
-    "rshiftl_vs_uint": {
-        "format": "long",
-        "code": [
-            "// logical shift: the shift of the unsigned types",
-            "return %rshift_vs<tp>%(vd0, s0);"
+            "// lower halves of vd0 and of vd0 slid down by N/2 (its upper half), interleaved",
+            "return %ziplo<tp>%(vd0, %slidedown<tp>%(vd0, (int32_t)(%N<tp>% / 2)));"
         ]
     }
 }

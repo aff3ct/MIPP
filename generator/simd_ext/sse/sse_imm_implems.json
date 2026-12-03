@@ -32,20 +32,6 @@
             "if": "defined(__SSSE3__)"
         }
     ],
-    "slide": [
-        {
-            "instr_name": "palignr",
-            "datatypes": "all_datatypes",
-            "template": "slide_alignr",
-            "if": "defined(__SSSE3__)"
-        },
-        {
-            "instr_name": "psrldq / pslldq",
-            "datatypes": "all_datatypes",
-            "template": "slide_bsrli",
-            "if": "defined(__SSE2__)"
-        }
-    ],
     "insert": [
         {
             "instr_name": "pinsrw",
@@ -84,6 +70,20 @@
             ],
             "template": "insert_sse",
             "if": "defined(__SSE4_1__) && defined(__x86_64__)"
+        }
+    ],
+    "slide": [
+        {
+            "instr_name": "palignr",
+            "datatypes": "all_datatypes",
+            "template": "slide_alignr",
+            "if": "defined(__SSSE3__)"
+        },
+        {
+            "instr_name": "psrldq / pslldq",
+            "datatypes": "all_datatypes",
+            "template": "slide_bsrli",
+            "if": "defined(__SSE2__)"
         }
     ]
 }

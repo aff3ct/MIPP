@@ -156,6 +156,37 @@
             "if": "defined(__SSE2__)"
         }
     ],
+    "dot2": [
+        {
+            "instr_name": "dot2",
+            "datatypes": [
+                "int16,int32"
+            ],
+            "template": "dot2_madd",
+            "if": "defined(__SSE2__)"
+        }
+    ],
+    "dot4": [
+        {
+            "instr_name": "dot4",
+            "datatypes": [
+                "int8,int32",
+                "uint8,uint32"
+            ],
+            "template": "dot4_madd",
+            "if": "defined(__SSE2__)"
+        }
+    ],
+    "dot4us": [
+        {
+            "instr_name": "dot4us",
+            "datatypes": [
+                "uint8,int32"
+            ],
+            "template": "dot4_madd",
+            "if": "defined(__SSE2__)"
+        }
+    ],
     "dupeven": [
         {
             "instr_name": "0xA0",
@@ -601,37 +632,6 @@
             "derived_form": "ziplo",
             "skip_audit_level": true,
             "skip_audit_level_reason": "the register is one block of 128 bits: call of the function on the whole register, at its level"
-        }
-    ],
-    "dot2": [
-        {
-            "instr_name": "dot2",
-            "datatypes": [
-                "int16,int32"
-            ],
-            "template": "dot2_madd",
-            "if": "defined(__SSE2__)"
-        }
-    ],
-    "dot4": [
-        {
-            "instr_name": "dot4",
-            "datatypes": [
-                "int8,int32",
-                "uint8,uint32"
-            ],
-            "template": "dot4_madd",
-            "if": "defined(__SSE2__)"
-        }
-    ],
-    "dot4us": [
-        {
-            "instr_name": "dot4us",
-            "datatypes": [
-                "uint8,int32"
-            ],
-            "template": "dot4_madd",
-            "if": "defined(__SSE2__)"
         }
     ]
 }

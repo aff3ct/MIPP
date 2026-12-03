@@ -36,22 +36,6 @@
             "if": "defined(__AVX2__)"
         }
     ],
-    "slide": [
-        {
-            "instr_name": "vperm2i128 / vpalignr",
-            "datatypes": "all_datatypes",
-            "template": "slide_alignr",
-            "if": "defined(__AVX2__)"
-        }
-    ],
-    "slide_b128": [
-        {
-            "instr_name": "vpalignr",
-            "datatypes": "all_datatypes",
-            "template": "slide_b128_alignr",
-            "if": "defined(__AVX2__)"
-        }
-    ],
     "insert": [
         {
             "instr_name": "vblendps / vblendpd",
@@ -83,6 +67,22 @@
             ],
             "template": "insert_avx",
             "if": "defined(__AVX__) && defined(__x86_64__)"
+        }
+    ],
+    "slide": [
+        {
+            "instr_name": "vperm2i128 / vpalignr",
+            "datatypes": "all_datatypes",
+            "template": "slide_alignr",
+            "if": "defined(__AVX2__)"
+        }
+    ],
+    "slide_b128": [
+        {
+            "instr_name": "vpalignr",
+            "datatypes": "all_datatypes",
+            "template": "slide_b128_alignr",
+            "if": "defined(__AVX2__)"
         }
     ]
 }

@@ -555,6 +555,15 @@
             "return {{isa.prefix}}_vmv_x_s_{{isa_dt_par.data_ext}}_{{isa_dt_par.reg_dt_ext}}(tmp.vd);"
         ]
     },
+    "insert_slideup": {
+        "format": "long",
+        "code": [
+            "{% set mv = 'vfmv_s_f_' if dt_par.category == 'float' else 'vmv_s_x_' %}// s0 in the lane 0, slid up by s1 with vl = s1 + 1: the lanes after s1 are undisturbed",
+            "%vd<tp>% res;",
+            "res.vd = {{ isa.prefix }}_vslideup_vx_{{ isa_dt_par.data_ext }}_tu(vd0.vd, {{ isa.prefix }}_{{ mv }}{{ isa_dt_par.data_ext }}(s0, 1), (size_t)s1, (size_t)s1 + 1);",
+            "return res;"
+        ]
+    },
     "iota": {
         "format": "long",
         "code": [
@@ -1207,15 +1216,6 @@
             "// |x| >= 2^p (and NaN, Inf) are already integers: kept",
             "%vm<tp>% small = %cmplt<tp>%(%abs<tp>%(vd0), %set1<tp>%({{ '4503599627370496.0' if dt_par.n_bits == 64 else '8388608.0f' }}));",
             "return %select<tp>%(small, rf, vd0);"
-        ]
-    },
-    "insert_slideup": {
-        "format": "long",
-        "code": [
-            "{% set mv = 'vfmv_s_f_' if dt_par.category == 'float' else 'vmv_s_x_' %}// s0 in the lane 0, slid up by s1 with vl = s1 + 1: the lanes after s1 are undisturbed",
-            "%vd<tp>% res;",
-            "res.vd = {{ isa.prefix }}_vslideup_vx_{{ isa_dt_par.data_ext }}_tu(vd0.vd, {{ isa.prefix }}_{{ mv }}{{ isa_dt_par.data_ext }}(s0, 1), (size_t)s1, (size_t)s1 + 1);",
-            "return res;"
         ]
     }
 }

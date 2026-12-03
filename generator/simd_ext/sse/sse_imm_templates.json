@@ -1,17 +1,9 @@
 {
-    "slide_alignr": {
+    "broadcast_pshufb8": {
         "format": "long",
         "code": [
-            "{% macro ci(x) %}{% if dt_par.category == 'float' %}_mm_cast{{ isa_dt_par.data_ext }}_si128({{ x }}){% else %}{{ x }}{% endif %}{% endmacro %}{% macro co(x) %}{% if dt_par.category == 'float' %}_mm_castsi128_{{ isa_dt_par.data_ext }}({{ x }}){% else %}{{ x }}{% endif %}{% endmacro %}{% set k = imm * (dt_par.n_bits // 8) %}%vd<tp>% res;",
-            "res.vd = {{ co('_mm_alignr_epi8(' ~ ci('vd1.vd') ~ ', ' ~ ci('vd0.vd') ~ ', ' ~ k ~ ')') }};",
-            "return res;"
-        ]
-    },
-    "slide_bsrli": {
-        "format": "long",
-        "code": [
-            "{% macro ci(x) %}{% if dt_par.category == 'float' %}_mm_cast{{ isa_dt_par.data_ext }}_si128({{ x }}){% else %}{{ x }}{% endif %}{% endmacro %}{% macro co(x) %}{% if dt_par.category == 'float' %}_mm_castsi128_{{ isa_dt_par.data_ext }}({{ x }}){% else %}{{ x }}{% endif %}{% endmacro %}{% set k = imm * (dt_par.n_bits // 8) %}%vd<tp>% res;",
-            "{% if k == 0 %}res.vd = vd0.vd;{% elif k == 16 %}res.vd = vd1.vd;{% else %}res.vd = {{ co('_mm_or_si128(_mm_srli_si128(' ~ ci('vd0.vd') ~ ', ' ~ k ~ '), _mm_slli_si128(' ~ ci('vd1.vd') ~ ', ' ~ (16 - k) ~ '))') }};{% endif %}",
+            "%vd<tp>% res;",
+            "res.vd = _mm_shuffle_epi8(vd0.vd, _mm_set1_epi8({{ imm }}));",
             "return res;"
         ]
     },
@@ -31,14 +23,6 @@
             "return res;"
         ]
     },
-    "broadcast_pshufb8": {
-        "format": "long",
-        "code": [
-            "%vd<tp>% res;",
-            "res.vd = _mm_shuffle_epi8(vd0.vd, _mm_set1_epi8({{ imm }}));",
-            "return res;"
-        ]
-    },
     "insert_sse": {
         "format": "long",
         "code": [
@@ -46,6 +30,22 @@
             "{% if c == 'float' and b == 32 %}res.vd = _mm_insert_ps(vd0.vd, _mm_set_ss(s0), {{ imm * 16 }});",
             "{% elif c == 'float' %}res.vd = {% if imm == 0 %}_mm_move_sd(vd0.vd, _mm_set_sd(s0)){% else %}_mm_unpacklo_pd(vd0.vd, _mm_set_sd(s0)){% endif %};",
             "{% else %}res.vd = _mm_insert_epi{{ b }}(vd0.vd, ({{ 'long long' if b == 64 else 'int' }})s0, {{ imm }});{% endif %}",
+            "return res;"
+        ]
+    },
+    "slide_alignr": {
+        "format": "long",
+        "code": [
+            "{% macro ci(x) %}{% if dt_par.category == 'float' %}_mm_cast{{ isa_dt_par.data_ext }}_si128({{ x }}){% else %}{{ x }}{% endif %}{% endmacro %}{% macro co(x) %}{% if dt_par.category == 'float' %}_mm_castsi128_{{ isa_dt_par.data_ext }}({{ x }}){% else %}{{ x }}{% endif %}{% endmacro %}{% set k = imm * (dt_par.n_bits // 8) %}%vd<tp>% res;",
+            "res.vd = {{ co('_mm_alignr_epi8(' ~ ci('vd1.vd') ~ ', ' ~ ci('vd0.vd') ~ ', ' ~ k ~ ')') }};",
+            "return res;"
+        ]
+    },
+    "slide_bsrli": {
+        "format": "long",
+        "code": [
+            "{% macro ci(x) %}{% if dt_par.category == 'float' %}_mm_cast{{ isa_dt_par.data_ext }}_si128({{ x }}){% else %}{{ x }}{% endif %}{% endmacro %}{% macro co(x) %}{% if dt_par.category == 'float' %}_mm_castsi128_{{ isa_dt_par.data_ext }}({{ x }}){% else %}{{ x }}{% endif %}{% endmacro %}{% set k = imm * (dt_par.n_bits // 8) %}%vd<tp>% res;",
+            "{% if k == 0 %}res.vd = vd0.vd;{% elif k == 16 %}res.vd = vd1.vd;{% else %}res.vd = {{ co('_mm_or_si128(_mm_srli_si128(' ~ ci('vd0.vd') ~ ', ' ~ k ~ '), _mm_slli_si128(' ~ ci('vd1.vd') ~ ', ' ~ (16 - k) ~ '))') }};{% endif %}",
             "return res;"
         ]
     }

@@ -94,6 +94,17 @@
             "if": "!defined(__aarch64__)"
         }
     ],
+    "dot2": [
+        {
+            "instr_name": "dot2",
+            "datatypes": [
+                "int16,int32",
+                "uint16,uint32"
+            ],
+            "template": "dot2_mull",
+            "if": "defined(__aarch64__)"
+        }
+    ],
     "fmsub": [
         {
             "instr_name": "fmsq",
@@ -609,17 +620,6 @@
             "derived_form": "ziplo",
             "skip_audit_level": true,
             "skip_audit_level_reason": "the register is one block of 128 bits: call of the function on the whole register, at its level"
-        }
-    ],
-    "dot2": [
-        {
-            "instr_name": "dot2",
-            "datatypes": [
-                "int16,int32",
-                "uint16,uint32"
-            ],
-            "template": "dot2_mull",
-            "if": "defined(__aarch64__)"
         }
     ]
 }

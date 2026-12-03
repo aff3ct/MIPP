@@ -125,6 +125,29 @@
             "return res;"
         ]
     },
+    "dot2_madd": {
+        "format": "long",
+        "code": [
+            "// pmaddwd: the sums of the products of the 16-bit lanes 2i and 2i + 1",
+            "%vd<tr>% res;",
+            "res.vd = _mm_add_epi32(vd0.vd, _mm_madd_epi16(vd1.vd, vd2.vd));",
+            "return res;"
+        ]
+    },
+    "dot4_madd": {
+        "format": "long",
+        "code": [
+            "{% set ua = dt_par.category == 'uint' %}{% set ub = dt_ret.category == 'uint' %}// the even and the odd bytes extended to 16 bits, then two pmaddwd: the sums of the products of the bytes",
+            "// 4i, 4i + 2 and 4i + 1, 4i + 3 of each 32-bit lane",
+            "__m128i a0 = {% if ua %}_mm_and_si128(vd1.vd, _mm_set1_epi16(0x00FF)){% else %}_mm_srai_epi16(_mm_slli_epi16(vd1.vd, 8), 8){% endif %};",
+            "__m128i a1 = {% if ua %}_mm_srli_epi16(vd1.vd, 8){% else %}_mm_srai_epi16(vd1.vd, 8){% endif %};",
+            "__m128i b0 = {% if ub %}_mm_and_si128(vd2.vd, _mm_set1_epi16(0x00FF)){% else %}_mm_srai_epi16(_mm_slli_epi16(vd2.vd, 8), 8){% endif %};",
+            "__m128i b1 = {% if ub %}_mm_srli_epi16(vd2.vd, 8){% else %}_mm_srai_epi16(vd2.vd, 8){% endif %};",
+            "%vd<tr>% res;",
+            "res.vd = _mm_add_epi32(vd0.vd, _mm_add_epi32(_mm_madd_epi16(a0, b0), _mm_madd_epi16(a1, b1)));",
+            "return res;"
+        ]
+    },
     "lshift8": {
         "format": "long",
         "code": [
@@ -440,29 +463,6 @@
             "{{ isa_dt_par.reg }} small = _mm_cmplt_{{ s }}(ax, magic);",
             "t = _mm_or_{{ s }}(_mm_and_{{ s }}(small, t), _mm_andnot_{{ s }}(small, ax));",
             "res.vd = _mm_or_{{ s }}(t, sign);",
-            "return res;"
-        ]
-    },
-    "dot4_madd": {
-        "format": "long",
-        "code": [
-            "{% set ua = dt_par.category == 'uint' %}{% set ub = dt_ret.category == 'uint' %}// the even and the odd bytes extended to 16 bits, then two pmaddwd: the sums of the products of the bytes",
-            "// 4i, 4i + 2 and 4i + 1, 4i + 3 of each 32-bit lane",
-            "__m128i a0 = {% if ua %}_mm_and_si128(vd1.vd, _mm_set1_epi16(0x00FF)){% else %}_mm_srai_epi16(_mm_slli_epi16(vd1.vd, 8), 8){% endif %};",
-            "__m128i a1 = {% if ua %}_mm_srli_epi16(vd1.vd, 8){% else %}_mm_srai_epi16(vd1.vd, 8){% endif %};",
-            "__m128i b0 = {% if ub %}_mm_and_si128(vd2.vd, _mm_set1_epi16(0x00FF)){% else %}_mm_srai_epi16(_mm_slli_epi16(vd2.vd, 8), 8){% endif %};",
-            "__m128i b1 = {% if ub %}_mm_srli_epi16(vd2.vd, 8){% else %}_mm_srai_epi16(vd2.vd, 8){% endif %};",
-            "%vd<tr>% res;",
-            "res.vd = _mm_add_epi32(vd0.vd, _mm_add_epi32(_mm_madd_epi16(a0, b0), _mm_madd_epi16(a1, b1)));",
-            "return res;"
-        ]
-    },
-    "dot2_madd": {
-        "format": "long",
-        "code": [
-            "// pmaddwd: the sums of the products of the 16-bit lanes 2i and 2i + 1",
-            "%vd<tr>% res;",
-            "res.vd = _mm_add_epi32(vd0.vd, _mm_madd_epi16(vd1.vd, vd2.vd));",
             "return res;"
         ]
     }

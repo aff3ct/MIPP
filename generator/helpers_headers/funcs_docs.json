@@ -181,82 +181,6 @@
     "description": "The active lanes of `vd0` (mask `vm0`), in order, packed at the beginning of the register; the other lanes are zero.",
     "latex": "\\text{res} = (vd0_i)_{vm0_i \\neq 0},\\ 0, \\ldots"
   },
-  "ctz": {
-    "description": "Counts the trailing zero bits of each integer element, from the least significant bit: $n$ for `0`. The count is returned in an element of the same type.",
-    "latex": "\\text{res}_i = \\operatorname{ctz}(vd0_i)"
-  },
-  "findfirst": {
-    "description": "Returns the index of the first active lane of a mask register, or $-1$ when no lane is active.",
-    "latex": "\\text{res} = \\min \\{ i \\mid m_i \\} \\text{ or } -1"
-  },
-  "findlast": {
-    "description": "Returns the index of the last active lane of a mask register, or $-1$ when no lane is active.",
-    "latex": "\\text{res} = \\max \\{ i \\mid m_i \\} \\text{ or } -1"
-  },
-  "firstn": {
-    "description": "Returns the mask of the first $n$ lanes: the lane $i$ is active when $i < n$. No lane is active for $n \\le 0$, every lane for $n \\ge N$. It is the mask of the last iteration of a loop: `firstn(len - i)`.",
-    "latex": "m_{\\text{res}, i} = (i < s0)"
-  },
-  "floor": {
-    "description": "Rounds each floating-point element down, toward $-\\infty$, as the C function `floor`: `2.7` gives `2` and `-2.3` gives `-3`. The sign of a zero is kept (`-0.0` gives `-0.0`). The integers are returned unchanged.",
-    "latex": "\\text{res}_i = \\lfloor vd0_i \\rfloor"
-  },
-  "iota": {
-    "description": "Returns the sequence that starts at `s0`: the lane $i$ holds $s_0 + i$ (`iota(2)` gives $2, 3, 4, \\ldots$), as `std::iota`. For the integers the sequence wraps around modulo $2^n$ (beyond 127 for `int8` from 0).",
-    "latex": "\\text{res}_i = s0 + i"
-  },
-  "isfinite": {
-    "description": "Returns the mask of the elements that are finite: neither infinite nor NaN. Zeros and subnormal values are finite.",
-    "latex": "m_{\\text{res}, i} = \\operatorname{isfinite}(vd0_i)"
-  },
-  "isinf": {
-    "description": "Returns the mask of the elements that are infinite, $+\\infty$ or $-\\infty$.",
-    "latex": "m_{\\text{res}, i} = (|vd0_i| = \\infty)"
-  },
-  "isnan": {
-    "description": "Returns the mask of the elements that are NaN (quiet or signaling, of either sign).",
-    "latex": "m_{\\text{res}, i} = \\operatorname{isnan}(vd0_i)"
-  },
-  "mulhi": {
-    "description": "Multiplies two integer registers element-wise and returns the upper half of each product, of $2n$ bits: $(a \\cdot b) \\gg n$, with $n$ the number of bits of the type (the lower half is `mul`). The product is signed for the signed types, unsigned for the unsigned ones. It is the multiplication of the fixed-point formats and of the division by a constant.",
-    "latex": "\\text{res}_i = \\left\\lfloor \\frac{vd0_i \\cdot vd1_i}{2^n} \\right\\rfloor"
-  },
-  "popcount": {
-    "description": "Counts the bits set to 1 in each integer element (population count). The count is returned in an element of the same type.",
-    "latex": "\\text{res}_i = \\operatorname{popcount}(vd0_i)"
-  },
-  "rcp": {
-    "description": "Computes an estimate of the reciprocal of each floating-point element ($1 / a$). Its precision is the one of the instruction of the target: about two significant digits with the 7- or 8-bit estimates of NEON, SVE and RVV, three with the 12 bits of SSE and AVX (`float32`), four with the 14 bits of AVX-512, and the exact value for `float64` on SSE and AVX (a division). Divide by `div` when the last digits matter.",
-    "latex": "\\text{res}_i = \\frac{1}{vd0_i}"
-  },
-  "rotl": {
-    "description": "Rotates the bits of each integer element left by the number of bits of the same lane of the second register: the bits that leave on the left enter on the right. The count is taken modulo the number of bits $n$ of the type. Not to be confused with `rotate`, which rotates the lanes of a register.",
-    "latex": "\\text{res}_i = \\operatorname{rotl}(vd0_i, vd1_i \\bmod n)"
-  },
-  "rotl_vs": {
-    "description": "Rotates the bits of every element left by the same number of bits `s0`, taken modulo the number of bits $n$ of the type (scalar form `vs` of `rotl`; `mipp::rotl(vd0, s0)` in C++).",
-    "latex": "\\text{res}_i = \\operatorname{rotl}(vd0_i, s0 \\bmod n)"
-  },
-  "rotr": {
-    "description": "Rotates the bits of each integer element right by the number of bits of the same lane of the second register: the bits that leave on the right enter on the left. The count is taken modulo the number of bits $n$ of the type. Not to be confused with `rotate`, which rotates the lanes of a register.",
-    "latex": "\\text{res}_i = \\operatorname{rotr}(vd0_i, vd1_i \\bmod n)"
-  },
-  "rotr_vs": {
-    "description": "Rotates the bits of every element right by the same number of bits `s0`, taken modulo the number of bits $n$ of the type (scalar form `vs` of `rotr`; `mipp::rotr(vd0, s0)` in C++).",
-    "latex": "\\text{res}_i = \\operatorname{rotr}(vd0_i, s0 \\bmod n)"
-  },
-  "storent": {
-    "description": "Stores a vector register to aligned memory with a non-temporal hint: the data bypasses the caches when the target allows it, for the large arrays that are written once and not read soon (the caches keep the data that is reused). The address must be aligned as for `store`. On x86, the non-temporal stores are weakly ordered: call `mipp_storent_fence()` / `mipp::storent_fence()` before another thread reads the data. Where the target has no such store (NEON with GCC, RVV), it is an ordinary `store`.",
-    "latex": "\\text{mem}[p_0 + i] = vd0_i"
-  },
-  "storeu_compress": {
-    "description": "Stores the active lanes of `vd0` (mask `vm0`), in order, at `p0` (no alignment required) and returns their number. Exactly this number of elements is written.",
-    "latex": "p0_k = vd0_{i_k},\\ \\text{res} = \\#\\{i \\mid vm0_i \\neq 0\\}"
-  },
-  "storeuf_compress": {
-    "description": "`storeu_compress` that may write a whole register: the active lanes of `vd0` at `p0`, then up to $N - c$ unspecified elements, with $c$ the number of active lanes (the memory of $N$ elements from `p0` must be writable). Faster than `storeu_compress` without a native masked store: a filter loop overwrites the unspecified elements with the next call (keep $N$ elements of margin at the end of the output).",
-    "latex": "p0_k = vd0_{i_k},\\ \\text{res} = \\#\\{i \\mid vm0_i \\neq 0\\}"
-  },
   "conj": {
     "description": "Complex conjugate: the imaginary parts (odd lanes) negated (interleaved layout).",
     "latex": "\\bar{a} = a_r - i a_i"
@@ -276,6 +200,10 @@
   "count": {
     "description": "Number of active lanes of a mask register.",
     "latex": "\\text{res} = \\#\\{i \\mid vm0_i \\neq 0\\}"
+  },
+  "ctz": {
+    "description": "Counts the trailing zero bits of each integer element, from the least significant bit: $n$ for `0`. The count is returned in an element of the same type.",
+    "latex": "\\text{res}_i = \\operatorname{ctz}(vd0_i)"
   },
   "cvt": {
     "description": "Converts elements of a vector register to another datatype with numerical casting. A floating-point element converted to an integer is truncated toward zero, as a C cast: `2.7` gives `2` (`cvtround`, `cvtroundeven`, `cvtfloor` and `cvtceil` round instead). An integer without an exact floating-point representation is rounded to the nearest one. The conversion to an integer of a NaN, or of a value out of the range of the destination, gives a result that depends on the target.",
@@ -297,10 +225,6 @@
     "description": "Converts the floating-point elements to integers of the same size, rounded to the nearest integer with the ties to the even neighbor: `2.5` gives `2`, `3.5` gives `4`, as `cvt(roundeven(vd0))`. The result is exactly the one of `cvt` applied to the rounded register, in one instruction on AVX-512 (AVX-512 DQ for `float64`), NEON from ARMv8 (`float64` on AArch64), RVV, and on SSE and AVX for `float32` to `int32` (`cvtps2dq`, which rounds with the rounding mode of the environment, MXCSR, to the nearest even by default); elsewhere, the rounding then the conversion. The conversion of a NaN, or of a value whose rounding is out of the range of the destination, gives a result that depends on the target.",
     "latex": "\\text{res}_i = (T_{\\text{dst}}) \\operatorname{roundeven}(vd0_i)"
   },
-  "unzip": {
-    "description": "Separates the even and the odd lanes: the even lanes in the lower half, the odd lanes in the upper half (interleaved to planar layout).",
-    "latex": "\\text{res}_k = vd0_{2k},\\ \\text{res}_{N/2+k} = vd0_{2k+1}"
-  },
   "div": {
     "description": "Divides the first vector register by the second element-wise. On 32-bit ARM NEON (ARMv7, `float32`; AArch64 has the division), the division is a reciprocal estimate refined by two Newton-Raphson steps, then a multiplication: the last bits can differ from an IEEE division.",
     "latex": "\\text{res}_i = \\frac{vd0_i}{vd1_i}"
@@ -312,6 +236,33 @@
   "div4": {
     "description": "Divides each element of a vector register by 4 (a right shift for the integers, arithmetic for the signed types and logical for the unsigned ones; a division for the floating-point types). For the negative integers the shift rounds toward $-\\infty$, where the C division rounds toward zero: `-7` gives `-2`, not `-1`.",
     "latex": "\\text{res}_i = \\frac{vd0_i}{4}"
+  },
+  "dot2": {
+    "description": "Dot products of pairs of 16-bit elements accumulated in 32 bits: each 32-bit lane $i$ of the accumulator `vd0` receives $a_{2i} b_{2i} + a_{2i+1} b_{2i+1}$, the products of the two 16-bit lanes of `vd1` and `vd2` at the same place (the registers have the same size: the accumulator has half as many lanes). Computed modulo $2^{32}$, without saturation. On x86: `vpdpwssd` (`int16`) with AVX-512 VNNI (and VL on 256 bits) or AVX-VNNI, `vpdpwuud` (`uint16`) with AVX-VNNI-INT16 or AVX10.2 (also on 512 bits), `pmaddwd` then an addition otherwise (`int16`); on AArch64, `vmull` and `vpaddq`; elsewhere, the two 16-bit halves of each 32-bit lane extended, multiplied and added.",
+    "latex": "\\text{res}_i = vd0_i + \\sum_{k=0}^{1} vd1_{2i+k} \\, vd2_{2i+k}",
+    "variants": {
+      "maskm": "the mask has the type of the accumulator `vd0` (one lane per 32-bit lane of the result): the active lanes are computed; the inactive lanes keep the value of `vd0` (nothing is accumulated).",
+      "maskz": "the mask has the type of the accumulator `vd0` (one lane per 32-bit lane of the result): the active lanes are computed; the inactive lanes are set to 0.",
+      "masks": "the mask has the type of the accumulator `vd0` (one lane per 32-bit lane of the result): the active lanes are computed; the inactive lanes take the value of `vdsrc`."
+    }
+  },
+  "dot4": {
+    "description": "Dot products of groups of four 8-bit elements accumulated in 32 bits: each 32-bit lane $i$ of the accumulator `vd0` receives $\\sum_{k=0}^{3} a_{4i+k} b_{4i+k}$, the products of the four 8-bit lanes of `vd1` and `vd2` at the same place (the registers have the same size: the accumulator has four times fewer lanes). Both operands are signed (`int8` to `int32`) or both unsigned (`uint8` to `uint32`); `dot4us` mixes an unsigned and a signed operand. Computed modulo $2^{32}$, without saturation. Native on NEON with the dot product extension (`sdot` / `udot`, ARMv8.4 and the Apple chips), on SVE, and on x86 with AVX-VNNI-INT8 (`vpdpbssd` / `vpdpbuud`, 256 bits) or AVX10.2 (256 and 512 bits); with AVX-512 VNNI or AVX-VNNI, two `vpdpbusd` (the product of unsigned by signed bytes, with an operand shifted by 128 and the correction of its sum); two `pmaddwd` on the even and odd bytes otherwise (SSE2, AVX2, AVX-512 BW); elsewhere (as NEON without the extension and RVV), the four bytes of each 32-bit lane extended, multiplied and added.",
+    "latex": "\\text{res}_i = vd0_i + \\sum_{k=0}^{3} vd1_{4i+k} \\, vd2_{4i+k}",
+    "variants": {
+      "maskm": "the mask has the type of the accumulator `vd0` (one lane per 32-bit lane of the result): the active lanes are computed; the inactive lanes keep the value of `vd0` (nothing is accumulated).",
+      "maskz": "the mask has the type of the accumulator `vd0` (one lane per 32-bit lane of the result): the active lanes are computed; the inactive lanes are set to 0.",
+      "masks": "the mask has the type of the accumulator `vd0` (one lane per 32-bit lane of the result): the active lanes are computed; the inactive lanes take the value of `vdsrc`."
+    }
+  },
+  "dot4us": {
+    "description": "`dot4` with an unsigned operand `vd1` (`uint8`) and a signed operand `vd2` (`int8`), accumulated in `int32`: the form of the quantized neural networks (unsigned activations, signed weights), and the only 8-bit dot product of the AVX-512 VNNI and AVX-VNNI extensions of x86 (`vpdpbusd`). Computed modulo $2^{32}$, without saturation.",
+    "latex": "\\text{res}_i = vd0_i + \\sum_{k=0}^{3} vd1_{4i+k} \\, vd2_{4i+k}",
+    "variants": {
+      "maskm": "the mask has the type of the accumulator `vd0` (one lane per 32-bit lane of the result): the active lanes are computed; the inactive lanes keep the value of `vd0` (nothing is accumulated).",
+      "maskz": "the mask has the type of the accumulator `vd0` (one lane per 32-bit lane of the result): the active lanes are computed; the inactive lanes are set to 0.",
+      "masks": "the mask has the type of the accumulator `vd0` (one lane per 32-bit lane of the result): the active lanes are computed; the inactive lanes take the value of `vdsrc`."
+    }
   },
   "dupeven": {
     "description": "Copies each even lane to the next odd lane: lanes $2k$ and $2k+1$ both receive the lane $2k$.",
@@ -337,9 +288,21 @@
     "description": "Computes $e^x - 1$ for each floating-point element, without the loss of precision of `exp(x) - 1` near 0. On the SIMD targets (measured on SSE, AVX and NEON), it uses the identity $(u - 1)\\,x / \\ln u$ with $u = e^x$ for $|x| < 0.5$ (W. Kahan) and $u - 1$ elsewhere: the relative error is below 3e-7 in `float32` and 4e-16 in `float64`, tiny $x$ included (the result is then $x$). The special values follow `exp`: $+\\infty$ gives $+\\infty$, $-\\infty$ gives $-1$, and a NaN gives NaN. The scalar target calls the C library.",
     "latex": "\\text{res}_i = e^{vd0_i} - 1"
   },
-  "loadu_expand": {
-    "description": "Loads as many elements from `p0` (no alignment required) as there are active lanes (mask `vm0`) and puts them in the active lanes, in order; the inactive lanes are zero. Only these elements are read.",
-    "latex": "\\text{res}_i = vm0_i\\ ?\\ p0_{\\#\\{j < i \\mid vm0_j\\}} : 0"
+  "findfirst": {
+    "description": "Returns the index of the first active lane of a mask register, or $-1$ when no lane is active.",
+    "latex": "\\text{res} = \\min \\{ i \\mid m_i \\} \\text{ or } -1"
+  },
+  "findlast": {
+    "description": "Returns the index of the last active lane of a mask register, or $-1$ when no lane is active.",
+    "latex": "\\text{res} = \\max \\{ i \\mid m_i \\} \\text{ or } -1"
+  },
+  "firstn": {
+    "description": "Returns the mask of the first $n$ lanes: the lane $i$ is active when $i < n$. No lane is active for $n \\le 0$, every lane for $n \\ge N$. It is the mask of the last iteration of a loop: `firstn(len - i)`.",
+    "latex": "m_{\\text{res}, i} = (i < s0)"
+  },
+  "floor": {
+    "description": "Rounds each floating-point element down, toward $-\\infty$, as the C function `floor`: `2.7` gives `2` and `-2.3` gives `-3`. The sign of a zero is kept (`-0.0` gives `-0.0`). The integers are returned unchanged.",
+    "latex": "\\text{res}_i = \\lfloor vd0_i \\rfloor"
   },
   "fmadd": {
     "description": "Computes the fused multiply-add of three vector registers ($a \\times b + c$). The operation is fused (a single rounding) on the targets that have the instruction. Without it (SSE and AVX without FMA, ARMv7 NEON without VFPv4 for `float32`, and the scalar target depending on the compiler) the product is rounded before the addition, and the last bits of the result can differ. In `int32`, the product and the sum wrap around (modulo $2^{32}$).",
@@ -432,13 +395,45 @@
     "description": "Returns the register with its lane `s1` replaced by the scalar `s0` (the inverse of `get`); `s1` must be in $[0, N)$, a value out of the range is undefined behavior. With a variable `s1`: a broadcast of `s0` under the mask of the lane on AVX-512 (2 instructions), a merging `dup` on SVE, `vmv.s.x` then a `vslideup` of `vl = s1 + 1` lanes on RVV, and elsewhere a `select` of the broadcast `s0` where the indices of the lanes equal `s1` (no round trip through memory). With a constant `s1` (`insert<S>(v, x)`, or a constant argument once inlined): the insertion instructions on SSE (`pinsrw`, and `pinsrb` / `pinsrd` / `pinsrq` / `insertps` with SSE4.1; `movsd` / `unpcklpd` for `float64`), `vpinsr` or a blend on AVX, `ins` (`vsetq_lane`) on NEON, when the compiler optimizes.",
     "latex": "\\text{res}_i = \\begin{cases} s0 & \\text{if } i = s1 \\\\ vd0_i & \\text{otherwise} \\end{cases}"
   },
-  "zip": {
-    "description": "Interleaves the two halves of the register: the lane $2k$ receives the lane $k$, the lane $2k+1$ the lane $N/2 + k$ (planar to interleaved layout; the inverse of `unzip`).",
-    "latex": "\\text{res}_{2k} = vd0_k,\\ \\text{res}_{2k+1} = vd0_{N/2+k}"
+  "iota": {
+    "description": "Returns the sequence that starts at `s0`: the lane $i$ holds $s_0 + i$ (`iota(2)` gives $2, 3, 4, \\ldots$), as `std::iota`. For the integers the sequence wraps around modulo $2^n$ (beyond 127 for `int8` from 0).",
+    "latex": "\\text{res}_i = s0 + i"
+  },
+  "isfinite": {
+    "description": "Returns the mask of the elements that are finite: neither infinite nor NaN. Zeros and subnormal values are finite.",
+    "latex": "m_{\\text{res}, i} = \\operatorname{isfinite}(vd0_i)"
+  },
+  "isinf": {
+    "description": "Returns the mask of the elements that are infinite, $+\\infty$ or $-\\infty$.",
+    "latex": "m_{\\text{res}, i} = (|vd0_i| = \\infty)"
+  },
+  "isnan": {
+    "description": "Returns the mask of the elements that are NaN (quiet or signaling, of either sign).",
+    "latex": "m_{\\text{res}, i} = \\operatorname{isnan}(vd0_i)"
+  },
+  "ldexp": {
+    "description": "Multiplies each element by 2 to the power of the same lane of the second register, signed integers of the same size (`int32` for `float32`, `int64` for `float64`): $x \\cdot 2^n$ as `ldexp` in C, with a single rounding when the result is subnormal, `+-inf` beyond the largest value, `+-0` below the smallest one. `+-0`, `+-inf` and NaN are returned unchanged. Native on SVE (`fscale`), two instructions on AVX-512 (the conversion of `n`, then `vscalef`); elsewhere, the exponent field is replaced. With `getexp`, it scales a value by a power of 2 without a multiplication by a constant computed at run time. On NEON of ARMv7, which flushes the subnormals to zero, a subnormal input counts as 0 and a subnormal result is 0.",
+    "latex": "\\text{res}_i = vd0_i \\cdot 2^{vd1_i}"
+  },
+  "lo": {
+    "description": "Returns the lower half of a vector register as a register of the LMUL below (`m2` to `m1`, `m1` to `d2`, ...).",
+    "latex": "\\text{res}_i = vd0_i, \\quad 0 \\le i < N / 2"
+  },
+  "lo_k": {
+    "description": "Returns the lower half of a mask register as a mask of the LMUL below (`m2` to `m1`, `m1` to `d2`, ...).",
+    "latex": "m_{\\text{res}, i} = m_{0, i}, \\quad 0 \\le i < N / 2"
   },
   "load": {
     "description": "Loads elements from an aligned memory address into a vector register. The masked variants read only the memory of the active lanes: the memory of the inactive lanes can be out of bounds (the tail of an array).",
     "latex": "\\text{res}_i = \\text{p0}[i]"
+  },
+  "loadu": {
+    "description": "Loads elements from an unaligned memory address into a vector register. The masked variants read only the memory of the active lanes: the memory of the inactive lanes can be out of bounds (the tail of an array).",
+    "latex": "\\text{res}_i = \\text{p0}[i]"
+  },
+  "loadu_expand": {
+    "description": "Loads as many elements from `p0` (no alignment required) as there are active lanes (mask `vm0`) and puts them in the active lanes, in order; the inactive lanes are zero. Only these elements are read.",
+    "latex": "\\text{res}_i = vm0_i\\ ?\\ p0_{\\#\\{j < i \\mid vm0_j\\}} : 0"
   },
   "loadu_ff": {
     "description": "First-faulting load: loads the lanes from `p0` that can be read without a fault and writes their number `n` to `*s0` (when `s0` is not null: `NULL` in C, `nullptr` by default in C++). On every target, at least the first lane is read (`p0` must be accessible, as for any load), the next lanes never fault, $1 \\le n \\le N$, and the lanes after the first `n` are unspecified. `n` says how far the load could go without risk, not where the data ends: it can be lower than `N` while the memory after is readable. It reads a buffer whose length is unknown and whose end is marked in the data (the `0` of a string, a sentinel): the loop looks for the sentinel in the `n` lanes; when it is not there, the buffer goes on, so `p0 + n` is accessible and the loop continues from there. Native on RVV (`vle<n>ff`) and SVE (`ldff1` and the first-fault register): in practice the lanes up to the first one that would fault, though both architectures allow a core to stop earlier. Elsewhere, the lanes up to the end of the page of `p0`, of `MIPP_PAGE_SIZE` bytes (4096 by default, which can be raised to the page size of the machine, e.g. `-DMIPP_PAGE_SIZE=16384` on Apple Silicon): a load that crosses a page boundary is cut there, even when the next page is readable. For a pointer aligned on the size of its elements, this happens at most once per traversal: the next load starts at the beginning of a page, and the following ones never straddle two pages.",
@@ -464,10 +459,6 @@
     "description": "Loads $N$ structures of 4 fields ($4N$ elements, no alignment required; RGBA pixels) and separates the fields: `vd0`, `vd1`, `vd2` and `vd3` receive the fields 0 to 3, the lane $i$ of `vd{k}` being the element $4i + k$ (array of structures to structure of arrays, the inverse of `storeu_zip4`). The registers are written through pointers in C and references in C++. Native on NEON (`vld4q`), SVE (`svld4`) and RVV (`vlseg4e`; from LMUL 4, a strided load `vlse` per field); gathers elsewhere.",
     "latex": "vd0_i = \\text{p0}[4i],\\ vd1_i = \\text{p0}[4i + 1],\\ vd2_i = \\text{p0}[4i + 2],\\ vd3_i = \\text{p0}[4i + 3]"
   },
-  "loadu": {
-    "description": "Loads elements from an unaligned memory address into a vector register. The masked variants read only the memory of the active lanes: the memory of the inactive lanes can be out of bounds (the tail of an array).",
-    "latex": "\\text{res}_i = \\text{p0}[i]"
-  },
   "log": {
     "description": "Computes the natural (base-e) logarithm of each floating-point element. On the SIMD targets (measured on SSE, AVX and NEON), the relative error is below 2e-7 in `float32` and 3e-16 in `float64` (one unit in the last place), the subnormals included; the `float64` version uses the algorithm of fdlibm. The special values are the ones of the C library: $\\pm 0$ gives $-\\infty$, $+\\infty$ gives $+\\infty$, and a negative element or a NaN gives NaN. When every element is a positive normal number (the usual case), the subnormals and the special values are not looked at; otherwise, the computation is done again with the subnormals scaled, a few more operations for the whole register. On NEON of ARMv7, which flushes the subnormals to zero, a subnormal element counts as 0. The scalar target calls the C library.",
     "latex": "\\text{res}_i = \\ln(vd0_i)"
@@ -483,18 +474,6 @@
   "log2": {
     "description": "Computes the base-2 logarithm of each floating-point element, as $\\ln x / \\ln 2$. On the SIMD targets (measured on SSE, AVX and NEON), the relative error is below 2e-7 in `float32` and 3e-16 in `float64`, the subnormals included; the special values follow `log` (those of the C library: $\\pm 0$ gives $-\\infty$, $+\\infty$ gives $+\\infty$, a negative element or a NaN gives NaN). The scalar target calls the C library.",
     "latex": "\\text{res}_i = \\log_2(vd0_i)"
-  },
-  "ldexp": {
-    "description": "Multiplies each element by 2 to the power of the same lane of the second register, signed integers of the same size (`int32` for `float32`, `int64` for `float64`): $x \\cdot 2^n$ as `ldexp` in C, with a single rounding when the result is subnormal, `+-inf` beyond the largest value, `+-0` below the smallest one. `+-0`, `+-inf` and NaN are returned unchanged. Native on SVE (`fscale`), two instructions on AVX-512 (the conversion of `n`, then `vscalef`); elsewhere, the exponent field is replaced. With `getexp`, it scales a value by a power of 2 without a multiplication by a constant computed at run time. On NEON of ARMv7, which flushes the subnormals to zero, a subnormal input counts as 0 and a subnormal result is 0.",
-    "latex": "\\text{res}_i = vd0_i \\cdot 2^{vd1_i}"
-  },
-  "lo": {
-    "description": "Returns the lower half of a vector register as a register of the LMUL below (`m2` to `m1`, `m1` to `d2`, ...).",
-    "latex": "\\text{res}_i = vd0_i, \\quad 0 \\le i < N / 2"
-  },
-  "lo_k": {
-    "description": "Returns the lower half of a mask register as a mask of the LMUL below (`m2` to `m1`, `m1` to `d2`, ...).",
-    "latex": "m_{\\text{res}, i} = m_{0, i}, \\quad 0 \\le i < N / 2"
   },
   "lshift": {
     "description": "Shifts each element left by the number of bits of the same lane of the second register (from 0 to the number of bits of the type minus 1; any other count is undefined behavior). The shift by the same count for every lane is `lshift_vs` (`mipp::lshift(vd0, s0)` in C++). `lshift_vs` also accepts the floating-point types: their bits are shifted as an integer of the same size.",
@@ -519,6 +498,10 @@
   "mul": {
     "description": "Multiplies two vector registers element-wise. The integer multiplications keep the low bits of the product (modulo $2^n$).",
     "latex": "\\text{res}_i = vd0_i \\cdot vd1_i"
+  },
+  "mulhi": {
+    "description": "Multiplies two integer registers element-wise and returns the upper half of each product, of $2n$ bits: $(a \\cdot b) \\gg n$, with $n$ the number of bits of the type (the lower half is `mul`). The product is signed for the signed types, unsigned for the unsigned ones. It is the multiplication of the fixed-point formats and of the division by a constant.",
+    "latex": "\\text{res}_i = \\left\\lfloor \\frac{vd0_i \\cdot vd1_i}{2^n} \\right\\rfloor"
   },
   "ncvt": {
     "description": "Narrowing conversion: converts each element to the type twice as narrow, keeping the lanes in a register one LMUL below. The integers keep their low bits (modulo $2^n$: `70000` gives `4464` in `int16`), without saturation (`ncvts` saturates). A `float64` is rounded to the nearest `float32`, and a value out of its range gives $\\pm\\infty$.",
@@ -568,6 +551,10 @@
     "description": "`permute` in each block of 128 bits: lane $i$ receives the lane `vd1[i]` of its block (indices below the number of lanes of a block; x86 `vpermilps`, `pshufb`).",
     "latex": "\\text{res}_{b+l} = vd0_{b + vd1_{b+l}}"
   },
+  "popcount": {
+    "description": "Counts the bits set to 1 in each integer element (population count). The count is returned in an element of the same type.",
+    "latex": "\\text{res}_i = \\operatorname{popcount}(vd0_i)"
+  },
   "pow": {
     "description": "Computes the first vector register raised to the power of the second element-wise. On the SIMD targets (measured on SSE, AVX and NEON), it is computed as $e^{y \\ln x}$: a zero base gives 0 or $+\\infty$ by the sign of $y$, and the infinities and NaN follow the C library, except `pow(0, 0)`, `pow(1, \\pm\\infty)` and `pow(1, NaN)`, which give NaN instead of 1; a negative base gives NaN, even with an integer exponent (`pow(-2, 3)`). The relative error grows with $|y \\ln x|$ (the error of $\\ln x$ is multiplied by it): below 5e-6 in `float32` and 1e-14 in `float64` for results between 1e-17 and 1e17. On the unsigned types, the integer power wraps around (modulo $2^n$) and `pow(0, 0)` is 1.",
     "latex": "\\text{res}_i = vd0_i^{vd1_i}"
@@ -575,6 +562,10 @@
   "pow2": {
     "description": "Computes 2 raised to the power of each vector element. On the SIMD targets (measured on SSE, AVX and NEON), the relative error is below 2e-7 in `float32` and 3e-16 in `float64` (one unit in the last place): $2^x = 2^n \\, 2^f$ with $n$ the nearest integer and $f = x - n$, both exact, $2^f$ by the polynomial of `exp`, and an integer $x$ gives an exact power of 2. The special values are the ones of the C library: $+\\infty$ from $x = 128$ / $1024$, the subnormals below $x = -126$ / $-1022$ and 0 from $-150$ / $-1075$, $-\\infty$ gives 0 and a NaN gives NaN. On the unsigned types, the result is `1 << x`: 0 when $x$ is at least the number of bits of the type, undefined from $x = 64$.",
     "latex": "\\text{res}_i = 2^{vd0_i}"
+  },
+  "rcp": {
+    "description": "Computes an estimate of the reciprocal of each floating-point element ($1 / a$). Its precision is the one of the instruction of the target: about two significant digits with the 7- or 8-bit estimates of NEON, SVE and RVV, three with the 12 bits of SSE and AVX (`float32`), four with the 14 bits of AVX-512, and the exact value for `float64` on SSE and AVX (a division). Divide by `div` when the last digits matter.",
+    "latex": "\\text{res}_i = \\frac{1}{vd0_i}"
   },
   "reverse": {
     "description": "Reverses the order of the lanes of the register (of the whole LMUL group).",
@@ -591,6 +582,22 @@
   "rotate_b128": {
     "description": "`rotate` in each block of 128 bits ($0 \\le s0 < B$, with $B$ the number of lanes of a block).",
     "latex": "\\text{res}_{b+l} = vd0_{b + (l + s0) \\bmod n_b}"
+  },
+  "rotl": {
+    "description": "Rotates the bits of each integer element left by the number of bits of the same lane of the second register: the bits that leave on the left enter on the right. The count is taken modulo the number of bits $n$ of the type. Not to be confused with `rotate`, which rotates the lanes of a register.",
+    "latex": "\\text{res}_i = \\operatorname{rotl}(vd0_i, vd1_i \\bmod n)"
+  },
+  "rotl_vs": {
+    "description": "Rotates the bits of every element left by the same number of bits `s0`, taken modulo the number of bits $n$ of the type (scalar form `vs` of `rotl`; `mipp::rotl(vd0, s0)` in C++).",
+    "latex": "\\text{res}_i = \\operatorname{rotl}(vd0_i, s0 \\bmod n)"
+  },
+  "rotr": {
+    "description": "Rotates the bits of each integer element right by the number of bits of the same lane of the second register: the bits that leave on the right enter on the left. The count is taken modulo the number of bits $n$ of the type. Not to be confused with `rotate`, which rotates the lanes of a register.",
+    "latex": "\\text{res}_i = \\operatorname{rotr}(vd0_i, vd1_i \\bmod n)"
+  },
+  "rotr_vs": {
+    "description": "Rotates the bits of every element right by the same number of bits `s0`, taken modulo the number of bits $n$ of the type (scalar form `vs` of `rotr`; `mipp::rotr(vd0, s0)` in C++).",
+    "latex": "\\text{res}_i = \\operatorname{rotr}(vd0_i, s0 \\bmod n)"
   },
   "round": {
     "description": "Rounds each floating-point element to the nearest integer. A tie is rounded away from zero, as the C function `round`: `2.5` gives `3` and `-2.5` gives `-3`. The rounding of a tie to the even integer is `roundeven`. The sign of a zero result depends on the target: `-0.3` and `-0.0` give `-0.0` on NEON, SVE and the scalar target, and `+0.0` on SSE, AVX, AVX-512 and RVV. The integers are returned unchanged.",
@@ -708,6 +715,18 @@
     "description": "Stores vector elements into an aligned memory address.",
     "latex": "\\text{p0}[i] = vd0_i"
   },
+  "storent": {
+    "description": "Stores a vector register to aligned memory with a non-temporal hint: the data bypasses the caches when the target allows it, for the large arrays that are written once and not read soon (the caches keep the data that is reused). The address must be aligned as for `store`. On x86, the non-temporal stores are weakly ordered: call `mipp_storent_fence()` / `mipp::storent_fence()` before another thread reads the data. Where the target has no such store (NEON with GCC, RVV), it is an ordinary `store`.",
+    "latex": "\\text{mem}[p_0 + i] = vd0_i"
+  },
+  "storeu": {
+    "description": "Stores vector elements into an unaligned memory address.",
+    "latex": "\\text{p0}[i] = vd0_i"
+  },
+  "storeu_compress": {
+    "description": "Stores the active lanes of `vd0` (mask `vm0`), in order, at `p0` (no alignment required) and returns their number. Exactly this number of elements is written.",
+    "latex": "p0_k = vd0_{i_k},\\ \\text{res} = \\#\\{i \\mid vm0_i \\neq 0\\}"
+  },
   "storeu_strided": {
     "description": "Stores a register to memory with a constant stride: the lane i goes to `p0[i * s0]`, `s0` a positive number of elements (`s0 = 1` is `storeu`). Only these `N` elements are written: the ones between them are left unchanged. `s0` must be positive: `s0 = 0` (every lane to the same element, the value that remains would depend on the target) and the negative strides are undefined behavior. Native on RVV (`vsse`); a scatter on SVE and on the other targets for the 32-bit and 64-bit types; an element by element copy otherwise.",
     "latex": "p0[i \\cdot s0] = vd0_i"
@@ -728,9 +747,9 @@
     "description": "Stores `vd0`, `vd1`, `vd2` and `vd3` as $N$ structures of 4 fields ($4N$ elements, no alignment required): the lane $i$ of `vd{k}` goes to the element $4i + k$ (structure of arrays to array of structures, the inverse of `loadu_unzip4`). Native on NEON (`vst4q`), SVE (`svst4`) and RVV (`vsseg4e`; from LMUL 4, a strided store `vsse` per field); scatters elsewhere.",
     "latex": "\\text{p0}[4i] = vd0_i,\\ \\text{p0}[4i + 1] = vd1_i,\\ \\text{p0}[4i + 2] = vd2_i,\\ \\text{p0}[4i + 3] = vd3_i"
   },
-  "storeu": {
-    "description": "Stores vector elements into an unaligned memory address.",
-    "latex": "\\text{p0}[i] = vd0_i"
+  "storeuf_compress": {
+    "description": "`storeu_compress` that may write a whole register: the active lanes of `vd0` at `p0`, then up to $N - c$ unspecified elements, with $c$ the number of active lanes (the memory of $N$ elements from `p0` must be writable). Faster than `storeu_compress` without a native masked store: a filter loop overwrites the unspecified elements with the next call (keep $N$ elements of margin at the end of the output).",
+    "latex": "p0_k = vd0_{i_k},\\ \\text{res} = \\#\\{i \\mid vm0_i \\neq 0\\}"
   },
   "sub": {
     "description": "Subtracts the second vector register from the first element-wise. The integer subtractions wrap around (modulo $2^n$); `subs` saturates instead.",
@@ -768,13 +787,9 @@
     "description": "Truncates each floating-point element toward zero: `-2.7` gives `-2`. The integers are returned unchanged.",
     "latex": "\\text{res}_i = \\operatorname{trunc}(vd0_i)"
   },
-  "unziplo": {
-    "description": "Even lanes of the concatenation of the two registers: `vd0[0]`, `vd0[2]`... then `vd1[0]`, `vd1[2]`... (with `lo` / `hi`, the even lanes of a register of twice the LMUL; ARM `uzp1`).",
-    "latex": "\\text{res}_i = (vd0 \\| vd1)_{2i}"
-  },
-  "unziplo_b128": {
-    "description": "`unziplo` in each block of 128 bits (x86 `shufps` with the even lanes).",
-    "latex": "\\text{res}_{b+l} = (vd0_b \\| vd1_b)_{2l}"
+  "unzip": {
+    "description": "Separates the even and the odd lanes: the even lanes in the lower half, the odd lanes in the upper half (interleaved to planar layout).",
+    "latex": "\\text{res}_k = vd0_{2k},\\ \\text{res}_{N/2+k} = vd0_{2k+1}"
   },
   "unziphi": {
     "description": "Odd lanes of the concatenation of the two registers: `vd0[1]`, `vd0[3]`... then `vd1[1]`, `vd1[3]`... (ARM `uzp2`).",
@@ -784,36 +799,17 @@
     "description": "`unziphi` in each block of 128 bits.",
     "latex": "\\text{res}_{b+l} = (vd0_b \\| vd1_b)_{2l+1}"
   },
+  "unziplo": {
+    "description": "Even lanes of the concatenation of the two registers: `vd0[0]`, `vd0[2]`... then `vd1[0]`, `vd1[2]`... (with `lo` / `hi`, the even lanes of a register of twice the LMUL; ARM `uzp1`).",
+    "latex": "\\text{res}_i = (vd0 \\| vd1)_{2i}"
+  },
+  "unziplo_b128": {
+    "description": "`unziplo` in each block of 128 bits (x86 `shufps` with the even lanes).",
+    "latex": "\\text{res}_{b+l} = (vd0_b \\| vd1_b)_{2l}"
+  },
   "wcvt": {
     "description": "Widening conversion: converts each element to the type twice as wide (`int8` to `int16`, ..., `uint32` to `uint64`, `float32` to `float64`), exactly (sign or zero extension for the integers); the result has the next LMUL up (the inverse of `ncvt`).",
     "latex": "\\text{res}_i = (T_{\\text{wide}}) vd0_i"
-  },
-  "dot2": {
-    "description": "Dot products of pairs of 16-bit elements accumulated in 32 bits: each 32-bit lane $i$ of the accumulator `vd0` receives $a_{2i} b_{2i} + a_{2i+1} b_{2i+1}$, the products of the two 16-bit lanes of `vd1` and `vd2` at the same place (the registers have the same size: the accumulator has half as many lanes). Computed modulo $2^{32}$, without saturation. On x86: `vpdpwssd` (`int16`) with AVX-512 VNNI (and VL on 256 bits) or AVX-VNNI, `vpdpwuud` (`uint16`) with AVX-VNNI-INT16 or AVX10.2 (also on 512 bits), `pmaddwd` then an addition otherwise (`int16`); on AArch64, `vmull` and `vpaddq`; elsewhere, the two 16-bit halves of each 32-bit lane extended, multiplied and added.",
-    "latex": "\\text{res}_i = vd0_i + \\sum_{k=0}^{1} vd1_{2i+k} \\, vd2_{2i+k}",
-    "variants": {
-      "maskm": "the mask has the type of the accumulator `vd0` (one lane per 32-bit lane of the result): the active lanes are computed; the inactive lanes keep the value of `vd0` (nothing is accumulated).",
-      "maskz": "the mask has the type of the accumulator `vd0` (one lane per 32-bit lane of the result): the active lanes are computed; the inactive lanes are set to 0.",
-      "masks": "the mask has the type of the accumulator `vd0` (one lane per 32-bit lane of the result): the active lanes are computed; the inactive lanes take the value of `vdsrc`."
-    }
-  },
-  "dot4": {
-    "description": "Dot products of groups of four 8-bit elements accumulated in 32 bits: each 32-bit lane $i$ of the accumulator `vd0` receives $\\sum_{k=0}^{3} a_{4i+k} b_{4i+k}$, the products of the four 8-bit lanes of `vd1` and `vd2` at the same place (the registers have the same size: the accumulator has four times fewer lanes). Both operands are signed (`int8` to `int32`) or both unsigned (`uint8` to `uint32`); `dot4us` mixes an unsigned and a signed operand. Computed modulo $2^{32}$, without saturation. Native on NEON with the dot product extension (`sdot` / `udot`, ARMv8.4 and the Apple chips), on SVE, and on x86 with AVX-VNNI-INT8 (`vpdpbssd` / `vpdpbuud`, 256 bits) or AVX10.2 (256 and 512 bits); with AVX-512 VNNI or AVX-VNNI, two `vpdpbusd` (the product of unsigned by signed bytes, with an operand shifted by 128 and the correction of its sum); two `pmaddwd` on the even and odd bytes otherwise (SSE2, AVX2, AVX-512 BW); elsewhere (as NEON without the extension and RVV), the four bytes of each 32-bit lane extended, multiplied and added.",
-    "latex": "\\text{res}_i = vd0_i + \\sum_{k=0}^{3} vd1_{4i+k} \\, vd2_{4i+k}",
-    "variants": {
-      "maskm": "the mask has the type of the accumulator `vd0` (one lane per 32-bit lane of the result): the active lanes are computed; the inactive lanes keep the value of `vd0` (nothing is accumulated).",
-      "maskz": "the mask has the type of the accumulator `vd0` (one lane per 32-bit lane of the result): the active lanes are computed; the inactive lanes are set to 0.",
-      "masks": "the mask has the type of the accumulator `vd0` (one lane per 32-bit lane of the result): the active lanes are computed; the inactive lanes take the value of `vdsrc`."
-    }
-  },
-  "dot4us": {
-    "description": "`dot4` with an unsigned operand `vd1` (`uint8`) and a signed operand `vd2` (`int8`), accumulated in `int32`: the form of the quantized neural networks (unsigned activations, signed weights), and the only 8-bit dot product of the AVX-512 VNNI and AVX-VNNI extensions of x86 (`vpdpbusd`). Computed modulo $2^{32}$, without saturation.",
-    "latex": "\\text{res}_i = vd0_i + \\sum_{k=0}^{3} vd1_{4i+k} \\, vd2_{4i+k}",
-    "variants": {
-      "maskm": "the mask has the type of the accumulator `vd0` (one lane per 32-bit lane of the result): the active lanes are computed; the inactive lanes keep the value of `vd0` (nothing is accumulated).",
-      "maskz": "the mask has the type of the accumulator `vd0` (one lane per 32-bit lane of the result): the active lanes are computed; the inactive lanes are set to 0.",
-      "masks": "the mask has the type of the accumulator `vd0` (one lane per 32-bit lane of the result): the active lanes are computed; the inactive lanes take the value of `vdsrc`."
-    }
   },
   "wmul": {
     "description": "Widening multiplication: the product of two registers element-wise, in the type twice as wide, so without overflow nor rounding (`int16` x `int16` gives the exact `int32` product, `float32` x `float32` the exact `float64` one); the result has the next LMUL up, as `wcvt`. It is `mul(wcvt(a), wcvt(b))`, in a single instruction on RVV (`vwmul`, `vfwmul`), and in one `vmull` per half of the result on NEON for the integer types.",
@@ -834,6 +830,10 @@
   "xorsign": {
     "description": "Negates each element of the first register where the sign bit of the element of the second register is set (negative values, and also `-0.0` and the negative NaN for the floating-point types).",
     "latex": "\\text{res}_i = \\begin{cases} -vd0_i & \\text{if } \\operatorname{signbit}(vd1_i) \\\\ vd0_i & \\text{otherwise} \\end{cases}"
+  },
+  "zip": {
+    "description": "Interleaves the two halves of the register: the lane $2k$ receives the lane $k$, the lane $2k+1$ the lane $N/2 + k$ (planar to interleaved layout; the inverse of `unzip`).",
+    "latex": "\\text{res}_{2k} = vd0_k,\\ \\text{res}_{2k+1} = vd0_{N/2+k}"
   },
   "ziphi": {
     "description": "Interleaves the lanes of the upper halves of the two registers: `vd0[N/2]`, `vd1[N/2]`, `vd0[N/2+1]`... (the second half of `zip`).",

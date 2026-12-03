@@ -79,6 +79,15 @@
             "{{ isa.prefix }}ld1_gather_u64index_{{ isa_dt_par.data_ext }}(vm0.vm, p0, {{ isa.prefix }}unpklo_u64(vd0.vd));"
         ]
     },
+    "insert_dup_m": {
+        "format": "long",
+        "code": [
+            "{% set b = dt_par.n_bits %}{% set u = 'u' ~ b %}// s0 broadcast in the lane whose index is s1 (merging dup)",
+            "%vd<tp>% res;",
+            "res.vd = svdup_n_{{ isa_dt_par.data_ext }}_m(vd0.vd, svcmpeq_n_{{ u }}(svptrue_b{{ b }}(), svindex_{{ u }}(0, 1), (uint{{ b }}_t)s1), s0);",
+            "return res;"
+        ]
+    },
     "iota_float": {
         "format": "long",
         "code": [
@@ -105,10 +114,6 @@
             "res.vd = {{ isa.prefix }}sel_{{ isa_dt_par.data_ext }}(vm0.vm, {{ isa.prefix }}ld1_{{ isa_dt_par.data_ext }}(vm0.vm, ({{ isa_dt_par.to_ptr }}*) p0), vdsrc.vd);",
             "return res;"
         ]
-    },
-    "store_strided": {
-        "format": "short",
-        "code": "{{ isa.prefix }}st1_scatter_s{{ dt_par.n_bits }}index_{{ isa_dt_par.data_ext }}(svptrue_{{ isa_dt_par.data_ext_logi }}(), p0, {{ isa.prefix }}index_s{{ dt_par.n_bits }}(0, s0), vd0.vd);"
     },
     "logic_2_z": {
         "format": "long",
@@ -319,6 +324,10 @@
             "return res;"
         ]
     },
+    "store_strided": {
+        "format": "short",
+        "code": "{{ isa.prefix }}st1_scatter_s{{ dt_par.n_bits }}index_{{ isa_dt_par.data_ext }}(svptrue_{{ isa_dt_par.data_ext_logi }}(), p0, {{ isa.prefix }}index_s{{ dt_par.n_bits }}(0, s0), vd0.vd);"
+    },
     "store_z": {
         "format": "long",
         "code": [
@@ -338,15 +347,6 @@
         "code": [
             "%vd<tr>% res;",
             "res.vd = {% if dt_par.category == 'uint' %}svdup_n_u{{ dt_par.n_bits }}_z(vm0.vm, (uint{{ dt_par.n_bits }}_t)-1){% else %}svreinterpret_{{ isa_dt_par.data_ext }}_u{{ dt_par.n_bits }}(svdup_n_u{{ dt_par.n_bits }}_z(vm0.vm, (uint{{ dt_par.n_bits }}_t)-1)){% endif %};",
-            "return res;"
-        ]
-    },
-    "insert_dup_m": {
-        "format": "long",
-        "code": [
-            "{% set b = dt_par.n_bits %}{% set u = 'u' ~ b %}// s0 broadcast in the lane whose index is s1 (merging dup)",
-            "%vd<tp>% res;",
-            "res.vd = svdup_n_{{ isa_dt_par.data_ext }}_m(vd0.vd, svcmpeq_n_{{ u }}(svptrue_b{{ b }}(), svindex_{{ u }}(0, 1), (uint{{ b }}_t)s1), s0);",
             "return res;"
         ]
     }

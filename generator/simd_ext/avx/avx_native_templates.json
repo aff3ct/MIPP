@@ -89,6 +89,10 @@
         "format": "short",
         "code": "{{ isa.prefix }}_{{ instr_name }}(vd0.vd);"
     },
+    "dot_acc3": {
+        "format": "short",
+        "code": "{{ isa.prefix }}_{{ instr_name }}(vd0.vd, vd1.vd, vd2.vd);"
+    },
     "floor_float": {
         "format": "short",
         "code": "{{ isa.prefix }}_{{ instr_name }}_{{ isa_dt_par.data_ext }}(vd0.vd, (_MM_FROUND_TO_NEG_INF | _MM_FROUND_NO_EXC));"
@@ -472,10 +476,6 @@
     "trunc_float": {
         "format": "short",
         "code": "{{ isa.prefix }}_{{ instr_name }}_{{ isa_dt_par.data_ext }}(vd0.vd,(_MM_FROUND_TO_ZERO |_MM_FROUND_NO_EXC));"
-    },
-    "dot_acc3": {
-        "format": "short",
-        "code": "{{ isa.prefix }}_{{ instr_name }}(vd0.vd, vd1.vd, vd2.vd);"
     },
     "wpadd_madd": {
         "format": "short",

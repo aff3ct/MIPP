@@ -629,6 +629,13 @@
             "template": "hmul_float"
         }
     ],
+    "insert": [
+        {
+            "instr_name": "vmv.s.x + vslideup",
+            "datatypes": "all_datatypes",
+            "template": "insert_slideup"
+        }
+    ],
     "iota": [
         {
             "instr_name": "vid",
@@ -1051,13 +1058,6 @@
                 "uint16"
             ],
             "template": "rea_ziplo"
-        }
-    ],
-    "insert": [
-        {
-            "instr_name": "vmv.s.x + vslideup",
-            "datatypes": "all_datatypes",
-            "template": "insert_slideup"
         }
     ]
 }

@@ -120,6 +120,46 @@
             "variant": "z"
         }
     ],
+    "dot2": [
+        {
+            "instr_name": "dot2",
+            "datatypes": [
+                "int16,int32"
+            ],
+            "template": "dot2_madd",
+            "if": "defined(__AVX512BW__) && !(defined(__AVX512VNNI__))"
+        }
+    ],
+    "dot4": [
+        {
+            "instr_name": "dpbusd_epi32",
+            "datatypes": [
+                "int8,int32",
+                "uint8,uint32"
+            ],
+            "template": "dot4_vnni",
+            "if": "defined(__AVX512VNNI__) && !defined(__AVX10_2__)"
+        },
+        {
+            "instr_name": "dot4",
+            "datatypes": [
+                "int8,int32",
+                "uint8,uint32"
+            ],
+            "template": "dot4_madd",
+            "if": "defined(__AVX512BW__) && !(defined(__AVX512VNNI__)) && !defined(__AVX10_2__)"
+        }
+    ],
+    "dot4us": [
+        {
+            "instr_name": "dot4us",
+            "datatypes": [
+                "uint8,int32"
+            ],
+            "template": "dot4_madd",
+            "if": "defined(__AVX512BW__) && !(defined(__AVX512VNNI__))"
+        }
+    ],
     "fmadd": [
         {
             "instr_name": "fmadd",
@@ -349,6 +389,16 @@
             ],
             "template": "reduce_shift",
             "if": "defined(__AVX512BW__)"
+        }
+    ],
+    "insert": [
+        {
+            "instr_name": "vbroadcastss / vbroadcastsd (masked)",
+            "datatypes": [
+                "float32",
+                "float64"
+            ],
+            "template": "insert_mask_broadcast"
         }
     ],
     "ldexp": [
@@ -899,56 +949,6 @@
             ],
             "template": "rea_perm2_64_maskz",
             "variant": "z"
-        }
-    ],
-    "dot2": [
-        {
-            "instr_name": "dot2",
-            "datatypes": [
-                "int16,int32"
-            ],
-            "template": "dot2_madd",
-            "if": "defined(__AVX512BW__) && !(defined(__AVX512VNNI__))"
-        }
-    ],
-    "dot4": [
-        {
-            "instr_name": "dpbusd_epi32",
-            "datatypes": [
-                "int8,int32",
-                "uint8,uint32"
-            ],
-            "template": "dot4_vnni",
-            "if": "defined(__AVX512VNNI__) && !defined(__AVX10_2__)"
-        },
-        {
-            "instr_name": "dot4",
-            "datatypes": [
-                "int8,int32",
-                "uint8,uint32"
-            ],
-            "template": "dot4_madd",
-            "if": "defined(__AVX512BW__) && !(defined(__AVX512VNNI__)) && !defined(__AVX10_2__)"
-        }
-    ],
-    "dot4us": [
-        {
-            "instr_name": "dot4us",
-            "datatypes": [
-                "uint8,int32"
-            ],
-            "template": "dot4_madd",
-            "if": "defined(__AVX512BW__) && !(defined(__AVX512VNNI__))"
-        }
-    ],
-    "insert": [
-        {
-            "instr_name": "vbroadcastss / vbroadcastsd (masked)",
-            "datatypes": [
-                "float32",
-                "float64"
-            ],
-            "template": "insert_mask_broadcast"
         }
     ]
 }

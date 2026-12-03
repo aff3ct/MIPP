@@ -519,6 +519,17 @@
             "template": "div4_int"
         }
     ],
+    "dot4": [
+        {
+            "instr_name": "dot",
+            "datatypes": [
+                "int8,int32",
+                "uint8,uint32"
+            ],
+            "template": "dot4_dot",
+            "if": "defined(__ARM_FEATURE_DOTPROD)"
+        }
+    ],
     "dupeven": [
         {
             "instr_name": "trn1q",
@@ -1599,17 +1610,6 @@
             "datatypes": "all_datatypes",
             "template": "rea_2",
             "if": "defined(__aarch64__)"
-        }
-    ],
-    "dot4": [
-        {
-            "instr_name": "dot",
-            "datatypes": [
-                "int8,int32",
-                "uint8,uint32"
-            ],
-            "template": "dot4_dot",
-            "if": "defined(__ARM_FEATURE_DOTPROD)"
         }
     ]
 }
