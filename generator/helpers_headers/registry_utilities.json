@@ -13,16 +13,16 @@
           "int mipp_is_aligned(const void* p);"
         ],
         "cpp": [
-          "constexpr std::size_t required_alignment();",
-          "template <typename T> T* malloc(std::size_t n);",
-          "void free(void* p);",
-          "bool is_aligned(const void* p);"
+          "template <ISA ISA_TYPE = DEFAULT_ISA> constexpr std::size_t required_alignment();",
+          "template <typename T, ISA ISA_TYPE = DEFAULT_ISA> T* malloc(std::size_t n);",
+          "template <ISA ISA_TYPE = DEFAULT_ISA> void free(void* p);",
+          "template <ISA ISA_TYPE = DEFAULT_ISA> bool is_aligned(const void* p);"
         ],
         "obj": [
-          "constexpr std::size_t required_alignment();",
-          "template <typename T> T* malloc(std::size_t n);",
-          "void free(void* p);",
-          "bool is_aligned(const void* p);"
+          "template <ISA ISA_TYPE = DEFAULT_ISA> constexpr std::size_t required_alignment();",
+          "template <typename T, ISA ISA_TYPE = DEFAULT_ISA> T* malloc(std::size_t n);",
+          "template <ISA ISA_TYPE = DEFAULT_ISA> void free(void* p);",
+          "template <ISA ISA_TYPE = DEFAULT_ISA> bool is_aligned(const void* p);"
         ]
       },
       "headers": {"c99": "mipp/c/utils.h", "cpp": "mipp/cpp/utils.hpp", "obj": "mipp/obj/utils.hpp"},
@@ -31,16 +31,16 @@
     {
       "name": "vector",
       "label": "allocator / vector",
-      "description": "Standard allocator aligned on `MIPP_REQUIRED_ALIGNMENT`, and `std::vector` whose `data()` is aligned for `load` / `store`.",
+      "description": "Standard allocator aligned on the registers of the ISA (`MIPP_REQUIRED_ALIGNMENT` for the target), and `std::vector` whose `data()` is aligned for `load` / `store`.",
       "apis": {
         "c99": [],
         "cpp": [
-          "template <typename T> struct allocator;",
-          "template <typename T> using vector = std::vector<T, allocator<T>>;"
+          "template <typename T, ISA ISA_TYPE = DEFAULT_ISA> struct allocator;",
+          "template <typename T, ISA ISA_TYPE = DEFAULT_ISA> using vector = std::vector<T, allocator<T, ISA_TYPE>>;"
         ],
         "obj": [
-          "template <typename T> struct allocator;",
-          "template <typename T> using vector = std::vector<T, allocator<T>>;"
+          "template <typename T, ISA ISA_TYPE = DEFAULT_ISA> struct allocator;",
+          "template <typename T, ISA ISA_TYPE = DEFAULT_ISA> using vector = std::vector<T, allocator<T, ISA_TYPE>>;"
         ]
       },
       "headers": {"cpp": "mipp/cpp/utils.hpp", "obj": "mipp/obj/utils.hpp"},
@@ -56,12 +56,12 @@
           "void mipp_prefetchw(const void* p);"
         ],
         "cpp": [
-          "void prefetch(const void* p);",
-          "void prefetchw(const void* p);"
+          "template <ISA ISA_TYPE = DEFAULT_ISA> void prefetch(const void* p);",
+          "template <ISA ISA_TYPE = DEFAULT_ISA> void prefetchw(const void* p);"
         ],
         "obj": [
-          "void prefetch(const void* p);",
-          "void prefetchw(const void* p);"
+          "template <ISA ISA_TYPE = DEFAULT_ISA> void prefetch(const void* p);",
+          "template <ISA ISA_TYPE = DEFAULT_ISA> void prefetchw(const void* p);"
         ]
       },
       "headers": {"c99": "mipp/c/utils.h", "cpp": "mipp/cpp/utils.hpp", "obj": "mipp/obj/utils.hpp"},
@@ -76,10 +76,10 @@
           "void mipp_storent_fence(void);"
         ],
         "cpp": [
-          "void storent_fence();"
+          "template <ISA ISA_TYPE = DEFAULT_ISA> void storent_fence();"
         ],
         "obj": [
-          "void storent_fence();"
+          "template <ISA ISA_TYPE = DEFAULT_ISA> void storent_fence();"
         ]
       },
       "headers": {"c99": "mipp/c/utils.h", "cpp": "mipp/cpp/utils.hpp", "obj": "mipp/obj/utils.hpp"},
@@ -97,12 +97,12 @@
           "void mipp_fdump_k_<type>[_<lmul>](FILE* f, vm_<type>[_<lmul>]_t m);"
         ],
         "cpp": [
-          "template <typename T, int LMUL = 1> std::ostream& dump(const vd<T, LMUL>& r, std::ostream& os = std::cout);",
-          "template <typename T, int LMUL = 1> std::ostream& dump_k(const vm<T, LMUL>& m, std::ostream& os = std::cout);"
+          "template <typename T, int LMUL = 1, ISA ISA_TYPE = DEFAULT_ISA> std::ostream& dump(const vd<T, LMUL, ISA_TYPE>& r, std::ostream& os = std::cout);",
+          "template <typename T, int LMUL = 1, ISA ISA_TYPE = DEFAULT_ISA> std::ostream& dump_k(const vm<T, LMUL, ISA_TYPE>& m, std::ostream& os = std::cout);"
         ],
         "obj": [
-          "template <typename T, int LMUL> std::ostream& operator<<(std::ostream& os, const Vd<T, LMUL>& r);",
-          "template <typename T, int LMUL> std::ostream& operator<<(std::ostream& os, const Vm<T, LMUL>& m);"
+          "template <typename T, int LMUL, ISA ISA_TYPE> std::ostream& operator<<(std::ostream& os, const Vd<T, LMUL, ISA_TYPE>& r);",
+          "template <typename T, int LMUL, ISA ISA_TYPE> std::ostream& operator<<(std::ostream& os, const Vm<T, LMUL, ISA_TYPE>& m);"
         ]
       },
       "headers": {"c99": "mipp/c/utils.h", "cpp": "mipp/cpp/utils.hpp", "obj": "mipp/obj/utils.hpp"},
@@ -116,8 +116,8 @@
         "c99": [],
         "cpp": [],
         "obj": [
-          "template <typename T, int LMUL, typename OP> T reduce(const Vd<T, LMUL>& r, OP op);",
-          "template <typename T, int LMUL = 1, typename OP> T reduce(const T* data, std::size_t n, OP op);",
+          "template <typename T, int LMUL, ISA ISA_TYPE, typename OP> T reduce(const Vd<T, LMUL, ISA_TYPE>& r, OP op);",
+          "template <typename T, int LMUL = 1, ISA ISA_TYPE = DEFAULT_ISA, typename OP> T reduce(const T* data, std::size_t n, OP op);",
           "struct op::add; // and mul, min, max, andb, orb, xorb"
         ]
       },
@@ -184,8 +184,8 @@
       "description": "Prints the target to `stdout`: OS, compiler, active SIMD extension and size of the registers.",
       "apis": {
         "c99": ["void mipp_info(void);"],
-        "cpp": ["void info();"],
-        "obj": ["void info();"]
+        "cpp": ["template <ISA ISA_TYPE = DEFAULT_ISA> void info();"],
+        "obj": ["template <ISA ISA_TYPE = DEFAULT_ISA> void info();"]
       },
       "headers": {"c99": "mipp.h", "cpp": "mipp.hpp", "obj": "mipp_obj.hpp"},
       "doc": "user/getting_started.md#4-architecture-introspection-mipp_info"
