@@ -119,7 +119,7 @@ The third template parameter `ISA_TYPE` defaults to `mipp::DEFAULT_ISA`, which i
 Selecting an ISA does not make its implementation available: `mipp.h`, `mipp.hpp` and the headers of `mipp/c/` and `mipp/cpp/` only include the implementation of the target. The functions of another ISA come from its own public headers, which have the layout of the [granular headers](headers_and_compile_time.md) with the name of the ISA after the API: `<mipp/cpp/scalar/fun/add.hpp>`, `<mipp/c/avx/fun/u/m1/add.h>`, `<mipp/cpp/sse/cat/arithmetic.hpp>`. Two kinds of ISA can be included this way, and any other one stops the compilation with an error:
 
 - the scalar ISA (`scalar`), on every target: MIPP's unit tests compare each function to its scalar implementation this way;
-- the ISAs that the target is built on: `sse` and `avx` on AVX-512, `sse` on AVX, `neon` on SVE.
+- the ISAs that the target is built on: `sse` and `avx` on AVX-512, `sse` on AVX, `neon` on SVE. Their headers are only generated with `./gen_mipp_headers.py --multi-isa-headers`, which defines `MIPP_MULTI_ISA_HEADERS` ([Headers of Another ISA](headers_and_compile_time.md#22-headers-of-another-isa)).
 
 On AVX-512 and AVX, the [half-vector](vector_types_and_lmul.md#half-vectors) is the register of the ISA below: `mipp::vd<float, -2>` is `mipp::vd<float, 1, mipp::ISA::AVX>` on AVX-512. The functions of the half-vectors are therefore the functions of that ISA, and a register moves from one to the other without a conversion (`mipp::lo(v)` is an AVX register). A function that returns the LMUL above gives a register of the target when it is called on registers of the ISA below: on AVX-512, `mipp::combine` of two AVX registers is an AVX-512 register, as are `mipp::wcvt_int64` of an AVX register and `mipp::gather` of 64-bit lanes with 32-bit indices in an AVX register. On SVE the half-vector is a type of its own, with no link to NEON.
 
@@ -149,7 +149,7 @@ For functions without vector arguments, explicit template parameters are supplie
     ```
 
 ### 3.6. Masked Operations
-Masked operations take the variant as first template argument (`mipp::M`, `mipp::Z` or `mipp::S`). Because `mipp::vd<T, LMUL>` is an alias to an internal type trait, `T` cannot be deduced from the arguments and must be given explicitly (plus `LMUL` when it is not `1`):
+Masked operations take the variant as first template argument (`mipp::M`, `mipp::Z` or `mipp::S`). Because `mipp::vd<T, LMUL>` is an alias to an internal type trait, `T` cannot be deduced from a register or a mask and must be given explicitly (plus `LMUL` when it is not `1`), unless a pointer or a scalar argument gives it (`mipp::loadu<mipp::Z>(m, ptr)`):
 
 === "C++ Functional API"
 
@@ -170,7 +170,7 @@ The Object API encapsulates raw SIMD registers and predicates inside high-level 
 - `mipp::Vd<T, LMUL, ISA_TYPE>` for numeric data vectors.
 - `mipp::Vm<T, LMUL, ISA_TYPE>` for boolean mask vectors.
 
-`LMUL` defaults to `1` and `ISA_TYPE` to `mipp::DEFAULT_ISA`, as in the C++ Functional API: portable code writes `mipp::Vd<float>`. The registers of another ISA are distinct types (`mipp::Vd<float, 1, mipp::ISA::SCALAR>`), with the restrictions and the headers of [section 3.4](#34-explicit-architecture-selection): their functions come from `<mipp/obj/[isa]/...>`, for instance `<mipp/obj/scalar/fun/add.hpp>`. The initializers without a register argument take the ISA as their last template argument: `mipp::loadu_obj<float, 1, mipp::ISA::SCALAR>(p)`. Two translation units compiled for different targets can be linked together: `mipp::Vd<float>` is a different type in each of them.
+`LMUL` defaults to `1` and `ISA_TYPE` to `mipp::DEFAULT_ISA`, as in the C++ Functional API: portable code writes `mipp::Vd<float>`. The registers of another ISA are distinct types (`mipp::Vd<float, 1, mipp::ISA::SCALAR>`), with the restrictions and the headers of [section 3.4](#34-explicit-architecture-selection): their functions come from `<mipp/obj/[isa]/...>`, for instance `<mipp/obj/scalar/fun/add.hpp>`. The initializers without a register argument take the ISA as their last template argument: `mipp::loadu_obj<float, 1, mipp::ISA::SCALAR>(p)`. Two translation units compiled for different targets can be linked together: `mipp::Vd<float>` is a different type in each of them, and the utilities (`mipp::malloc`, `mipp::is_aligned`, `mipp::required_alignment`, `mipp::vector`, `mipp::info`...) take the ISA as a template parameter too, the target by default (`mipp::required_alignment<mipp::ISA::SCALAR>()`), so that each translation unit keeps its own.
 
 ```cpp
 --8<-- "examples/doc/programming_model/obj.cpp:scalar_isa_includes"
@@ -299,6 +299,7 @@ See [Masking Semantics](masking_semantics.md) for the four variants.
 
 - `std::cout << v` prints the lanes of a `Vd` or of a `Vm` (`1` for an active lane): `[0, 1, 2, 3 | 4, 5, 6, 7]`, with a `|` between the 128-bit blocks. The C API has `mipp_dump[_k]_[type][_lmul](v)` and `mipp_fdump[_k]_[type][_lmul](FILE*, v)`, with `_k` for the masks and no LMUL suffix for LMUL = 1 (`mipp_dump_float32`, `mipp_dump_k_float32_m2`), the C++ Functional API `mipp::dump<T, LMUL>(v)` and `mipp::dump_k<T, LMUL>(m)`.
 - `mipp::reduce(v, op)` reduces the lanes of a register, and `mipp::reduce<T, LMUL>(ptr, n, op)` the `n` elements of an array (`n` $\geq 1$), with an associative and commutative operation `op(Vd, Vd) -> Vd` that accepts every `LMUL`: one of `mipp::op::add`, `mul`, `min`, `max`, `andb`, `orb`, `xorb`, or a functor with a template `operator()`.
+- Both also take the registers of another ISA (`mipp::Vd<T, LMUL, mipp::ISA::SCALAR>`), once its headers are included; the array form takes the ISA as a template parameter: `mipp::reduce<float, 1, mipp::ISA::SCALAR>(ptr, n, op)`.
 
 === "C++ Object API"
 

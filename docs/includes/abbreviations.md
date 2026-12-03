@@ -34,7 +34,6 @@
 *[SSE4.1]: Streaming SIMD Extensions 4.1
 *[SSE4.2]: Streaming SIMD Extensions 4.2
 *[SVE]: Scalable Vector Extension
-*[VL]: Vector Length (in bits)
 *[VLA]: Vector Length Agnostic
 *[VLEN]: Vector register LENgth (in bits)
 *[VLMAX]: Maximum number of elements in a vector register group

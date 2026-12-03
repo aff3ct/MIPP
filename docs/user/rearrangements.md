@@ -8,7 +8,7 @@ The rearrangements move lanes inside a register, or between two registers: rever
 
 A rearrangement works on the **whole register**, and on the **whole group** of N × LMUL lanes for an LMUL above 1: `reverse` of a `float32` register of LMUL 2 reverses its 2N lanes, the lanes of the second register coming first. This is the only semantics that does not depend on the size of the registers (SVE and RVV) and on the way an ISA builds the LMUL groups (one register of RVV, several registers elsewhere).
 
-Most functions also have a variant **by block of 128 bits**, suffix `_b128`: the operation is applied in each block of 128 bits of the register, independently. It is the native semantics of many x86 instructions (`unpcklps`, `shufps`, `palignr`), and the right one for data made of small fixed blocks (4 × `float32` coordinates, pairs of `float64` complex numbers). When the register is not larger than 128 bits (SSE, NEON, half-vectors), `f_b128` is `f`.
+Most functions also have a variant **by block of 128 bits**, suffix `_b128`: the operation is applied in each block of 128 bits of the register, independently. It is the native semantics of many x86 instructions (`unpcklps`, `shufps`, `palignr`), and the right one for data made of small fixed blocks (4 × `float32` coordinates, pairs of `float64` complex numbers). When the register is not larger than 128 bits (SSE, NEON, the half-vectors of SSE, NEON and AVX), `f_b128` is `f`.
 
 | Function | Result | `_b128` |
 | :--- | :--- | :---: |
@@ -127,7 +127,7 @@ The C++ APIs also have a **template version**, `mipp::slide<2>(a, b)`, `mipp::ge
     --8<-- "examples/doc/rearrangements/obj.cpp:immediates"
     ```
 
-The immediate instructions are written for the unmasked functions of LMUL 1 on SSE, AVX2, AVX-512 and NEON (AArch64), where the instruction exists for the type. The masked variants call them; with an LMUL above 1, `slide` (and `rotate`, `slideup`, `slidedown`) slides the registers of the groups two by two with the LMUL 1 function when the count is a constant, and the other functions work register by register: the constant reaches the immediate instructions through the inlining. With `-O0`, or when the compiler does not inline the function, the dynamic body runs: the result is the same.
+The immediate instructions are written for the unmasked functions of LMUL 1 on SSE, AVX (most of them need AVX2), AVX-512 and NEON (AArch64; `insert` on ARMv7 too), where the instruction exists for the type. The masked variants call them; with an LMUL above 1, `slide` (and `rotate`, `slideup`, `slidedown`) slides the registers of the groups two by two with the LMUL 1 function when the count is a constant, and the other functions work register by register: the constant reaches the immediate instructions through the inlining. With `-O0`, or when the compiler does not inline the function, the dynamic body runs: the result is the same.
 
 ---
 
@@ -259,7 +259,7 @@ In C, there is a function per datatype and LMUL: `mipp_transpose_float32(t)`, `m
     --8<-- "examples/doc/rearrangements/obj.cpp:transpose_b128"
     ```
 
-Both are log2(K) steps of K / 2 `ziplo` / `ziphi` (`_b128` for `transpose_b128`), K log2(K) rearrangements: the usual transpositions of SSE, NEON, SVE and AVX-512 (8 `unpcklps` / `zip1`... for 4 × 4 `float32`). On AVX, where `ziplo` crosses the two blocks of 128 bits, `transpose` applies `transpose_b128` to each half of the rows, then exchanges the halves of the registers (`lo`, `hi`, `combine`): 24 rearrangements for 8 × 8 `float32` with AVX2 and Clang (`unpcklps`, `unpckhps`, `vperm2f128`, `vinsertf128`), as MIPPv1, against 52 with `ziplo`. The arrays grow with the number of lanes: from 32 registers or so (`int8` on AVX2, `int16` on AVX-512), they do not fit in the register file and live in memory.
+Both are log2(K) steps of K / 2 `ziplo` / `ziphi` (`_b128` for `transpose_b128`), K log2(K) rearrangements: the usual transpositions of SSE, NEON, SVE and AVX-512 (8 `unpcklps` / `zip1`... for 4 × 4 `float32`). On AVX, where `ziplo` crosses the two blocks of 128 bits, `transpose` applies `transpose_b128` to each half of the rows, then exchanges the halves of the registers (`lo`, `hi`, `combine`): 24 rearrangements for 8 × 8 `float32` with AVX2 and Clang (`unpcklps`, `unpckhps`, `vperm2f128`, `vinsertf128`), as MIPPv1, against 48 with `ziplo` and `ziphi`. The arrays grow with the number of lanes: from 32 registers or so (`int8` on AVX2, `int16` on AVX-512), they do not fit in the register file and live in memory.
 
 The transpositions are written once, on top of the generated functions: they are in `mipp/c/transpose.h`, `mipp/cpp/transpose.hpp` and `mipp/obj/transpose.hpp`, included by `mipp.h`, `mipp.hpp` and `mipp_obj.hpp` but not by the [per-function headers](headers_and_compile_time.md).
 
@@ -272,7 +272,7 @@ With C++17, `mipp::permute<P>(a)` and `mipp::permute2<P>(a, b)` take the indices
 - a pattern of a named rearrangement is replaced by its function: `reverse`, `rotate`, `bcast`, `slideup`, `slidedown`, `swap2`, `dupeven`, `dupodd` for one register; `slide`, `ziplo`, `ziphi`, `unziplo`, `unziphi` for two registers (and `permute` when all the indices of `permute2` are in one register);
 - the other patterns are a `permute` / `permute2` with a constant table of indices, then a `select` for the zeros; with 8-bit elements and more than 256 lanes (or 128 for `permute2`), through memory.
 
-An index out of `[-1, n)` (`[-1, 2n)` for `permute2`) is a compilation error. The patterns are an option of C++17: the C++11 API has the functions with indices in a register ([§5](#5-permutations)). They are in `mipp/cpp/patterns.hpp` and `mipp/obj/patterns.hpp`, included by `mipp.hpp` and `mipp_obj.hpp` but not by the [per-function headers](headers_and_compile_time.md): they pull about twenty rearrangement functions.
+An index out of `[-1, n)` (`[-1, 2n)` for `permute2`) is a compilation error. The patterns are an option of C++17: the C++11 API has the functions with indices in a register ([§5](#5-permutations)). They are in `mipp/cpp/patterns.hpp` and `mipp/obj/patterns.hpp`, included by `mipp.hpp` and `mipp_obj.hpp` but not by the [per-function headers](headers_and_compile_time.md): they pull about twenty functions, fifteen of them rearrangements.
 
 === "C++ Functional API"
 

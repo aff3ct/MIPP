@@ -6,12 +6,12 @@ Every MIPP function exists for all its datatypes on every supported target, thro
 
 ## 1. The 4 Implementation Levels
 
-Because all MIPP functions are declared `static inline`, the compiler inlines them directly at call sites without function call overhead. The implementation levels differentiate functions strictly by their **instruction mapping**, **instruction count**, and **level of vectorization**. The same badges mark the levels in the [API Explorer](../explorer/index.md) and the [Function Support](../funcs_support/index.md) pages: <span class="mipp-isa-badge lvl-0">L0</span> Native Hardware, <span class="mipp-isa-badge lvl-1">L1</span> Dedicated Emulation, <span class="mipp-isa-badge lvl-2">L2</span> Generic Emulation, <span class="mipp-isa-badge lvl-3">L3</span> Scalar Fallback.
+Because all MIPP functions are inline (`static inline` in C, `inline` in C++), the compiler inlines them directly at call sites without function call overhead. The implementation levels differentiate functions strictly by their **instruction mapping**, **instruction count**, and **level of vectorization**. The same badges mark the levels in the [API Explorer](../explorer/index.md) and the [Function Support](../funcs_support/index.md) pages: <span class="mipp-isa-badge lvl-0">L0</span> Native Hardware, <span class="mipp-isa-badge lvl-1">L1</span> Dedicated Emulation, <span class="mipp-isa-badge lvl-2">L2</span> Generic Emulation, <span class="mipp-isa-badge lvl-3">L3</span> Scalar Fallback.
 
 ![MIPP 4-level fallback hierarchy: L0 native hardware (one intrinsic), otherwise L1 dedicated emulation (sequence of intrinsics for this ISA), otherwise L2 generic emulation (composition of MIPP primitives), otherwise L3 scalar fallback (loop over the elements), with one example per level](../assets/images/fallback_levels.svg){ width="680" }
 
 ### <span class="mipp-isa-badge lvl-0">L0</span> Level 0: Native Hardware
-- **Definition**: Direct 1:1 mapping to a single hardware vector instruction or vendor intrinsic provided natively by the target ISA for that datatype. The constants it needs do not count: a broadcast of a literal (`_mm512_set1_epi32(INT32_MIN)`, `vdupq_n_f32(0.5f)`) or an all-true predicate (`svptrue_b32()`) is materialized once, out of the loops, and a reinterpretation of a register (`svreinterpret_u32_s32`, `vreinterpretq_u32_f32`, the change of LMUL `__riscv_vlmul_trunc_*` of RVV) generates no instruction. For example `mipp_neg_float32_maskm` on AVX-512 is `_mm512_mask_xor_epi32` with the sign bit, and the unpredicated SVE operations are their `_x` form under `svptrue`.
+- **Definition**: Direct 1:1 mapping to a single hardware vector instruction or vendor intrinsic provided natively by the target ISA for that datatype. The constants it needs do not count: a broadcast of a literal (`_mm512_set1_epi32(INT32_MIN)`) or an all-true predicate (`svptrue_b32()`) is materialized once, out of the loops, and a reinterpretation of a register (`svreinterpret_u32_s32`, `vreinterpretq_u32_f32`, the change of LMUL `__riscv_vlmul_trunc_*` of RVV) generates no instruction. For example `mipp_neg_float32_maskm` on AVX-512 is `_mm512_mask_xor_epi32` with the sign bit, and the unpredicated SVE operations are their `_z` or `_x` form under `svptrue`.
 - **Characteristics**: Lowest possible instruction count, minimum latency, and maximum hardware pipeline throughput.
 - **Conventions**: On the scalar target, the loops over the elements are the reference implementation and are reported as Level 0. A [scalar form](scalar_forms.md) (`add_vs`, `sub_sv`...) gets the level of its base function for the same datatype and mask variant, whatever its body: on SVE, `mipp_sub_sv_float32_maskm` is `select(m, sub(set1(s), b), b)` and is reported as Level 0, like the masked `sub`.
 - **Examples**:
@@ -24,14 +24,14 @@ Because all MIPP functions are declared `static inline`, the compiler inlines th
 - **Performance**: High vector efficiency using handcrafted target assembly and intrinsic sequences.
 - **Examples**:
     - Horizontal reduction on AVX (`hadd_float32`), using `_mm256_permute2f128_ps`, `_mm256_shuffle_ps`, and `_mm256_add_ps` to perform in-register tree reduction across 256-bit lanes.
-    - Vectorized `exp` / `log` on AVX2 (`exp_float32`, `log_float32`), written once with AVX intrinsics (range reduction and polynomial evaluation on `__m256`) because the ISA has no instruction for them.
+    - 64-bit integer multiplication on SSE2 (`mul_int64`), written with three `_mm_mul_epu32`, shifts and additions because the ISA has no 64-bit multiplication.
 
 ### <span class="mipp-isa-badge lvl-2">L2</span> Level 2: Generic Emulation
 - **Definition**: Vectorized algorithms implemented on top of standard MIPP primitives.
 - **Performance**: Fully vectorized execution across all SIMD lanes without scalar unrolling.
 - **Examples**:
     - Composite arithmetic primitives on ISAs lacking dedicated instructions (e.g., emulating `fmadd(a, b, c)` as `add(mul(a, b), c)` on SSE or AVX without native FMA hardware).
-    - Elementary math functions (such as vectorized `exp`, `log`, `sin`, `cos` polynomial expansions) on the ISAs that have no dedicated implementation of them.
+    - Elementary math functions (such as vectorized `exp`, `log`, `sin`, `cos` polynomial expansions), written once with MIPP functions for every ISA.
     - Software emulation of masked execution on targets lacking native instruction predication (evaluating unmasked operations and applying vector blending).
 
 ### <span class="mipp-isa-badge lvl-3">L3</span> Level 3: Scalar Fallback
@@ -83,7 +83,7 @@ static inline vd_avx_int8_m1_t mipp_avx_rshift_int8_m1(const vd_avx_int8_m1_t vd
 ### 2.2. Hardware Support Documentation
 The online documentation provides complete capability breakdowns:
 
-- **[Hardware Support Dashboard](../isas_support/index.md)**: Displays implementation level breakdowns and coverage statistics across all target architectures.
+- **[Hardware Support Dashboard](../isas_support/index.md)**: Gives the legend of the levels and one matrix per target, with the level of each function, datatype and mask variant.
 - **[Universal Intersection Matrix](../isas_support/intersection.md)**: Gives, for each function and datatype, the lowest level reached on every target (the worst level among the ISAs, Level 3 included).
 - **[API Reference](../funcs_support/index.md)**: Each function reference page includes an interactive implementation matrix across all ISAs and masking modes.
 
@@ -136,9 +136,9 @@ The fallback hierarchy covers every `(function, datatype, LMUL, mask variant, IS
 | Configuration | Affected functions |
 | :--- | :--- |
 | **NEON on ARMv7** (32-bit Arm, no `__aarch64__`) | `float64` [half-vectors](vector_types_and_lmul.md#half-vectors) (`d2`): loads and stores (`storent`, `loadu_ff`, `loadu_strided`, `storeu_strided`, `loadu_unzip2` to `4` and `storeu_zip2` to `4` included), gathers, scatters, reductions (`argmin`, `argmax`, `findfirst` and `findlast` included), `set`, `set_k`, `iota`, `firstn`, `testz`, `none`, `any`, `all`, `count`, `combine` (also on masks); and the functions that turn an `m1` register into a `d2` one or back for `float64` (`lo` and `hi`, also on masks, `ncvt` to `float32`, `wcvt` and `wmul` from `float32`). |
-| **RVV without 64-bit elements or with VLEN < 128** (`__riscv_v_elen < 64`, `__riscv_v_elen_fp < 64` for `float64`, or `__riscv_v_fixed_vlen < 128`, as with the `Zve32*` and `Zve64*` embedded profiles) | Most 64-bit half-vector (`d2`) operations, and `lo`, `hi`, `combine` (also on masks), `wcvt`, `wmul`, `ncvt`, `ncvts` and `ncvtsrshiftround` on 64-bit elements at every LMUL. With `MIPP_RVV_LDIV_VL` or `MIPP_RVV_LDIV_HYBRID` ([Vector Types & LMUL §4.3](vector_types_and_lmul.md#43-rvv-half-vectors-hardware-or-by-vl)), the 64-bit half-vectors are native when the core has 64-bit elements. |
+| **RVV without 64-bit elements** (`__riscv_v_elen < 64`, or `__riscv_v_elen_fp < 64` for `float64`, as with the `Zve32*` and `Zve64*` embedded profiles) | Most 64-bit half-vector (`d2`) operations, and `lo`, `hi`, `combine` (also on masks), `wcvt`, `wmul`, `ncvt`, `ncvts` and `ncvtsrshiftround` on 64-bit elements at every LMUL. With `MIPP_RVV_LDIV_VL` or `MIPP_RVV_LDIV_HYBRID` ([Vector Types & LMUL §4.3](vector_types_and_lmul.md#43-rvv-half-vectors-hardware-or-by-vl)), the 64-bit half-vectors are native when the core has 64-bit elements. |
 
-With the standard RVV `V` extension (VLEN $\ge$ 128, 64-bit elements) and on AArch64, every function is implemented. When one of the functions above is called, it reports the following message, then terminates the program in C (`exit(-1)`) or throws `mipp::stub_exception` in C++:
+With the standard RVV `V` extension (VLEN $\ge$ 128, 64-bit elements) and on AArch64, every function is implemented. An RVV target with a VLEN below 128 bits is not supported: the headers stop the compilation with an error. When one of the functions above is called in C, it prints the following message and terminates the program (`exit(-1)`); in C++, it throws `mipp::stub_exception`, whose `what()` is this message:
 
 ```text
 MIPP panic: 'mipp_<isa>_<function>_<datatype>[_<variant>]_<lmul>' is unimplemented.

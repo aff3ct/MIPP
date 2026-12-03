@@ -49,7 +49,7 @@ The memory accesses have a subset of the variants: the loads (`load`, `loadu`, `
 
 === "C++ Functional API"
 
-    The mask variant is supplied as the first template argument (`<mipp::M>`, `<mipp::Z>`, `<mipp::S>`). Because `mipp::vd<T, LMUL>` is a type alias to an internal type trait (`vd_type<T, LMUL>::type`), C++ template argument deduction cannot deduce `T`. Therefore, `T` (and `LMUL` if different from `1`) must be explicitly specified:
+    The mask variant is supplied as the first template argument (`<mipp::M>`, `<mipp::Z>`, `<mipp::S>`). Because `mipp::vd<T, LMUL>` is a type alias to an internal type trait (`vd_type<T, LMUL>::type`), C++ template argument deduction cannot deduce `T` from a register or a mask. Therefore, `T` (and `LMUL` if different from `1`) must be explicitly specified, unless another argument gives `T`, the pointer of a masked load or store or the scalar of a [scalar form](scalar_forms.md):
 
     ```cpp
     --8<-- "examples/doc/masking_semantics/fun.cpp:variants"
@@ -312,7 +312,7 @@ $$\text{Capacity}(vm\langle T, \text{LMUL} \rangle) = \text{Capacity}(vd\langle 
     --8<-- "examples/doc/masking_semantics/obj.cpp:lmul2"
     ```
 
-In C, $\text{LMUL}$ is part of the type and function names. In the C++ Functional API, the masked operation needs `T` and `LMUL` explicitly (`mipp::add<mipp::M, float, 2>`). In the C++ Object API, both are deduced from the `Vm` and `Vd` operands.
+In C, $\text{LMUL}$ is part of the type and function names. In the C++ Functional API, the masked operation on registers needs `T` and `LMUL` explicitly (`mipp::add<mipp::M, float, 2>`). In the C++ Object API, both are deduced from the `Vm` and `Vd` operands.
 
 ### 8.2. Hardware Execution on Multi-Register Vectors
 

@@ -25,7 +25,6 @@ theme:
     - search.highlight
     - search.share
     - content.tabs.link
-    - content.code.annotation
     - content.code.copy
     - content.tooltips
   palette:

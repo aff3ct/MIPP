@@ -27,6 +27,7 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ./gen_mipp_headers.py                            # Default (fine-grained) headers, emitted into ../include/
 # or: ./gen_mipp_headers.py --granularity coarse # Only the coarse headers (one per function and per category)
+# add --multi-isa-headers for the public headers of each ISA (<mipp/cpp/avx/...>), see Headers & Compile Time
 ```
 
 The generated `include/` directory at the root of the repository is then ready to use.

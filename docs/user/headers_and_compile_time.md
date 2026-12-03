@@ -55,7 +55,7 @@ include/mipp/obj/fun/
 The same layout exists for categories (`cat/m/m2/arithmetic.hpp`) and for the three APIs.
 
 !!! warning "Include what you call"
-    With fine-grained headers, a call only compiles if the matching granule is included. For example, `mipp::add<mipp::Z>(m, a, b)` requires the `z` granule (`z/add.hpp`, `z/m1/add.hpp`, or a coarser header). Several granules of the same function can be included in the same translation unit.
+    With fine-grained headers, a call only builds if the matching granule is included: the compilation fails, or the link does when another masked granule of the function is included in the C++ Functional API (the function template is then declared, but not the variant). For example, `mipp::add<mipp::Z>(m, a, b)` requires the `z` granule (`z/add.hpp`, `z/m1/add.hpp`, or a coarser header). Several granules of the same function can be included in the same translation unit.
 
     The [scalar forms](scalar_forms.md) have their own headers, at every granularity: `mipp::add(a, 2.f)` needs `fun/add_vs.hpp`, `mipp::sub(2.f, a)` needs `fun/sub_sv.hpp`, `mipp::fmadd(a, 2.f, c)` needs `fun/fmadd_vsv.hpp`. `fun/add.hpp` does not provide them; the category headers (`cat/arithmetic.hpp`) and the umbrella headers do.
 
@@ -72,6 +72,16 @@ include/mipp/cpp/
 ```
 
 The ISA is `scalar`, `sse`, `avx`, `avx512`, `neon`, `sve` or `rvv`, and the three APIs have these headers (`mipp/c/`, `mipp/cpp/`, `mipp/obj/`). A header compiles when its ISA is the scalar one, the target, or an ISA that the target is built on (`sse` and `avx` on AVX-512, `sse` on AVX, `neon` on SVE); otherwise it stops the compilation with an error. The headers of the target never include them: using another ISA costs nothing to the code that does not. See [Explicit Architecture Selection](programming_model.md#34-explicit-architecture-selection).
+
+The headers of the scalar ISA (`mipp/{c,cpp,obj}/scalar/`) are always generated. The ones of the other ISAs are an option of the header generator, `./gen_mipp_headers.py --multi-isa-headers`: it adds one public tree per ISA, and defines the macro `MIPP_MULTI_ISA_HEADERS` in the MIPP headers, so that a program can test whether they are there:
+
+<!-- not-compiled: needs headers generated with --multi-isa-headers -->
+```cpp
+#include <mipp.hpp>
+#if defined(MIPP_MULTI_ISA_HEADERS) && defined(MIPP_AVX512)
+#include <mipp/cpp/avx/fun/add.hpp> // add on AVX registers, in a program built for AVX-512
+#endif
+```
 
 ---
 
