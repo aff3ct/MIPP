@@ -34,7 +34,7 @@ generation-headers:
     name: mipp_headers
     when: always
     paths:
-      - include/
+      - include.tar.gz
   tags:
     - x86_64
     - linux
@@ -46,6 +46,12 @@ generation-headers:
     - source .venv/bin/activate
     - pip3 install -r requirements.txt
     - ./gen_mipp_headers.py --simd-ext sse avx avx512 rvv neon scalar sve --granularity ${MIPP_GRANULARITY:-fine} --multi-isa-headers
+    # one compressed archive instead of the 'include/' tree: GitLab zips the artifacts file by file, and the hundreds of
+    # thousands of small headers are then too large to upload (413 Request Entity Too Large); the jobs that need the
+    # headers extract it ('tar -xzf include.tar.gz' in their 'before_script')
+    - cd ..
+    - tar -czf include.tar.gz include
+    - ls -lh include.tar.gz
 
 generation-tests:
   image: registry.gitlab.com/aff3ct/aff3ct/mipp_linux:latest
@@ -129,6 +135,8 @@ analysis-cppcheck:
     - linux
     - docker
   before_script:
+  # headers of 'generation-headers'
+  - tar -xzf include.tar.gz
   # find the number of threads on the computer
   - |
     if [ -z "$THREADS" ]; then
@@ -210,6 +218,8 @@ analysis-cppcheck:
       variables:
         SIMD_EXT: "-DMIPP_SCALAR -DMIPP_SCALAR_SIZE=1024"
   before_script:
+  # headers of 'generation-headers'
+  - tar -xzf include.tar.gz
   # find the number of threads on the computer, capped by the available memory: compiling a unity batch of the tests
   # takes up to 2.5 GiB (gcc-14, -funroll-loops), so 24 jobs need about 47 GiB, and some runners have 24 threads but
   # only 21 GB of memory (the compilers are then killed by the OOM killer, exit code 137)
