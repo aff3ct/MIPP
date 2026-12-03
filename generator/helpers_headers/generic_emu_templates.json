@@ -831,11 +831,19 @@
         "format": "long",
         "code": [
             "// m sqrt((ar / m)^2 + (ai / m)^2), m the largest absolute value of the parts; divided by 1 when m is 0 or +inf (m == m + m): the result is 0, or +inf as hypot",
+            "%vd<tp>% ar;",
+            "ar = %abs<tp>%(%dupeven<tp>%(vd0));",
+            "%vd<tp>% ai;",
+            "ai = %abs<tp>%(%dupodd<tp>%(vd0));",
             "%vd<tp>% m;",
-            "m = %max<tp>%(%abs<tp>%(%dupeven<tp>%(vd0)), %abs<tp>%(%dupodd<tp>%(vd0)));",
+            "m = %max<tp>%(ar, ai);",
             "%vd<tp>% d;",
             "d = %select<tp>%(%cmpeq<tp>%(m, %add<tp>%(m, m)), %set1<tp>%(1), m);",
-            "return %mul<tp>%(m, %sqrt<tp>%(%cnorm<tp>%(%div<tp>%(vd0, d))));"
+            "%vd<tp>% h;",
+            "h = %mul<tp>%(m, %sqrt<tp>%(%cnorm<tp>%(%div<tp>%(vd0, d))));",
+            "// an infinite part gives +inf, even when the other one is a NaN (as hypot)",
+            "h = %select<tp>%(%isinf<tp>%(ai), ai, h);",
+            "return %select<tp>%(%isinf<tp>%(ar), ar, h);"
         ]
     },
     "complex_cdiv": {

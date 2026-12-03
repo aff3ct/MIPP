@@ -421,7 +421,9 @@
                 "const %s<tp>% m = ar > ai ? ar : ai;",
                 "const %s<tp>% one = 1, d = m == m + m ? one : m; // 0 or +inf: divided by 1 (the result is 0, or +inf as hypot)",
                 "const %s<tp>% x = ar / d, y = ai / d;",
-                "res.vd[i] = %!pred_cond!% (m * (%s<tp>%)sqrt((double)(x * x + y * y))) %!pred_alt!%;"
+                "// an infinite part gives +inf, even when the other one is a NaN (as hypot): x == x + x is true for 0 and +inf only",
+                "const %s<tp>% inf = (ar != 0 && ar == ar + ar) ? ar : ((ai != 0 && ai == ai + ai) ? ai : 0);",
+                "res.vd[i] = %!pred_cond!% (inf != 0 ? inf : m * (%s<tp>%)sqrt((double)(x * x + y * y))) %!pred_alt!%;"
             ]
         }
     ],
