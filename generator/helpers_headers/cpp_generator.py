@@ -87,6 +87,10 @@ namespace mipp
     # a lane of a mask (or the int32_t of a test of masks) as a bool: its bits, not its value (the active lane of a
     # float mask is a NaN, an inactive one could be -0.0 on some targets)
     print("template <typename T> inline bool mask_lane(const T v) { typename uint_of<T>::type b; std::memcpy(&b, &v, sizeof(b)); return b != 0; }", file=file_common_enum)
+    # false for every argument, for the static_assert of the primary templates below (evaluated only when they are
+    # instantiated, that is when no specialization of the ISA is declared)
+    print("template <ISA ISA_TYPE> struct isa_headers_missing : std::false_type {};", file=file_common_enum)
+    print("template <typename T, int LMUL, ISA ISA_TYPE> struct no_register : std::false_type {};", file=file_common_enum)
     print("} // namespace details", file=file_common_enum)
 
     isa_list_copy = prepare_isa_defines(isa_list) # this is the function that sets the gen_define key for every ISAs for some reason
@@ -103,10 +107,17 @@ namespace mipp
     print("template<typename T, int LMUL=1, ISA ISA_TYPE=DEFAULT_ISA> struct vm_type{};", file=file_common_enum)
     print("template<typename T, int LMUL=1, ISA ISA_TYPE=DEFAULT_ISA> using vd = typename vd_type<T,LMUL,ISA_TYPE>::type;", file=file_common_enum)
     print("template<typename T, int LMUL=1, ISA ISA_TYPE=DEFAULT_ISA> using vm = typename vm_type<T,LMUL,ISA_TYPE>::type;", file=file_common_enum)
-    print("template<typename T, int LMUL=1, ISA ISA_TYPE=DEFAULT_ISA> constexpr uint32_t N(){ return 0; }", file=file_common_enum)
-    print("template<ISA ISA_TYPE=DEFAULT_ISA> constexpr uint32_t vd_sz_bits(){ return 0; }", file=file_common_enum)
-    print("template<ISA ISA_TYPE=DEFAULT_ISA> constexpr uint32_t vd_sz_bytes(){ return 0; }", file=file_common_enum)
-    print("template<ISA ISA_TYPE=DEFAULT_ISA> constexpr uint32_t req_alignment(){ return 0; }", file=file_common_enum)
+    # sizes: each ISA specializes them in its common.hpp; the primary templates are only instantiated when the ISA has
+    # no such register, or when its headers are not included (another ISA than the target: mipp/cpp/<isa>/...)
+    missing = ("the headers of this ISA are not included: the target includes its own ones, another ISA needs its "
+               "public headers (<mipp/cpp/<isa>/...>, <mipp/obj/<isa>/...>)")
+    print("template<typename T, int LMUL=1, ISA ISA_TYPE=DEFAULT_ISA> constexpr uint32_t N()"
+          "{ static_assert(details::no_register<T, LMUL, ISA_TYPE>::value, \"MIPP: mipp::N<T, LMUL, ISA>(): no register "
+          f"of this datatype and LMUL on this ISA, or {missing}\"); return 0; }}", file=file_common_enum)
+    for fn in ("vd_sz_bits", "vd_sz_bytes", "req_alignment"):
+        print(f"template<ISA ISA_TYPE=DEFAULT_ISA> constexpr uint32_t {fn}()"
+              f"{{ static_assert(details::isa_headers_missing<ISA_TYPE>::value, \"MIPP: mipp::{fn}<ISA>(): {missing}\"); "
+              "return 0; }", file=file_common_enum)
 
     print("}\n", file=file_common_enum)
     file_common_enum.close()
