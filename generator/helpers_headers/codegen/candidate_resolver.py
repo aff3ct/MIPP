@@ -528,14 +528,40 @@ def resolve_candidates(isa, funcs, lmul=0):
         return any(not c.get("resolved", False) and not c.get("emitted", False) and c["level"] <= max_level
                    for c in candidates_map.get(req_key, []))
 
+    def cycle_keys(waits):
+        """Keys on a cycle of the waits (a candidate of `key` waits for `waits[key]`)."""
+        keys = set()
+        for start in waits:
+            walk, node = [], start
+            while node in waits and node not in walk:
+                walk.append(node)
+                node = waits[node]
+            if node in walk:
+                keys.add(node)
+        return keys
+
     max_level = 2
     changed = True
-    # once a pass changes nothing because of the deferred candidates (dependency cycles), one pass
-    # resolves them with the branches available
+    # Once a pass changes nothing because of the deferred candidates, the waits are lifted step by step (`bypass`),
+    # so that a candidate is resolved with all the branches of its dependencies whenever they can come:
+    # - "stuck": a candidate no longer waits for a dependency that does not wait itself (it cannot gain its last
+    #   branches at this level: min int32 on SSE waits for the branch of cmplt without SSE2, which needs a scalar
+    #   fallback), but still waits for the dependencies that wait (absdiff waits for min); a dependency that waited
+    #   but could not be resolved in such a pass does not wait any more in the next one;
+    # - "cycle": one candidate of a key on a cycle of the waits is resolved with the branches available;
+    # - "all": one candidate is resolved with the branches available.
+    # Lifting every wait at once (as before) resolved absdiff int32 on SSE2 before min, with the SSE4.1 branch of min.
     allow_pending = False
+    bypass = None
+    bypass_keys = None
+    waiting_keys = set()
+    waits = {}
     while changed:
         changed = False
         deferred = False
+        pass_deferred = set()
+        if not allow_pending:
+            waits = {}
         for key in candidates_map:
             f, dt_key, mask_kind = key
             rem_cond = remaining_conds[key]
@@ -590,6 +616,7 @@ def resolve_candidates(isa, funcs, lmul=0):
                 reqs = _get_candidate_reqs(cand, isa, funcs, lmul=lmul)
                 deps_satisfied = True
                 defer = False
+                lift_all = allow_pending and bypass in ("cycle", "all") and (bypass_keys is None or key in bypass_keys)
                 restricted_target_cond = target_cond
                 for req_f in reqs:
                     for req_dt_key in reqs[req_f]:
@@ -608,8 +635,11 @@ def resolve_candidates(isa, funcs, lmul=0):
                         if req_key not in working_impls:
                             deps_satisfied = False
                             break
-                        if not allow_pending and dep_pending(req_key, restricted_target_cond):
+                        lift = lift_all or (allow_pending and bypass == "stuck" and req_key not in waiting_keys)
+                        if not lift and dep_pending(req_key, restricted_target_cond):
                             defer = True
+                            waits.setdefault(key, req_key)
+                            pass_deferred.add(key)
                             break
                         compat_conds = []
                         for w_cond in working_impls[req_key]:
@@ -649,7 +679,9 @@ def resolve_candidates(isa, funcs, lmul=0):
                     neg_resolved = negate_cond(restricted_target_cond)
                     new_rem = intersect_conds(rem_cond, neg_resolved)
                     remaining_conds[key] = new_rem
-                    
+
+                    if lift_all:
+                        bypass_keys = set()  # one candidate per pass with the branches available
                     changed = True
                     break
                     
@@ -657,7 +689,17 @@ def resolve_candidates(isa, funcs, lmul=0):
             allow_pending = False
         else:
             if deferred and not allow_pending:
-                allow_pending = True
+                allow_pending, bypass, bypass_keys = True, "stuck", None
+                waiting_keys = set(waits)
+                changed = True
+            elif deferred and bypass == "stuck" and pass_deferred < waiting_keys:
+                waiting_keys = pass_deferred
+                changed = True
+            elif deferred and bypass == "stuck" and cycle_keys(waits):
+                bypass, bypass_keys = "cycle", cycle_keys(waits)
+                changed = True
+            elif deferred and bypass in ("stuck", "cycle"):
+                bypass, bypass_keys = "all", None
                 changed = True
             elif max_level < 4:
                 max_level += 1
