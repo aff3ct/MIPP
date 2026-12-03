@@ -549,13 +549,14 @@ def _indexed_declarations(fn, isa):
 def _imm_overload(fn, isa):
     """
     Immediate version (`"imm"` of the registry, see codegen/imm.py): `mipp::slide<3>(a, b)`, the C++ Functional
-    template of the same name on the registers. The integer argument is the template parameter.
+    template of the same name on the registers. The integer argument, the last one, is the template parameter; the
+    others are kept (the value of `insert<S>(v, x)`).
     """
     info = interfaces[fn]
     p = info["proto"]
     cpp_fn = info.get("cpp_name", fn)
     ret_t = (info.get("cpp_ret") or "T") if p["ret"]["type"] == "val" else f"Vd<T, LMUL{isa.sfx}>"
-    typed, raw, _ = _proto_params(fn, {"args": [a for a in p["args"] if a["type"] in ("reg", "msk")]}, sfx=isa.sfx)
+    typed, raw, _ = _proto_params(fn, {"args": p["args"][:-1]}, sfx=isa.sfx)
     call = f"mipp::{cpp_fn}<S>({', '.join(raw)})"
     return Overload(ret_t, cpp_fn, ", ".join(typed),
                     f"return {call if p['ret']['type'] == 'val' else ret_t + '(' + call + ')'};",
