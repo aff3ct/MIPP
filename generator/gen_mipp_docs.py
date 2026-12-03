@@ -72,6 +72,10 @@ def form_groups():
 # A function and its forms share a page of the documentation and a card of the API Explorer
 FORM_GROUPS = form_groups()
 FORM_BASE = {name: base for base, members in FORM_GROUPS.items() for _, name in members[1:]}
+# functions whose `vs` form takes an `int32_t` count (shifts, rotations): the `_vs` function of the registry is an
+# overload of its base in C++ (`cpp_name`), `mipp::lshift(r, n)`
+INT_COUNT_BASES = {iface["cpp_name"] for name, iface in interfaces.items()
+                   if name.endswith("_vs") and "cpp_name" in iface}
 
 
 def page_of(func):
@@ -128,7 +132,7 @@ def merge_form_pages(base, members):
     while out and not out[-1]:
         out.pop()
     scalar = ("A scalar `int32_t` count takes the place of the vector of counts and is used for every lane"
-              if base in ("lshift", "rshift", "rshiftl") else
+              if base in INT_COUNT_BASES else
               "A scalar of the element type takes the place of a vector and is used for every lane")
     out += ["", "## Scalar Forms", "",
             f"{scalar} ([Scalar Forms](../../user/scalar_forms.md)). The sections below have one tab per form.", "",
@@ -203,6 +207,22 @@ def is_indexed_function(func_name):
 # Comment under the prototypes of gather / scatter: what the LMUL of their index register is
 IDX_LMUL_NOTE = ("// idx_lmul<T, T_IDX>(L) = L * sizeof(T_IDX) / sizeof(T): the LMUL that gives the indices as many lanes as "
                  "the data (float64 data with uint32 indices: LMUL 1/2, written -2)")
+
+
+_VARIANT_LETTER = {"maskm": "M", "maskz": "Z", "masks": "S"}
+
+
+def _lmul_param(text, lmul):
+    """`vd<T, 2>` written `vd<T, LMUL>` (and `idx_lmul<T, T_IDX>(2)` written `idx_lmul<T, T_IDX>(LMUL)`), in a
+    template whose LMUL is a parameter."""
+    return text.replace(f", {lmul}>", ", LMUL>").replace(f">({lmul})>", ">(LMUL)>")
+
+
+def _pair_val_params(args):
+    """Scalar parameters of a function on datatype pairs, after its register (ncvtsrshiftround: `, const int32_t s0`)."""
+    vals = [a for a in args if a["type"] == "val"]
+    return "".join(f", const {a['fixeddatatype']}_t s{k}" if a.get("fixeddatatype") else f", const T s{k}"
+                   for k, a in enumerate(vals))
 
 
 def pair_arg_datatype(arg, dt_par, dt_ret):
@@ -476,7 +496,9 @@ def write_isa_page_header(f, isa_name):
                  "a function at <span class=\"mipp-badge lvl-0\">L0</span> here is native on every target.")
     else:
         intro = (f"Implementation level of the functions on {name}, at LMUL = 1. "
-                 "When the level depends on a compiler flag, the best level is shown.")
+                 "When the level depends on a compiler flag, the best level is shown; on RVV, the levels are "
+                 "the ones of the default mode of the half-vectors, `MIPP_RVV_LDIV_HW` "
+                 "([Vector Types & LMUL](../user/vector_types_and_lmul.md#43-rvv-half-vectors-hardware-or-by-vl)).")
     intro += (" The tabs of each section give the unmasked functions and their three "
               "[mask variants](../user/masking_semantics.md): a tab chosen in a section is chosen in all of them.")
     print(intro + " See the [legend](index.md#implementation-levels).", file=f)
@@ -795,10 +817,13 @@ class SpecFuncInfo:
         self.categories = interfaces[func].get("categories", [self.category])
 
     def get_cpp_func_name(self):
-        # name in the C++ APIs given by the registry: the scalar forms are overloads of their base (`sub_sv` is
-        # `mipp::sub(s, r)`), `lshift_vs` is `mipp::lshift(r, n)`
-        if forms.FORM_OF_KEY in interfaces.get(self.func_name, {}) or self.func_name in ("lshift_vs", "rshift_vs", "rshiftl_vs"):
-            return interfaces[self.func_name].get("cpp_name", self.func_name)
+        # name in the C++ APIs given by the registry (`cpp_name`: `lshift_vs` is `mipp::lshift(r, n)`, `andb_k` is
+        # `mipp::andb`), and the scalar forms are overloads of their base (`sub_sv` is `mipp::sub(s, r)`)
+        iface = interfaces.get(self.func_name, {})
+        if "cpp_name" in iface:
+            return iface["cpp_name"]
+        if forms.FORM_OF_KEY in iface:
+            return self.func_name
         has_reg_or_msk_arg = any(arg["type"] in ("reg", "regout", "msk") for arg in self.args)
         if has_reg_or_msk_arg and self.func_name.endswith("_k"):
             return self.func_name[:-2]
@@ -828,13 +853,17 @@ class SpecFuncInfo:
             rl = ret_lmul_of(self.func_name, lmul)
             ret_lmul_arg = f", {rl}" if rl != 1 else ""
             lines = []
+            vals = _pair_val_params(self.args)
             for dt in self.dttypes:
                 dt_par, dt_ret = dt.split(",")
                 if len(regs) > 1:  # wmul, dot2, dot4...: every register with its own type
-                    args = ", ".join(f"const {type_name}<{pair_arg_datatype(a, dt_par, dt_ret)}_t{lmul_arg}> vd{k}"
-                                     for k, a in enumerate(regs))
+                    # masked: the type of the operands is the template parameter T, not deduced from vd<T>
+                    par = (lambda a: "T" if a.get("fixeddatatype", False) in (False, "par")
+                           else pair_arg_datatype(a, dt_par, dt_ret) + "_t") if masked else \
+                          (lambda a: pair_arg_datatype(a, dt_par, dt_ret) + "_t")
+                    args = ", ".join(f"const {type_name}<{par(a)}{lmul_arg}> vd{k}" for k, a in enumerate(regs))
                 else:
-                    args = f"const {type_name}<{dt_par}_t{lmul_arg}> {arg_name}"
+                    args = f"const {type_name}<{dt_par}_t{lmul_arg}> {arg_name}" + vals
                 tmpl = ""
                 if masked:
                     # dot2 / dot4: the mask (and vdsrc) have the type of the result, the accumulator
@@ -842,8 +871,16 @@ class SpecFuncInfo:
                     if mask_kind == "masks":
                         margs += f"const vd<{dt_ret}_t{lmul_arg}> vdsrc, "
                     args = margs + args
-                    tmpl = f"template <{', '.join(tmpl_parts)}> "
-                lines.append(f"{tmpl}{type_name}<{dt_ret}_t{ret_lmul_arg}> {cpp_name}_{dt_ret}({args});")
+                    extra = ["typename T"] + (["int LMUL"] if lmul != 1 else [])
+                    tmpl = f"template <{', '.join(tmpl_parts + extra)}> "
+                    if lmul != 1:
+                        args = _lmul_param(args, lmul)
+                ret = f"{type_name}<{dt_ret}_t{ret_lmul_arg}>"
+                lines.append(f"{tmpl}{_lmul_param(ret, lmul) if masked and lmul != 1 else ret} {cpp_name}_{dt_ret}({args});")
+            if masked and len(regs) > 1:
+                dt_par, dt_ret = self.dttypes[0].split(",")
+                lines.append(f"// T (the datatype of the operands){' and LMUL are' if lmul != 1 else ' is'} not deduced: "
+                             f"{cpp_name}_{dt_ret}<{_VARIANT_LETTER[mask_kind]}, {dt_par}_t{f', {lmul}' if lmul != 1 else ''}>(...)")
             return "\n".join(lines)
 
         cnt_reg = 0
@@ -882,7 +919,8 @@ class SpecFuncInfo:
             elif arg_type == "ptr" and not is_const:
                 type_str = type_str.replace("const ", "", 1)  # written pointer (stores, scatter)
             elif arg_type == "regout":
-                type_str += "&"  # register written by the function (loadu_unzip3...)
+                # register written by the function (loadu_unzip3...), with a datatype of its own (frexp: int_of<T>)
+                type_str = (index_reg_type_cpp("vd", fixed, lmul) or type_str) + "&"
             const_prefix = "const " if (is_const and not type_str.startswith("const ")) else ""
 
             if arg_type in ("reg", "regout"):
@@ -920,9 +958,17 @@ class SpecFuncInfo:
         tmpl_parts.append("typename T")
         if is_indexed:
             tmpl_parts.append("typename T_IDX")
+        masked = bool(mask_kind) and mask_kind != "unmasked"
+        if masked and lmul != 1:
+            # the masked functions are templates on the variant, the datatype and the LMUL, none deduced from vd<T, L>
+            tmpl_parts.append("int LMUL")
+            args_str = _lmul_param(args_str, lmul)
+            ret_str = _lmul_param(ret_str, lmul)
         tmpl_header = f"template <{', '.join(tmpl_parts)}> "
 
         line = f"{tmpl_header}{ret_str} {cpp_name}({args_str});"
+        if masked and lmul != 1:
+            line += f"\n// T and LMUL are not deduced: {cpp_name}<{_VARIANT_LETTER[mask_kind]}, T{', T_IDX' if is_indexed else ''}, {lmul}>(...)"
         if is_indexed:
             line += "\n" + IDX_LMUL_NOTE
         imm_line = imm_template_line(self.func_name, line) if not mask_kind or mask_kind == "unmasked" else None
@@ -934,9 +980,6 @@ class SpecFuncInfo:
         is_pair_func = is_pair_function(self.func_name) and not is_indexed
         lmul_arg = f", {lmul}" if lmul != 1 else ""
 
-        # the Object API has one masked scatter (obj_generator.py): M when the function has it
-        if is_indexed and not self.ret["type"] and mask_kind == "maskz" and exists_msk_in_func(self.func_name, "maskm"):
-            return ""
 
         if is_pair_func:
             regs = [a for a in self.args if a["type"] in ("reg", "msk")]
@@ -967,7 +1010,8 @@ class SpecFuncInfo:
                         tmpl = f"template <{', '.join(variant_tmpl)}> "
                     lines.append(f"{tmpl}{type_name}<{dt_ret}_t{ret_lmul_arg}> {cpp_name}({args});")
                 return "\n".join(lines)
-            return f"{tmpl_str}{type_name}<T_DST{ret_lmul_arg}> {cpp_name}(const {type_name}<T_SRC{lmul_arg}>& {arg_name});"
+            return (f"{tmpl_str}{type_name}<T_DST{ret_lmul_arg}> {cpp_name}(const {type_name}<T_SRC{lmul_arg}>& {arg_name}"
+                    f"{_pair_val_params(self.args)});")
 
         # `_obj` suffix of the functions without a register or a mask in their arguments (name_builder.obj_func_name)
         iface = interfaces[self.func_name]
@@ -1012,7 +1056,8 @@ class SpecFuncInfo:
             if arg_type in ("reg", "msk"):
                 type_str = f"const {type_str}&"
             elif arg_type == "regout":
-                type_str = f"{type_str}&"  # register written by the function (loadu_unzip3...)
+                # register written by the function (loadu_unzip3...), with a datatype of its own (frexp: int_of<T>)
+                type_str = f"{index_reg_type_cpp('Vd', fixed, lmul) or type_str}&"
             elif is_const and not type_str.startswith("const "):
                 type_str = f"const {type_str}"
 
@@ -1040,8 +1085,6 @@ class SpecFuncInfo:
             if arg_type == "Nele":
                 args_parts.append(_nele_param(type_str, lmul_arg))
                 continue
-            if self.func_name in ("get", "get_k") and arg_type == "val":
-                type_str, name = "const size_t", "idx"
             args_parts.append(f"{type_str} {name}".strip())
 
         args_str = ", ".join(args_parts)
@@ -1321,7 +1364,9 @@ class SpecFuncInfo:
         for api, render in (("C++ Functional API", self.func_to_str_cpp), ("C++ Object API", self.func_to_str_obj)):
             print(f'=== "{api}"', file=file)
             print("    ```cpp", file=file)
-            groups = ([(three[0], f"Merge-Masked, and Zero-Masked with {self.get_cpp_func_name()}<Z>(...)" if len(three) == 2
+            zero_call = ("V = Z" if is_pair_function(self.func_name) and not is_indexed_function(self.func_name)
+                         else f"{self.get_cpp_func_name()}<Z>(...)")
+            groups = ([(three[0], f"Merge-Masked, and Zero-Masked with {zero_call}" if len(three) == 2
                         else next(t for k, t, *_ in MASK_VARIANT_LABELS if k == three[0]))] if three else [])
             groups += [("masks", "Source-Masked")] if "masks" in kinds else []
             for kind, comment in groups:
@@ -1531,13 +1576,15 @@ Explore hardware acceleration matrices by instruction set architecture:
 def write_funcs_support_index(base_dir, categories):
     file_path = os.path.join(base_dir, "index.md")
     n_funcs = len({func for funcs in categories.values() for func in funcs if func not in FORM_BASE})
+    with open(os.path.join(path, "helpers_headers", "registry_utilities.json"), "r", encoding="utf-8") as fu:
+        n_utils = len(json.load(fu)["utilities"])
     with open(file_path, "w", encoding="utf-8") as f:
         print(f"""# Function Reference & Implementation Directory
 
 This section contains complete API reference documentation, mathematical semantics, test specifications, and architecture acceleration matrices for all MIPP functions.
 
 !!! tip "MIPP API Explorer"
-    Search across all {n_funcs} primitives, perform reverse lookup on vendor hardware intrinsics (AVX, NEON, RVV, SVE), filter by guaranteed acceleration levels, and switch between the C, C++ Functional and C++ Object APIs in the [**MIPP API Explorer**](../explorer/index.md).
+    Search across all {n_funcs} functions and {n_utils} utilities, perform reverse lookup on vendor hardware intrinsics (AVX, NEON, RVV, SVE), filter by guaranteed acceleration levels, and switch between the C, C++ Functional and C++ Object APIs in the [**MIPP API Explorer**](../explorer/index.md).
 
 <a id="implementation-levels"></a>
 ## Implementation Levels & Acceleration Legend

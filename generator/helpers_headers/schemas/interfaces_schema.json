@@ -1,7 +1,7 @@
 {
     "$schema": "http://json-schema.org/draft-07/schema#",
     "title": "Interfaces",
-    "description": "Public functions of MIPP, one entry per function. The generator derives from it the names and the signatures in the three APIs: `mipp_add_float32`, `mipp_add_float32_maskz`, `mipp_add_float32_m2` in C, `mipp::add` in C++.\n\nChecked when the file is loaded: `proto_ref` exists in `registry_protos.json`, the function has a scalar implementation for each of its datatypes and mask variants ([Scalar Implementations](scalar_implems.md)), and it is in at most one category ([Categories](categories.md)).",
+    "description": "Public functions of MIPP, one entry per function. The generator derives from it the names and the signatures in the three APIs: `mipp_add_float32`, `mipp_add_float32_maskz`, `mipp_add_float32_m2` in C, `mipp::add` in C++.\n\nChecked when the file is loaded: `proto_ref` exists in `registry_protos.json`, the function has a scalar implementation for each of its datatypes and mask variants ([Scalar Implementations](scalar_implems.md)), and a function listed in several categories gives its `main_category`, one of them ([Categories](categories.md)).",
     "examples": [
         {
             "absdiff": {
