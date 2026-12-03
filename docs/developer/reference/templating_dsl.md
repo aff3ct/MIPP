@@ -125,12 +125,12 @@ You can adjust the register multiplier of a type or of a function call:
 - Relative to the current LMUL: `m:tp*2`, `m:tp/2` (and `tr` instead of `tp`). From a half-vector, `m:tp*2` is the full register (`d2` to `m1`).
 
 ```mipp-dsl
-%vd<tp|m:tp/2>%         // Register with half the current LMUL
-%hmax<tp|m:tp/2>%(r_lo) // Call the version of hmax at half the current LMUL
+%vd<tp|m:tp/2>%           // Register with half the current LMUL
+%hmax<tp|m:tp/2>%(vd0.lo) // Call the version of hmax at half the current LMUL
 ```
 
 !!! warning "Only in templates rendered for an LMUL"
-    `m:` has an effect only when the template is rendered for a specific LMUL: the horizontal templates of `generic_emu_templates_lmulh.json` (`mode: horiz_lmul`), the half-vector templates of `generic_ldiv_mask.json` and `<isa>_ldiv_mask.json`, rendered for `d2` (or `m1` for `lo` and `hi`), where `%N<tp|m:tp*2>%` is the number of elements of the full register, the templates of `<isa>_sw_lmul.json`, rendered for `m1` (`wcvt`) or `m2` (`ncvt`), and all the templates of the ISAs with `hw_lmul` (RVV, SVE, scalar), rendered for each of their hardware LMULs. On the ISAs without `hw_lmul` (SSE, AVX, AVX-512, NEON), the other templates are rendered once, at LMUL 0: there, `m:` is silently ignored and `%add<tp|m:2>%` produces `mipp_avx_add_float32_m1`.
+    `m:` has an effect only when the template is rendered for a specific LMUL: the horizontal templates of `generic_emu_templates_lmulh.json` (`mode: horiz_lmul`), the half-vector templates of `generic_ldiv_mask.json` and `<isa>_ldiv_mask.json`, rendered for `d2` (or for `m1` when the result is one LMUL below: `lo`, `hi`, `lo_k`, `hi_k`, `ncvt`, `ncvts`, `ncvtsrshiftround`), where `%N<tp|m:tp*2>%` is the number of elements of the full register, the templates of `<isa>_sw_lmul.json`, rendered for `m1` (`wcvt`) or `m2` (`ncvt`), and all the templates of the ISAs with `hw_lmul` (RVV, SVE, scalar), rendered for each of their hardware LMULs. On the ISAs without `hw_lmul` (SSE, AVX, AVX-512, NEON), the other templates are rendered once, at LMUL 0: there, `m:` is silently ignored and `%add<tp|m:2>%` produces `mipp_avx_add_float32_m1`.
 
 ### 4.2. Variant Modifiers (`v:`)
 
@@ -153,7 +153,7 @@ Only these four letters are accepted; any other value stops the generation with 
 `v:` combines with the other modifiers. The horizontal LMUL templates reduce the two halves of a register group with the Zero-Masked variant at half the LMUL:
 
 ```mipp-dsl
-%hmax<c:tp|b:tp|m:tp/2|v:Z>%(m0_lo, r0_lo)
+%hmax<c:tp|b:tp|m:tp/2|v:Z>%(vm0.lo, vd0.lo)
 ```
 
 ---

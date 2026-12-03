@@ -17,7 +17,7 @@ The scalar target is generated from `registry_scalar_implems.json`, like the <sp
 
 A function that reaches a stub on the ISA under test throws `mipp::stub_exception`: the test catches it and reports a Catch2 warning instead of a failure.
 
-The input and output arrays are aligned on 64 bytes, which suits `load` and `store` on every ISA. For `loadu`, `storeu`, `loadu_unzip` and `storeu_zip` (`_UNALIGNED_PTR_FUNCS` in `tests_builder.py`), the call under test gets a pointer one element past an aligned buffer, never aligned on the register size; the scalar reference keeps the aligned arrays.
+The input and output arrays are aligned on 64 bytes, the size of the largest register of the SIMD targets (AVX-512). A scalar register can be larger (`-DMIPP_SCALAR_SIZE=1024` on the scalar target of the CI), but the scalar `load` and `store` copy lane by lane and do not depend on the alignment. For `loadu`, `storeu`, `loadu_unzip` and `storeu_zip` (`_UNALIGNED_PTR_FUNCS` in `tests_builder.py`), the call under test gets a pointer one element past an aligned buffer, never aligned on the register size; the scalar reference keeps the aligned arrays.
 
 ---
 
@@ -37,7 +37,7 @@ The input and output arrays are aligned on 64 bytes, which suits `load` and `sto
 | :--- | :--- |
 | `complex.cpp` | Special values of the complex functions (a zero or an infinite part), that the random inputs do not draw. |
 | `forms.cpp` | The [scalar forms](../../user/scalar_forms.md) not covered by the generated tests: the C aliases of the base form `vv`, and the C++ overloads of the base function. |
-| `isa_headers.cpp` | The public headers of an ISA that is not the target (`mipp/{c,cpp,obj}/<isa>/...`): the scalar ISA on every target, NEON on SVE, and on AVX-512 and AVX the ISA below, whose registers are the half-vectors of the target (same functions; `combine`, `wcvt` and `gather` give a register of the target). |
+| `isa_headers.cpp` | The public headers of an ISA that is not the target (`mipp/{c,cpp,obj}/<isa>/...`): the scalar ISA on every target, NEON on SVE, and on AVX-512 and AVX the ISA below, whose registers are the half-vectors of the target (same functions; `combine`, `wcvt` and `gather` give a register of the target). The tests of the ISAs other than the scalar one are compiled when `MIPP_MULTI_ISA_HEADERS` is defined (headers generated with `--multi-isa-headers`). |
 | `immediates.cpp` | The immediate versions (`codegen/imm.py`): for every value of the integer argument, the call with a constant, the C++ templates `f<S>(...)` and the call with a variable give the same lanes. |
 | `members.cpp` | The members of `Vd` and `Vm` that call a function (`lo()`, `hi()`, `combine()`, `operator[]`, the constructors and assignments from a pointer, a scalar or an array of `bool`): the generated tests of the Object API call the free functions. |
 | `patterns.cpp` | The compile-time permutations `permute<P>` and `permute2<P>` (C++17, `mipp/cpp/patterns.hpp`). |
@@ -104,7 +104,7 @@ The input and output arrays are aligned on 64 bytes, which suits `load` and `sto
 
 ## 4. Code Templates
 
-The skeletons of the C++ code of the tests come from `helpers_tests/tests_templates.json` ([Test Templates](../reference/registries/tests_templates.md)): the file headers, the bodies of the test functions, the `TEST_CASE` and `SECTION` skeletons and the assertions. The rest is written in Python: part of the declarations (buffers, ...) by `tests_builder.py`, and the whole tests of the dedicated modules (`indexed_tests.py`, `perm_tests.py`, `interleaved_tests.py`, `strided_tests.py`, `dot_tests.py`). The templates contain `{{placeholder}}` variables filled by `tests_builder.py`, and `%token<datatype,lmul>(argument)%` markers that depend on the API (`%load<...>(p)%`, `%reg_type<...>%`, `%set_k<...>(p)%`, `%N<...>%`, ...).
+The skeletons of the C++ code of the tests come from `helpers_tests/tests_templates.json` ([Test Templates](../reference/registries/tests_templates.md)): the file headers, the bodies of the test functions, the `SECTION` skeletons and the assertions. The rest is written in Python: the `TEST_CASE` lines and part of the declarations (buffers, ...) by `tests_builder.py`, and the whole tests of the dedicated modules (`indexed_tests.py`, `perm_tests.py`, `interleaved_tests.py`, `strided_tests.py`, `dot_tests.py`). The templates contain `{{placeholder}}` variables filled by `tests_builder.py`, and `%token<datatype,lmul>(argument)%` markers that depend on the API (`%reg_type<...>%`, `%scalar_load<...>(p)%` and `%N<...>%` in the templates; the resolver also knows `%msk_type%`, `%load%`, `%set_k%` and `%scalar_set_k%`).
 
 These markers are resolved by the **dialect adapters** (`dialect_adapters.py`): for a load with LMUL 2, `CDialectAdapter` writes `mipp_load_float32_m2(p)`, `CppDialectAdapter` writes `mipp::load<T, 2>(p)`, `CppObjDialectAdapter` writes `mipp::Vd<T, 2>(p)`. The adapters only format expressions; the structure of the test is the same for the three APIs.
 

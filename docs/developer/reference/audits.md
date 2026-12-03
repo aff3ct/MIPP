@@ -5,7 +5,7 @@ MIPPv2 validates its declarative JSON database before emitting any code. Two kin
 - **Validation checks** are always active. They stop the generator with an error (non-zero exit code).
 - **Audits** are selected with `--audit`. They report warnings and never stop generation.
 
-The header-generator checks live in `generator/helpers_headers/input_validation.py`, plus a few in the modules that read the files (`gen_mipp_headers.py`, `registry.py`, `forms.py`, `codegen/`); the test-generator checks live in `generator/helpers_tests/tests_builder.py`.
+The header-generator checks live in `generator/helpers_headers/input_validation.py`, plus a few in the modules that read the files (`gen_mipp_headers.py`, `registry.py`, `forms.py`, `tools.py`, `c_generator.py`, `codegen/`); the test-generator checks live in `generator/helpers_tests/tests_builder.py`.
 
 ---
 
@@ -18,9 +18,8 @@ The header-generator checks live in `generator/helpers_headers/input_validation.
 | `registry_interfaces.json` | Every `proto_ref` exists in `registry_protos.json`.<br>`variants` contains `u`.<br>A `domain` key names a data register of the prototype (`vd0` to `vd<n-1>`).<br>A scalar form (`forms`) has one letter `v` or `s` per data register, at least one of each, and its name (`sub_vs`) is not a declared function. |
 | `registry_categories.json` | A function is listed at most once per category; a function listed in several categories gives its main category (`"main_category"` of `registry_interfaces.json`), one of them.<br>Every categorized function is declared. |
 | `registry_scalar_implems.json` | Every declared function has a scalar implementation, for exactly its declared datatypes.<br>Every function of the file is declared.<br>Every mask variant of a function is covered by an entry (`check_mipp_funcs_scalar_implems` in `gen_mipp_headers.py`). |
-| `<isa>_native_implems.json`<br>`<isa>_emu_implems.json` | Every implemented function and emulation dependency is declared.<br>The implemented datatypes are supported by the interface and by the ISA descriptor. |
+| `<isa>_native_implems.json`<br>`<isa>_emu_implems.json` | Every implemented function is declared, and so is every MIPP function that a template calls (`%f<...>%`, checked when the template is rendered).<br>The implemented datatypes are supported by the interface and by the ISA descriptor. |
 | `*_implems.json` | Every `template` / `template_ref` resolves to an existing template. |
-| `<isa>_emu_implems.json` | No dependency cycle between emulated functions. |
 | `<isa>_imm_implems.json` | The function has an integer argument.<br>The immediate bodies only use intrinsics and the types of the DSL, no MIPP function. |
 | `*ldiv_mask.json`, `<isa>_sw_lmul.json` | Every function and datatype exists.<br>A function that changes the LMUL has an entry without `if` (the fallback of `generic_ldiv_mask.json`).<br>`<isa>_sw_lmul.json` requires software LMUL 2 registers (`2` in `sw_lmul`, not in `hw_lmul`). |
 | `<isa>_isa.json` | `sub_isa` exists.<br>`-2` in `sw_lmul` requires `sw_ldiv_type: sub_isa` or `mask`.<br>`sw_ldiv_type: sub_isa` requires `sub_isa` and a `size` twice the size of `sub_isa`.<br>`sw_ldiv_type: mask` only supports `-2`.<br>At most one default `info_names` entry, in last position.<br>A `{field}` placeholder in a datatype entry names a field of that entry, with a value for every LMUL when the field is a per-LMUL mapping. |

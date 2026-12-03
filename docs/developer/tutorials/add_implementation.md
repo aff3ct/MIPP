@@ -91,7 +91,7 @@ An entry can also hold its template inline (`"template": { "format": ..., "code"
 
 The bodies used when an integer argument is a constant (immediate instructions: `palignr`, `ext`, `pshufd`...) are in `<isa>_imm_templates.json` and `<isa>_imm_implems.json`, in the same format, with the variable `imm`: see [Immediate Versions](../internals/code_generation.md#53-immediate-versions).
 
-A template shared by functions that differ by more than an intrinsic name can take several fields in `instr_name`, separated by `|` (a comma would cut the arguments of a call), and read them with Jinja `set`, on a line of its own: the `%...%` markers of the [templating DSL](../reference/templating_dsl.md) must not share a line with a Jinja tag. For example, `complex_cmla` of NEON and SVE writes `cmul`, `cmulconj` and `cfmadd` as two `cmla` instructions, from `"ZERO|90|vd0.vd|vd1.vd"` (the accumulator, `ZERO` for a zero register; the rotation of the second instruction; the two operands):
+A template shared by functions that differ by more than an intrinsic name can take several fields in `instr_name`, separated by `|` (a comma would cut the arguments of a call), and read them with Jinja `set`, on a line of its own: a line made only of Jinja tags leaves no empty line in the generated code. For example, `complex_cmla` of NEON and SVE writes `cmul`, `cmulconj` and `cfmadd` as two `cmla` instructions, from `"ZERO|90|vd0.vd|vd1.vd"` (the accumulator, `ZERO` for a zero register; the rotation of the second instruction; the two operands):
 
 ```jinja
 {% set f = instr_name.split('|') -%}{%- set acc = f[0] if f[0] != 'ZERO' else (...) -%}{%- set rot, x, y = f[1], f[2], f[3] -%}
@@ -219,7 +219,7 @@ The `absdiff` of this tutorial (LMUL 1, unmasked) gives:
 | AVX | | all the datatypes | |
 | SSE | | all the datatypes (from SSE2 on) | every datatype but `float32` without SSE2 |
 
-The masked variants are <span class="mipp-isa-badge lvl-2">L2</span> wherever the unmasked function is <span class="mipp-isa-badge lvl-0">L0</span> or <span class="mipp-isa-badge lvl-2">L2</span>, and <span class="mipp-isa-badge lvl-3">L3</span> elsewhere. On x86 from SSE2 on, `absdiff` is <span class="mipp-isa-badge lvl-2">L2</span> for every datatype: where the ISA has no `max` / `min` instruction (64-bit integers before AVX-512, some 8/16/32-bit integers before SSE4.1), `max` and `min` are themselves dedicated or generic emulations (compare and `select`), not scalar fallbacks.
+The masked variants are <span class="mipp-isa-badge lvl-2">L2</span> wherever the unmasked function is <span class="mipp-isa-badge lvl-0">L0</span> or <span class="mipp-isa-badge lvl-2">L2</span>, and <span class="mipp-isa-badge lvl-3">L3</span> elsewhere. On SSE and AVX, `absdiff` is <span class="mipp-isa-badge lvl-2">L2</span> for every datatype from SSE2 on: where the ISA has no `max` / `min` instruction (64-bit integers, some 8/16/32-bit integers before SSE4.1), `max` and `min` are themselves emulations (compare and `select`), not scalar fallbacks. On AVX-512, the 8-bit and 16-bit integers need AVX-512BW: without it, `absdiff` is <span class="mipp-isa-badge lvl-3">L3</span> for them, as `sub`.
 
 Then run the tests on each target you changed (see [Setup](../setup.md#4-build-and-run-the-unit-tests)). On NEON the first run fails for `int32` and `int64`: the [test properties](add_function.md#step-6-set-the-test-properties) of `absdiff` must keep the signed differences in range.
 

@@ -109,7 +109,7 @@ The other fields (hardware masks, scalable layouts, ...) are described in [ISA D
   ```
   followed by the `mipp_definitions`;
 - the `ISA::MYISA` value of the C++ `mipp::ISA` enum, and `DEFAULT_ISA == ISA::MYISA` when the ISA is selected;
-- the C++ Functional and C++ Object functions of the ISA (`simd_ext/myisa/cpp/`, `simd_ext/myisa/obj/`), and its public headers `mipp/{c,cpp,obj}/myisa/...` ([Headers & Dependencies](../internals/header_layout.md)): they can be included when the target is `myisa`, or an ISA whose `sub_isa` chain contains it;
+- the C++ Functional and C++ Object functions of the ISA (`simd_ext/myisa/cpp/`, `simd_ext/myisa/obj/`), and, with `--multi-isa-headers`, its public headers `mipp/{c,cpp,obj}/myisa/...` ([Headers & Dependencies](../internals/header_layout.md)): they can be included when the target is `myisa`, or an ISA whose `sub_isa` chain contains it;
 - the `mipp_info()` report (`My ISA`).
 
 The `mipp::ISA` enum lists every directory of `simd_ext/`, whatever the `--simd-ext` value.
@@ -138,7 +138,7 @@ In practice:
 
 - Write the first rows first: `set1`, `cast` (a reinterpretation, usually without instruction), `select`, the arithmetic, the bitwise operations, the comparisons, `loadu` and `storeu`. They bring most of the library to <span class="mipp-isa-badge lvl-2">L2</span>.
 - `mul` and `div` have no generic emulation, and many emulations call them (math and complex functions): until they are written, these functions stay at <span class="mipp-isa-badge lvl-3">L3</span>, whatever else is written.
-- The functions that no other function needs (the reductions, the aligned `load` and `store`, `scatter`, several rearrangements) can wait: each one only improves itself.
+- The functions that no other function needs (listed under the table: `hadd`, `hadds`, `hmul`, the aligned `load`, `storeu_strided`, `reverse` and the `_b128` rearrangements) can wait: each one only improves itself.
 
 The counts assume an implementation for every datatype. A function written for some datatypes only (no 64-bit multiplication, for instance) holds back its dependents for the other datatypes.
 

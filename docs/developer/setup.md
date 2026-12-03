@@ -11,7 +11,7 @@ This page sets up a development environment: generate the headers, build and run
 | Python | 3 (the CI uses 3.12 on GitLab and 3.14 on GitHub) | the generators |
 | Jinja2, jsonschema, colorama | see `generator/requirements.txt` | the generators |
 | A C++20 compiler | GCC 14 (GCC 15 for SVE) and Clang 20 in the CI | the unit tests (the headers themselves only need C11 or C++11) |
-| CMake | 3.5 or later (3.16 or later for precompiled headers) | the unit tests |
+| CMake | 3.5 or later (3.16 or later for precompiled headers and `CMAKE_UNITY_BUILD`) | the unit tests |
 | Catch2 | v3 | the unit tests |
 
 On Ubuntu 24.04:
@@ -48,23 +48,25 @@ All the commands of this guide assume that you are in `generator/` with this env
 ### 3.1. Headers
 
 ```bash
-./gen_mipp_headers.py                        # all ISAs, fine-grained headers (as in the CI)
+./gen_mipp_headers.py                        # all ISAs, fine-grained headers
+./gen_mipp_headers.py --multi-isa-headers    # with the public headers of each ISA (as in the CI)
 ./gen_mipp_headers.py --granularity coarse   # only the coarse headers
 ./gen_mipp_headers.py --simd-ext neon        # only NEON (plus the scalar fallback)
 ```
 
-The script deletes and rewrites `../include/` (`--no-clean` keeps it, to regenerate only some `--layers`). It prints the validation results, the audit warnings, then a summary table with the number of functions per implementation level and per ISA. Restricting the ISAs with `--simd-ext` makes the generation faster during development. The options are described in the [Command-Line Reference](reference/cli.md#gen_mipp_headers).
+The script deletes and rewrites `../include/` (`--no-clean` keeps it, to regenerate only some `--layers`). It prints the validation results, the audit warnings, then a summary table with the number of functions per implementation level and per ISA. Restricting the ISAs with `--simd-ext` makes the generation faster during development. `--multi-isa-headers` also writes the public headers of each ISA (`mipp/{c,cpp,obj}/<isa>/...`, see [Header Layout](internals/header_layout.md)) and defines `MIPP_MULTI_ISA_HEADERS` in the generated headers; without it, only the ones of the scalar ISA are written. The options are described in the [Command-Line Reference](reference/cli.md#gen_mipp_headers).
 
 ### 3.2. Unit Tests
 
 ```bash
 ./gen_mipp_tests.py                          # C, C++ Functional and C++ Object tests
-./gen_mipp_tests.py obj                      # C++ Object tests only (as in the CI)
+./gen_mipp_tests.py obj                      # C++ Object tests only
+./gen_mipp_tests.py obj --lmul 0 8 --ldiv 2  # as in the CI: LMUL 1 and 8, and the half-vectors
 ```
 
 The sources are written to `../tests/src/{c,cpp,obj}/`, one file per function (and per LMUL and mask variant for the C API). The options are described in the [Command-Line Reference](reference/cli.md#gen_mipp_tests).
 
-The other files of `tests/src/` are written by hand, and `gen_mipp_tests.py` keeps them: `main.cpp`, the helpers of `utils/` (random inputs, number of iterations, overflow checks, comparisons within a tolerance) and the tests of `manual/`. A manual test covers what a generated test cannot compare with the scalar reference: special values that the generated tests do not draw (the generated tests mix in the `special_values` of `tests_specs.json`, when a function has some), the C++ templates and overloads (scalar forms, immediate versions, `permute<P>`), the transpositions and the utilities. The comment at the top of each file says what it covers. Add a file there, or a test case to an existing file, when a new feature is not a function of the registry.
+The other files of `tests/src/` are written by hand, and `gen_mipp_tests.py` keeps them: `main.cpp`, the helpers of `utils/` (random inputs, number of iterations, overflow checks, comparisons within a tolerance) and the tests of `manual/`. A manual test covers what a generated test cannot compare with the scalar reference: special values that the generated tests do not draw (the generated tests mix in the `special_values` of `tests_specs.json`, when a function has some), the C++ templates and overloads (scalar forms, immediate versions, `permute<P>`), the members of `Vd` and `Vm`, the public headers of another ISA, the transpositions and the utilities. The comment at the top of each file says what it covers. Add a file there, or a test case to an existing file, when a new feature is not a function of the registry.
 
 !!! warning "Generating one API leaves the others in place"
     `./gen_mipp_tests.py obj` only cleans and rewrites `tests/src/obj/`. The `c/` and `cpp/` directories of a previous run stay, and CMake compiles every file under `tests/src/`. Delete them if you only want the Object tests: `rm -rf ../tests/src/c ../tests/src/cpp`.
@@ -89,7 +91,7 @@ scripts/compare_generated_trees.sh --granularity fine --simd-ext neon --no-tests
 scripts/compare_generated_trees.sh --docs             # also the generated pages and data of docs/ (about 6 min)
 ```
 
-The exit code is 0 when the trees are identical and 1 when they differ; the differing files are then counted per directory and the diff is printed.
+The exit code is 0 when the trees are identical, 1 when they differ and 2 on an error. When they differ, the differing files are counted per directory and the first 200 lines of the diff are printed (`--out DIR` keeps the trees and the full diff in `DIR/diff.full`; `--stat` only prints the counts).
 
 ---
 
@@ -122,7 +124,7 @@ This generates the C++ Object tests for LMUL 1 only, without half-vectors, and f
 
 ### 4.2. Examples
 
-The `examples/` directory contains small programs for each API, built and run by the CI on every target:
+The `examples/` directory contains small programs for each API, built and run by the CI on every target (the C programs are skipped on RVV):
 
 ```bash
 cd examples
@@ -188,7 +190,7 @@ The site uses MkDocs with the Material theme. From the repository root, in a vir
 pip install -r docs/requirements.txt      # also installs generator/requirements.txt
 (cd generator && ./gen_mipp_headers.py --granularity fine && ./gen_mipp_docs.py)   # generated pages, needed by the site
 mkdocs serve                              # live preview on http://127.0.0.1:8000
-mkdocs build --strict                     # what the CI runs: warnings are errors
+mkdocs build --strict                     # warnings are errors (the GitHub deploy job; the GitLab one runs a plain build)
 ```
 
 `gen_mipp_docs.py` reads the generated headers for the Algorithm modal of the API Explorer: without `include/`, it skips that part and prints a message. `--strict` turns broken links and missing pages into errors. Run it before submitting a change to the documentation.

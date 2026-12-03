@@ -23,7 +23,7 @@ MIPP has no hand-written vector code. The headers in `include/`, the unit tests 
 ![Pipeline of the MIPP generators: the declarative JSON inputs go through blocking validation and warning-only audits; the candidate resolution picks one implementation level per function, datatype, mask variant, LMUL and ISA; gen_mipp_headers.py writes include/, gen_mipp_docs.py writes docs/, and gen_mipp_tests.py writes tests/src/ without the resolution](../assets/images/generator_pipeline.svg){ width="680" }
 
 1. **Inputs.** The core registries declare each function once (prototype, datatypes, masking variants, scalar reference). Each ISA directory describes the registers of one target and maps functions to intrinsics. The test specifications tune the input domains and tolerances of the generated tests.
-2. **Checks.** Every file is validated against its JSON Schema, and the cross-references between files are checked. A validation error stops the generator. The audits only print warnings. See [Audits & Validation](reference/audits.md).
+2. **Checks.** Every file that has a JSON Schema is validated against it (`funcs_docs.json`, `registry_utilities.json` and `jinja_keywords.json` have none), and the cross-references between files are checked. A validation error stops the generator. The audits only print warnings. See [Audits & Validation](reference/audits.md).
 3. **Candidate resolution** (`generator/helpers_headers/codegen/`). For each combination of function, datatype, mask variant, LMUL and ISA, the resolver collects the candidate implementations and keeps the first one whose dependencies are available, in the order <span class="mipp-isa-badge lvl-0">L0</span>, <span class="mipp-isa-badge lvl-1">L1</span>, <span class="mipp-isa-badge lvl-2">L2</span>, <span class="mipp-isa-badge lvl-3">L3</span>. The [Implementation Levels](../user/implementation_levels.md) page describes the four levels from the user side, and [Code Generation](internals/code_generation.md) the resolver itself.
 4. **Emission.** `gen_mipp_headers.py` writes the three APIs. `gen_mipp_docs.py` runs the same resolution to fill the Function Support and Hardware Support pages and the API Explorer data. `gen_mipp_tests.py` does not need the resolution: each generated test compares the API under test with the scalar reference.
 
@@ -39,7 +39,7 @@ These rules hold for the whole code base. The tutorials rely on them.
 - **Conditions split, they do not replace.** An entry with an `if` condition is emitted under `#if <condition>`. For the rest of the condition space, the resolver keeps looking for another candidate. For instance, an AArch64-only native entry gives <span class="mipp-isa-badge lvl-0">L0</span> under `#if defined(__aarch64__)` and the <span class="mipp-isa-badge lvl-3">L3</span> fallback under `#if !defined(__aarch64__)`.
 - **Levels propagate.** The effective level of an <span class="mipp-isa-badge lvl-1">L1</span> or <span class="mipp-isa-badge lvl-2">L2</span> implementation is the highest level among its dependencies. An <span class="mipp-isa-badge lvl-2">L2</span> sequence that calls an <span class="mipp-isa-badge lvl-3">L3</span> function is reported as <span class="mipp-isa-badge lvl-3">L3</span>. The summary table of `gen_mipp_headers.py` and the API Explorer report effective levels.
 - **ISAs are discovered.** Each directory of `generator/simd_ext/` is an ISA. Adding a target does not require any change in the Python code.
-- **JSON files are sorted.** The top-level keys of every JSON file of `generator/`, except the JSON Schemas, are sorted alphabetically (checked by the `json-structure` audit).
+- **JSON files are meant to be sorted.** The top-level keys of a JSON file of `generator/`, except the JSON Schemas, are in alphabetical order. The `json-structure` audit prints a warning for the files where they are not; like the other audits, it does not stop the generation.
 
 ---
 
@@ -93,7 +93,7 @@ generator/
 │   │                                # (strided, interleaved, first-faulting), gather, scatter, set, reductions, tests
 │   ├── funcs_docs.json              # Function descriptions and formulas
 │   ├── jinja_keywords.json          # Jinja2 keywords (not parsed as DSL placeholders)
-│   ├── schemas/                     # JSON Schemas of all the registries and ISA files
+│   ├── schemas/                     # JSON Schemas of the registries and ISA files
 │   ├── templates/                   # Static header templates (mipp_info, Object API, utilities, ...)
 │   ├── codegen/                     # Candidate resolver, LMUL orchestrator, half-vectors, immediate versions,
 │   │                                # emission helpers

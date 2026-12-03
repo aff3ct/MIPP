@@ -6,7 +6,7 @@ The names of MIPPv2 follow a small set of rules, so that a name can be guessed f
 
 ## 1. Library Prefix
 
-Everything public starts with `mipp`: the C functions (`mipp_add_float32`), the C++ namespace (`mipp::add`), the utilities (`mipp_malloc`, `mipp_free`) and the macros (`MIPP_N_FLOAT32`, `MIPP_REQUIRED_ALIGNMENT`). The C register types are the only exception (`vd_float32_t`, see below).
+Everything public starts with `mipp`: the C functions (`mipp_add_float32`), the C++ namespace (`mipp::add`), the utilities (`mipp_malloc`, `mipp_free`) and the macros (`MIPP_N_FLOAT32`, `MIPP_REQUIRED_ALIGNMENT`). The C register types (`vd_float32_t`, see below) and the two floating-point typedefs (`float32_t`, `float64_t`) are the only exceptions.
 
 A shorter prefix would collide with other libraries in the global namespace of C (`mi_` is the prefix of mimalloc: `mi_malloc`, `mi_free`). In C++, a user who wants a shorter name writes a namespace alias:
 
