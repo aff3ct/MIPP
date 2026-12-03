@@ -16,6 +16,26 @@ _CALL_RE = re.compile(rf"\bmipp_([a-z0-9]+)_([a-z0-9_]+?)(?:_{_DT_RE}){{1,2}}(?:
 from tools import *
 from registry import *
 
+# Headers that this run already reached. The manager appends to its headers and reads them back to add their
+# prefix: the first access to a header drops the file that a previous run left (`--no-clean`), so that the run only
+# appends to what it wrote itself. Reset by each IncludeManager.
+_started_paths = set()
+
+def _start_file(full_path):
+    """Removes `full_path` the first time this run reaches it."""
+    key = os.path.abspath(full_path)
+    if key not in _started_paths:
+        _started_paths.add(key)
+        if os.path.exists(key):
+            os.remove(key)
+
+# (a header that this run rewrites from scratch, with open(..., "w"), is marked the same way)
+
+def _open_append(full_path):
+    """Opens a header of this run to append to it (and read it back)."""
+    _start_file(full_path)
+    return open(full_path, "a+", encoding="utf-8", newline="")
+
 # WIP : This is not actually implemented **YET**
 # dependencies mode in : 
 # function_header -> each function lives in it's own header, dependencies are included in that header.
@@ -309,7 +329,7 @@ class IncludePath:
             os.makedirs(os.path.dirname(full_path), exist_ok=True)
 
             if self.file is None:
-                self.file = open(full_path, "a+", encoding="utf-8", newline="")
+                self.file = _open_append(full_path)
 
             return self.file
         elif self.mode == "category_header":
@@ -317,7 +337,7 @@ class IncludePath:
             os.makedirs(os.path.dirname(full_path), exist_ok=True)
 
             if self.file is None:
-                self.file = open(full_path, "a+", encoding="utf-8", newline="")
+                self.file = _open_append(full_path)
 
             return self.file
         elif self.mode == "single_header":
@@ -346,6 +366,7 @@ class IncludePath:
             self.file.close()
             self.file = None
         else:
+            _start_file(full_path)
             try:
                 with open(full_path, "r", encoding="utf-8", newline="") as f:
                     old = f.read()
@@ -392,12 +413,13 @@ class IncludePath:
             prefix += f'#include "{dep}"\n'
 
         # Rewrite file from scratch with prefix + remaining body
+        _started_paths.add(os.path.abspath(full_path))
         with open(full_path, "w", encoding="utf-8", newline="") as f:
             f.write(prefix)
             if body_lines:
                 f.write("\n" + "\n".join(body_lines))
         # Reopen for further appends
-        self.file = open(full_path, "a+", encoding="utf-8", newline="")
+        self.file = _open_append(full_path)
         self._is_prefixed = True
 
     
@@ -417,6 +439,7 @@ class IncludePath:
                 self.file.close()
                 self.file = None
             else:
+                _start_file(full_path)
                 try:
                     with open(full_path, "r", encoding="utf-8", newline="") as f:
                         old = f.read()
@@ -427,11 +450,12 @@ class IncludePath:
             prefix = custom_prefix + "\n"
 
             # Rewrite file from scratch with prefix + old
+            _started_paths.add(os.path.abspath(full_path))
             with open(full_path, "w", encoding="utf-8", newline="") as f:
                 f.write(prefix)
                 f.write(old)
             # Reopen for further appends
-            self.file = open(full_path, "a+", encoding="utf-8", newline="")
+            self.file = _open_append(full_path)
         elif mode == "category_header":
             category = _match_category(self.func)
             full_path = f"{base_dir}/{category}.h"
@@ -448,6 +472,7 @@ class IncludePath:
                 self.file.close()
                 self.file = None
             else:
+                _start_file(full_path)
                 try:
                     with open(full_path, "r", encoding="utf-8", newline="") as f:
                         old = f.read()
@@ -458,11 +483,12 @@ class IncludePath:
             prefix = custom_prefix + "\n"
 
             # Rewrite file from scratch with prefix + old
+            _started_paths.add(os.path.abspath(full_path))
             with open(full_path, "w", encoding="utf-8", newline="") as f:
                 f.write(prefix)
                 f.write(old)
             # Reopen for further appends
-            self.file = open(full_path, "a+", encoding="utf-8", newline="")
+            self.file = _open_append(full_path)
             self._is_prefixed = True
 
 class IncludeCategory:
@@ -513,7 +539,7 @@ class IncludeCategory:
         os.makedirs(os.path.dirname(full_path), exist_ok=True)
 
         if self.file is None:
-            self.file = open(full_path, "a+", encoding="utf-8", newline="")
+            self.file = _open_append(full_path)
         return self.file
 
     def resolve_dependencies(self, interfaces, lmul=0, mask_kind="", layer=""):
@@ -541,6 +567,7 @@ class IncludeCategory:
             self.file.close()
             self.file = None
         else:
+            _start_file(full_path)
             try:
                 with open(full_path, "r", encoding="utf-8", newline="") as f:
                     old = f.read()
@@ -554,11 +581,12 @@ class IncludeCategory:
         prefix += "\n"
 
         # Rewrite file from scratch with prefix + old
+        _started_paths.add(os.path.abspath(full_path))
         with open(full_path, "w", encoding="utf-8", newline="") as f:
             f.write(prefix)
             f.write(old)
         # Reopen for further appends
-        self.file = open(full_path, "a+", encoding="utf-8", newline="")
+        self.file = _open_append(full_path)
         self._is_prefixed = True
     def close_fd(self):
         if self.file is not None:
@@ -580,6 +608,7 @@ class IncludeCategory:
             self.file.close()
             self.file = None
         else:
+            _start_file(full_path)
             try:
                 with open(full_path, "r", encoding="utf-8", newline="") as f:
                     old = f.read()
@@ -590,11 +619,12 @@ class IncludeCategory:
         prefix = custom_prefix + "\n"
 
         # Rewrite file from scratch with prefix + old
+        _started_paths.add(os.path.abspath(full_path))
         with open(full_path, "w", encoding="utf-8", newline="") as f:
             f.write(prefix)
             f.write(old)
         # Reopen for further appends
-        self.file = open(full_path, "a+", encoding="utf-8", newline="")
+        self.file = _open_append(full_path)
         self._is_prefixed = True
     
 class IncludeLayer:
@@ -665,6 +695,7 @@ class IncludeManager:
         self.atomic_files = {} # (layer_name, func, variant, lmul) -> dict
         self.emitted_atomics = {} # layer_name -> dict(func -> set((variant, lmul)))
         self.call_deps = {} # (layer_name, func, variant, lmul) -> set((callee_func, callee_variant, callee_lmul))
+        _started_paths.clear()
 
         for layer in ["c", "cpp", "obj", "scalar", "templates"]:
             self.layers[layer] = IncludeLayer(layer, mode=mode)
@@ -1045,6 +1076,7 @@ class IncludeManager:
             item["file"].close()
             item["file"] = None
         else:
+            _start_file(full_path)
             try:
                 with open(full_path, "r", encoding="utf-8", newline="") as f:
                     old = f.read()
@@ -1055,6 +1087,7 @@ class IncludeManager:
             include, comment = item["forward"]
             common = "".join(f'#include "{dep}"\n' for dep in sorted(item["dependencies"]))
             os.makedirs(os.path.dirname(full_path), exist_ok=True)
+            _started_paths.add(os.path.abspath(full_path))
             with open(full_path, "w", encoding="utf-8", newline="") as f:
                 f.write(f"#pragma once\n// MIPP atomic: {item['func']} [{item['layer']}/{item['variant']}/{item['lmul']}]\n\n"
                         f"{common}\n// {comment}\n#include \"{include}\"\n")
@@ -1107,6 +1140,7 @@ class IncludeManager:
             prefix += "namespace mipp {\n\n"
 
         os.makedirs(os.path.dirname(full_path), exist_ok=True)
+        _started_paths.add(os.path.abspath(full_path))
         with open(full_path, "w", encoding="utf-8", newline="") as f:
             f.write(prefix)
             if body_lines:
@@ -1156,6 +1190,7 @@ class IncludeManager:
             for v in emitted_variants:
                 v_path = f"{target_dir}/functions/{category}/{v}/{func}{ext}"
                 os.makedirs(os.path.dirname(v_path), exist_ok=True)
+                _started_paths.add(os.path.abspath(v_path))
                 with open(v_path, "w", encoding="utf-8", newline="") as f:
                     f.write(f"#pragma once\n// MIPP variant umbrella: {func} [{v}]\n\n")
                     f.write(f'#include "{common_include}"\n\n')
@@ -1168,6 +1203,7 @@ class IncludeManager:
             for l in emitted_lmuls:
                 l_path = f"{target_dir}/functions/{category}/{l}/{func}{ext}"
                 os.makedirs(os.path.dirname(l_path), exist_ok=True)
+                _started_paths.add(os.path.abspath(l_path))
                 with open(l_path, "w", encoding="utf-8", newline="") as f:
                     f.write(f"#pragma once\n// MIPP LMUL umbrella: {func} [{l}]\n\n")
                     f.write(f'#include "{common_include}"\n\n')
@@ -1179,6 +1215,7 @@ class IncludeManager:
             # 3. Top-level function umbrella: functions/<cat>/<func>
             top_path = f"{target_dir}/functions/{category}/{func}{ext}"
             os.makedirs(os.path.dirname(top_path), exist_ok=True)
+            _started_paths.add(os.path.abspath(top_path))
             with open(top_path, "w", encoding="utf-8", newline="") as f:
                 f.write(f"#pragma once\n// MIPP function umbrella: {func}\n\n")
                 f.write(f'#include "{common_include}"\n\n')
@@ -1204,6 +1241,7 @@ class IncludeManager:
                         content = item["file"].getvalue()
                         if content and not item.get("_is_prefixed", False):
                             os.makedirs(os.path.dirname(item["full_path"]), exist_ok=True)
+                            _started_paths.add(os.path.abspath(item["full_path"]))
                             with open(item["full_path"], "w", encoding="utf-8", newline="") as f:
                                 f.write(content)
                     item["file"].close()
@@ -1225,6 +1263,7 @@ class IncludeManager:
                 layer = self.layers[layer_name]
                 # Fine-grained mode: an umbrella header only exists for the functions the ISA provides
                 emitted = self.emitted_atomics.get(layer_name)
+                _started_paths.add(os.path.abspath(target_path))
                 with open(target_path, "w", encoding="utf-8", newline="") as f:
                     f.write("#pragma once\n")
                     for func in layer.includes:
@@ -1239,6 +1278,7 @@ class IncludeManager:
         elif self.mode == "category_header":
             if layer_name in self.layers:
                 layer = self.layers[layer_name]
+                _started_paths.add(os.path.abspath(target_path))
                 with open(target_path, "w", encoding="utf-8", newline="") as f:
                     f.write("#pragma once\n")
                     for category in layer.categories:
