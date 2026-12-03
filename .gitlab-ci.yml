@@ -220,9 +220,16 @@ analysis-cppcheck:
   before_script:
   # headers of 'generation-headers'
   - tar -xzf include.tar.gz
+  # memory and disk of the runner, in the log of the job (to diagnose a compiler killed by the OOM killer)
+  - grep -E '^(MemTotal|MemAvailable|SwapTotal):' /proc/meminfo || true
+  - cat /sys/fs/cgroup/memory.max 2>/dev/null || true
+  - df -h . || true
   # find the number of threads on the computer, capped by the available memory: compiling a unity batch of the tests
-  # takes up to 2.5 GiB (gcc-14, -funroll-loops), so 24 jobs need about 47 GiB, and some runners have 24 threads but
-  # only 21 GB of memory (the compilers are then killed by the OOM killer, exit code 137)
+  # takes up to 2.5 GiB (gcc-14, -funroll-loops), and more with clang-20 since the Object API has one class per ISA
+  # (4 GiB are counted per compiler). Some runners have 24 threads but only 21 GB of memory, others 12 threads and
+  # 30 GB: the compilers are then killed by the OOM killer (exit code 137), or the whole runner stops responding. The
+  # memory is the smallest of the available memory of the machine (/proc/meminfo, the whole machine in a container)
+  # and of the memory limit of the container (cgroup v2 or v1), when there is one
   - |
     if [ -z "$THREADS" ]; then
       if command -v nproc >/dev/null 2>&1; then
@@ -232,9 +239,26 @@ analysis-cppcheck:
       else
         THREADS=1
       fi
+      MEM_KB=""
       if [ -f /proc/meminfo ]; then
-        MEM_THREADS=$(awk '/^MemAvailable:/ { print int($2 / (3 * 1024 * 1024)) }' /proc/meminfo)
-        if [ -n "$MEM_THREADS" ] && [ "$MEM_THREADS" -lt "$THREADS" ]; then
+        MEM_KB=$(awk '/^MemAvailable:/ { print $2 }' /proc/meminfo)
+      fi
+      CG_LIMIT=""
+      if [ -f /sys/fs/cgroup/memory.max ]; then
+        CG_LIMIT=$(cat /sys/fs/cgroup/memory.max)
+      elif [ -f /sys/fs/cgroup/memory/memory.limit_in_bytes ]; then
+        CG_LIMIT=$(cat /sys/fs/cgroup/memory/memory.limit_in_bytes)
+      fi
+      case "$CG_LIMIT" in
+        ''|max|*[!0-9]*) ;;
+        *)
+          CG_KB=$(( CG_LIMIT / 1024 ))
+          if [ -z "$MEM_KB" ] || [ "$CG_KB" -lt "$MEM_KB" ]; then MEM_KB=$CG_KB; fi
+          ;;
+      esac
+      if [ -n "$MEM_KB" ]; then
+        MEM_THREADS=$(( MEM_KB / (4 * 1024 * 1024) ))
+        if [ "$MEM_THREADS" -lt "$THREADS" ]; then
           THREADS=$(( MEM_THREADS > 0 ? MEM_THREADS : 1 ))
         fi
       fi
@@ -282,9 +306,13 @@ analysis-cppcheck:
         export EXTRA_CMAKE_FLAGS="-DCMAKE_UNITY_BUILD=OFF -DMIPP_PRECOMPILED_HEADERS=OFF"
         ;;
       armv9-sve|armv9-sve2)
+        # at most 6 compilers: the SVE runner (12 threads, 31 GB) stopped responding with about 9 compilers ("Kill
+        # task failed", then "Not responding" in Slurm), and the memory formula above still gives about 7
+        if [ "$THREADS" -gt 6 ]; then export THREADS=6; fi
         export EXTRA_CMAKE_FLAGS="-DCMAKE_UNITY_BUILD=OFF -DMIPP_PRECOMPILED_HEADERS=OFF"
         ;;
     esac
+  - echo "THREADS=$THREADS"
 
 build-test-examples:
   extends: .build-common
