@@ -384,13 +384,14 @@ export function renderAlgoModal(modalData) {
     const uses = abstractCalls.filter((c) => !c.scalar).map((c) => `${c.cpp.replace(/<.*$/, "")} (L${c.level === null ? "?" : c.level})`);
     const head = [
       "// =============================================================================",
-      `// mipp::${entry.name} | ${isaLabel} | ${tName(currentDt)} | ${currentMask} | LMUL ${isHalfLmul ? "1/2 (-2)" : effectiveLmul}`,
+      `// mipp::${abs.cppName || entry.name} | ${isaLabel} | ${tName(currentDt)} | ${currentMask} | LMUL ${isHalfLmul ? "1/2 (-2)" : effectiveLmul}`,
       `// Compiler flags: ${compilerCfg.options}`,
       abs.rootFound ? `// Effective level: ${currentImplLvl} (${LEVEL_DESCRIPTIONS[currentImplLvl] || ""})` : "// Not defined for these compiler flags",
     ];
     if (uses.length) head.push(`// Calls: ${uses.join(", ")}`);
     if (abstractCalls.some((c) => c.scalar)) head.push("// The scalar fallback calls the C API of the scalar target (mipp_scalar_*).");
-    head.push("// C++ Functional API (#include <mipp.hpp>): vd<T, LMUL> = data register, vm<T, LMUL> = mask.");
+    head.push("// C++ Functional API (#include <mipp.hpp>): vd<T, LMUL> = data register, vm<T, LMUL> = mask (with their C");
+    head.push("// members .vd / .vm, or .lo / .hi for an LMUL of software registers). Compiles when the flags select this ISA.");
     head.push("// =============================================================================", "");
     fullCode = head.join("\n") + "\n" + abs.code;
     if (currentView === "flat") {

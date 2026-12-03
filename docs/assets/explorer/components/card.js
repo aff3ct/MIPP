@@ -5,7 +5,7 @@
 import { escapeHtml, ICON_CHEVRON, ICON_COPY, ICON_WARNING, ICON_WARNING_SM } from "../explorer.config.js";
 import { formatCppObjProto, highlightCpp, renderDescription, typesetMath } from "../syntax.js";
 import { immTargetsSentence } from "./imm_tooltip.js";
-import { ALL_MASK_MODES, maskSupportOf } from "../data.js";
+import { ALL_MASK_MODES, maskSupportOf, levelAt } from "../data.js";
 import { state, syncUrlHash, setFocusedCard } from "../state.js";
 import { renderTabHw } from "./tab_hw.js";
 import { renderTabProto } from "./tab_proto.js";
@@ -173,12 +173,6 @@ export function computeOptimisticLevel(entry, ext) {
   const sup = entry.isa_support ? entry.isa_support[ext] : null;
   if (!sup) return "na";
 
-  const numLmul = Number(state.lmul) || 1;
-  const isHalfLmul = state.lmul === "-2";
-  const currentLmulVal = isHalfLmul ? -2 : numLmul;
-  const hwLmuls = sup.hw_lmul || [1];
-  const isLmulEmulated = currentLmulVal !== 1 && !hwLmuls.includes(currentLmulVal);
-
   // Active datatypes
   const allDts = entry.datatypes || [];
   const selectedDts = allDts.filter((dt) => (state.selectedTypes || []).includes(dt));
@@ -188,29 +182,11 @@ export function computeOptimisticLevel(entry, ext) {
   const activeMask = state.maskVariant || "unmasked";
 
   if (dtsToConsider.length === 0) {
-    let lvl = sup.overall_level !== undefined ? sup.overall_level : "na";
-    if (lvl !== "na" && isLmulEmulated && lvl < 2) lvl = 2;
-    return lvl;
+    return sup.overall_level !== undefined ? sup.overall_level : "na";
   }
 
-  const levels = [];
-  for (const dt of dtsToConsider) {
-    let lvl;
-    if (activeMask === "unmasked") {
-      lvl = (sup.by_datatype && sup.by_datatype[dt] !== undefined)
-        ? sup.by_datatype[dt]
-        : (sup.overall_level !== undefined ? sup.overall_level : 3);
-    } else {
-      const maskedDict = sup.masked_by_datatype ? sup.masked_by_datatype[activeMask] : null;
-      lvl = (maskedDict && maskedDict[dt] !== undefined)
-        ? maskedDict[dt]
-        : 2;
-    }
-    if (isLmulEmulated && lvl < 2) {
-      lvl = 2;
-    }
-    levels.push(lvl);
-  }
+  // level of the generated headers for the selected LMUL (data.js, levelAt())
+  const levels = dtsToConsider.map((dt) => levelAt(sup, dt, activeMask, state.lmul));
 
   if (levels.length === 0) return "na";
   const bestLvl = Math.min(...levels);

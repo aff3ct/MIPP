@@ -3,12 +3,15 @@
  */
 import { escapeHtml } from "../explorer.config.js";
 import { highlightCpp, getDtBadgeClass, renderDescription, renderMathFormula } from "../syntax.js";
-import { ALL_SIMD_EXTS, SIMD_EXT_DISPLAY_NAMES } from "../data.js";
+import { ALL_SIMD_EXTS, SIMD_EXT_DISPLAY_NAMES, maskSupportOf } from "../data.js";
 import { state } from "../state.js";
 import { getActivePrototype, computeOptimisticLevel } from "./card.js";
 
 export function renderCompareColumn(entry) {
   const activeProto = getActivePrototype(entry);
+  // a function without the selected mask variant: getActivePrototype() gives the unmasked prototype, say so
+  const variant = state.maskVariant || "unmasked";
+  const fallback = variant !== "unmasked" && !maskSupportOf(entry)[variant];
   const extsList = ALL_SIMD_EXTS;
   const namesMap = SIMD_EXT_DISPLAY_NAMES;
   const selectedExts = state.selectedSimdExts || [];
@@ -41,7 +44,7 @@ export function renderCompareColumn(entry) {
       </div>
 
       <div>
-        <div class="mipp-control-label" style="margin-bottom: 0.3rem;">Active Prototype (${state.flavor.toUpperCase()})</div>
+        <div class="mipp-control-label" style="margin-bottom: 0.3rem;">Active Prototype (${state.flavor.toUpperCase()}${fallback ? `, unmasked: no ${escapeHtml(variant)} variant` : ""})</div>
         <div class="mipp-code-box">
           <pre style="padding: 0.5rem; font-size: var(--mipp-fs-base, 0.72rem);"><code>${highlightCpp(activeProto, {}, { imm: entry.imm })}</code></pre>
         </div>

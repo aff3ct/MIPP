@@ -380,9 +380,9 @@ const KIND_LEVEL = { native: 0, dedicated: 1, composition: 2, fallback: 3, scala
 /**
  * Effective level of a function for the selected flags: the highest level among its own body and
  * the functions it calls (recursively), computed from the code that is really used. The `// Level N`
- * comments of the headers are not used for this: the generator writes there the worst level of all
- * the branches of the conditions (e.g. `fmadd` d2 on SSE says Level 3 because of the `!__SSE2__`
- * branch of the LMUL 1 function, while it is Level 2 when SSE2 is enabled).
+ * comments of the headers are not used for this: they give the level of the body itself in each branch
+ * of the conditions (a composition is Level 2 even when a function it calls is a scalar fallback, and
+ * an LMUL wrapper has none).
  */
 export function effectiveLevel(rootName, sources, macros, memo = new Map()) {
   if (memo.has(rootName)) return memo.get(rootName);
@@ -438,7 +438,8 @@ function regInfo(typeName) {
 
 function parseSignature(code) {
   const head = code.split("{")[0].replace(/\/\/[^\n]*/g, "").replace(/\s+/g, " ").trim();
-  const m = head.match(/^(?:static\s+)?(?:inline\s+)?(.+?)\s*\b(\w+)\s*\((.*)\)$/);
+  // `static inline`, or `static MIPP_FORCE_INLINE` (the functions with an immediate version)
+  const m = head.match(/^(?:static\s+)?(?:(?:inline|MIPP_FORCE_INLINE)\s+)?(.+?)\s*\b(\w+)\s*\((.*)\)$/);
   if (!m) return null;
   const params = m[3].trim() && m[3].trim() !== "void" ? m[3].split(",").map((p) => {
     const s = p.trim();
@@ -456,7 +457,7 @@ function parseSignature(code) {
 // ---------------------------------------------------------------------------------------------
 /**
  * Code of a symbol for the selected flags, with the `// Level N (...)` comment of a function set to
- * its effective level for these flags (the headers give the worst level of all the branches).
+ * its effective level for these flags (the headers give the level of the body itself, see effectiveLevel()).
  */
 function shownCode(sym, sources, macros, memo) {
   const code = cleanCode(sym, macros);
@@ -774,7 +775,8 @@ export function buildFlatCode(entry, sources, cfg, opts = {}) {
   }
   const nMacro = (ri) => `MIPP_${ri.isa.toUpperCase()}_N_${ri.dt.toUpperCase()}_${ri.lsuf.toUpperCase()}`;
   for (const p of sig.params.concat([{ type: sig.ret }])) {
-    const ri = regInfo(p.type);
+    // the lane counts of the registers, also of the ones written through a pointer (frexp, loadu_unzip2)
+    const ri = regInfo(p.type) || (p.isPtr ? regInfo(p.type.replace("*", "").trim()) : null);
     if (ri) helperRoots.push(nMacro(ri));
   }
 
@@ -901,6 +903,19 @@ export function buildFlatCode(entry, sources, cfg, opts = {}) {
   const callArgs = [];
   const refArgs = [];
   const SHOW = 8;
+  // registers written by the function through a pointer (`vd_*_t* vd1`: the exponents of frexp, the fields of
+  // loadu_unzip2...): a register of `main` (and one of the reference), compared after the call
+  const regOut = (p) => p.isPtr && !p.isConst ? regInfo(p.type.replace("*", "").trim()) : null;
+  const regOuts = [];
+  // a register with a domain in the registry (`domain`: the indices of permute, the shift counts of lshift...)
+  // takes its values in it: outside, the result is undefined, as for the scalar simulator (scalar_sim.js)
+  const dataReg = sig.params.map((q) => regInfo(q.type)).find((ri) => ri && ri.kind === "vd");
+  const domainLimit = (p, ri) => {
+    const rule = entry.domain && entry.domain[p.name];
+    if (!rule || (IS_FLOAT(ri.dt) && rule !== "lt_n")) return null;
+    const n = nMacro(dataReg || ri), block = 128 / BITS((dataReg || ri).dt);
+    return { lt_n: n, lt_nb: `(${n} < ${block} ? ${n} : ${block})`, lt_2n: `(2 * ${n})`, lt_bits: String(BITS(ri.dt)), lt_64: "64" }[rule] || null;
+  };
   const show = (label, arr, ri, n) => {
     const { fmt, cast } = printfOf(ri.dt);
     M.push(`\tprintf("${label.padEnd(10)}=");`);
@@ -913,7 +928,10 @@ export function buildFlatCode(entry, sources, cfg, opts = {}) {
       const ct = C_TYPES[ri.dt], n = nMacro(ri);
       // sized as the register type: a half-vector by mask fills a whole register
       decls.push(`\t${ct} in_${p.name}[sizeof(${p.type}) / sizeof(${ct})] = {0};`);
-      decls.push(`\tfor (int i = 0; i < ${n}; i++) in_${p.name}[i] = (${ct})vals_${ri.dt}[(i + ${idx * 3}) % 16];`);
+      const limit = domainLimit(p, ri);
+      decls.push(limit
+        ? `\tfor (int i = 0; i < ${n}; i++) in_${p.name}[i] = (${ct})((i * 5 + ${idx * 3}) % ${limit});`
+        : `\tfor (int i = 0; i < ${n}; i++) in_${p.name}[i] = (${ct})vals_${ri.dt}[(i + ${idx * 3}) % 16];`);
       decls.push(`\t${p.type} ${p.name}; memcpy(&${p.name}, in_${p.name}, sizeof(${p.name}));`);
       if (refSym) {
         const rt = p.type.replace(`_${ri.isa}_`, "_scalar_");
@@ -935,6 +953,16 @@ export function buildFlatCode(entry, sources, cfg, opts = {}) {
       M.push(`\tprintf("${p.name.padEnd(10)}=");`);
       M.push(`\tfor (int i = 0; i < ${n} && i < ${SHOW}; i++) printf(" %d", (int)bits_${p.name}[i]);`);
       M.push(`\tprintf("%s\\n", ${n} > ${SHOW} ? " ..." : "");`);
+    } else if (regOut(p)) {
+      const base = p.type.replace("*", "").trim();
+      decls.push(`\t${base} ${p.name}; memset(&${p.name}, 0, sizeof(${p.name}));`);
+      callArgs.push(`&${p.name}`);
+      if (refSym) {
+        const rt = base.replace(`_${regOut(p).isa}_`, "_scalar_");
+        decls.push(`\t${rt} ref_${p.name}; memset(&ref_${p.name}, 0, sizeof(ref_${p.name}));`);
+        refArgs.push(`&ref_${p.name}`);
+      }
+      regOuts.push(p);
     } else if (p.isPtr) {
       const base = p.type.replace("*", "").trim();
       const pdt = Object.keys(C_TYPES).find((k) => C_TYPES[k] === base) || "int32";
@@ -981,9 +1009,24 @@ export function buildFlatCode(entry, sources, cfg, opts = {}) {
   const cmp = (a, b, ri) => IS_FLOAT(ri.dt)
     ? `(fabs((double)${a} - (double)${b}) > ${tolerance} * (1.0 + fabs((double)${b})))`
     : `(${a} != ${b})`;
+  // the registers written through a pointer: shown, and compared with the ones of the reference (`errors`)
+  const regOutChecks = () => {
+    const R = [];
+    for (const p of regOuts) {
+      const ri = regOut(p), ct = C_TYPES[ri.dt], n = nMacro(ri);
+      R.push(`\t${ct} out_${p.name}[sizeof(${p.name}) / sizeof(${ct})]; memcpy(out_${p.name}, &${p.name}, sizeof(out_${p.name}));`);
+      show(`*${p.name}`, `out_${p.name}`, ri, n);
+      R.push(...M.splice(0));
+      if (refSym) {
+        R.push(`\t${ct} exp_${p.name}[sizeof(ref_${p.name}) / sizeof(${ct})]; memcpy(exp_${p.name}, &ref_${p.name}, sizeof(exp_${p.name}));`);
+        R.push(`\tfor (int i = 0; i < ${n}; i++) errors += ${cmp(`out_${p.name}[i]`, `exp_${p.name}[i]`, ri)};`);
+      }
+    }
+    return R;
+  };
   if (sig.ret === "void") {
     L.push(`\ttest(${[...callArgs, "1"].join(", ")});`);
-    const out = sig.params.find((p) => p.isPtr && !p.isConst && !regInfo(p.type));
+    const out = sig.params.find((p) => p.isPtr && !p.isConst && !regInfo(p.type) && !regOut(p));
     if (out) {
       const base = out.type.replace("*", "").trim();
       const pdt = Object.keys(C_TYPES).find((k) => C_TYPES[k] === base) || "int32";
@@ -996,14 +1039,25 @@ export function buildFlatCode(entry, sources, cfg, opts = {}) {
         L.push(`\t${refName}(${refArgs.join(", ")});`);
         L.push(`\tint errors = 0;`);
         L.push(`\tfor (int i = 0; i < 4096; i++) errors += ${cmp(`buf_${out.name}[i]`, `refbuf_${out.name}[i]`, ri)};`);
+        L.push(...regOutChecks());
         L.push(`\tprintf("%s\\n", errors ? "MISMATCH with the scalar reference" : "OK: same result as the scalar reference");`);
         L.push(`\treturn errors != 0;`);
       } else {
         L.push(...M.splice(0));
+        L.push(...regOutChecks());
         L.push(`\treturn 0;`);
       }
+    } else if (regOuts.length && refSym) {
+      // registers written by the function only (loadu_unzip2...)
+      L.push(...M.splice(0));
+      L.push(`\t${refName}(${refArgs.join(", ")});`);
+      L.push(`\tint errors = 0;`);
+      L.push(...regOutChecks());
+      L.push(`\tprintf("%s\\n", errors ? "MISMATCH with the scalar reference" : "OK: same result as the scalar reference");`);
+      L.push(`\treturn errors != 0;`);
     } else {
       L.push(...M.splice(0));
+      L.push(...regOutChecks());
       L.push(`\treturn 0;`);
     }
   } else if (retInfo && retInfo.kind === "vd") {
@@ -1020,9 +1074,11 @@ export function buildFlatCode(entry, sources, cfg, opts = {}) {
       L.push(...M.splice(0));
       L.push(`\tint errors = 0;`);
       L.push(`\tfor (int i = 0; i < ${n}; i++) errors += ${cmp("out[i]", "expected[i]", retInfo)};`);
+      L.push(...regOutChecks());
       L.push(`\tprintf("%s\\n", errors ? "MISMATCH with the scalar reference" : "OK: same result as the scalar reference");`);
       L.push(`\treturn errors != 0;`);
     } else {
+      L.push(...regOutChecks());
       L.push(`\treturn 0;`);
     }
   } else if (retInfo && retInfo.kind === "vm") {
@@ -1039,6 +1095,7 @@ export function buildFlatCode(entry, sources, cfg, opts = {}) {
     L.push(`\t\tif (i < ${SHOW}) printf(" %d", lane);`);
     L.push(`\t}`);
     L.push(`\tprintf("%s\\n", ${n} > ${SHOW} ? " ..." : "");`);
+    L.push(...regOutChecks());
     if (refSym) {
       L.push(`\tprintf("%s\\n", errors ? "MISMATCH with the scalar reference" : "OK: same result as the scalar reference");`);
       L.push(`\treturn errors != 0;`);
@@ -1054,6 +1111,7 @@ export function buildFlatCode(entry, sources, cfg, opts = {}) {
       L.push(`\t${sig.ret} expected = ${refName}(${refArgs.join(", ")});`);
       L.push(`\tprintf("reference = ${fmt}\\n", ${cast}expected);`);
       L.push(`\tint errors = ${cmp("res", "expected", { dt: rdt })};`);
+      L.push(...regOutChecks());
       L.push(`\tprintf("%s\\n", errors ? "MISMATCH with the scalar reference" : "OK: same result as the scalar reference");`);
       L.push(`\treturn errors != 0;`);
     } else L.push(`\treturn 0;`);
@@ -1070,7 +1128,20 @@ function cppType(typeName, isa) {
   const ri = regInfo(typeName);
   if (!ri || ri.isa !== isa) return null; // other ISAs (scalar fallback, SSE half-vectors of AVX): C API
   const l = ri.lsuf === "d2" ? "-2" : ri.lsuf.slice(1);
-  return `${ri.kind}<${C_TYPES[ri.dt]}, ${l}>`;
+  return `mipp::${ri.kind}<${C_TYPES[ri.dt]}, ${l}>`;
+}
+
+/** Top-level arguments of a call (the text between its parentheses). */
+function splitArgs(args) {
+  const out = [];
+  let depth = 0, cur = "";
+  for (const c of args) {
+    if (c === "(" || c === "[" || c === "{") depth++;
+    else if (c === ")" || c === "]" || c === "}") depth--;
+    if (c === "," && depth === 0) { out.push(cur); cur = ""; } else cur += c;
+  }
+  if (cur.trim() || out.length) out.push(cur);
+  return out;
 }
 
 /** Replaces each call `name(args)` matched by `re` (global, on the name) by rename(name, args). */
@@ -1098,8 +1169,11 @@ function replaceCalls(code, re, rename) {
 }
 
 /**
- * The function written with the C++ Functional API: types vd<T, LMUL> / vm<T, LMUL>, calls
- * mipp::<name>(...). The scalar fallbacks keep their C names (C API of the scalar target).
+ * The function written with the C++ Functional API: types mipp::vd<T, LMUL> / mipp::vm<T, LMUL>
+ * (the registers keep their C members: .vd, .vm, .lo, .hi), calls mipp::<name>(...), the registers
+ * written by the function as references. The functions and types of another ISA (scalar fallback,
+ * SSE half-vectors of AVX) keep their C names. The code compiles with #include <mipp.hpp> when the
+ * flags select the ISA of the code (mipp::vd<T, LMUL> is the register of the selected ISA).
  * Returns { code, calls: [{cpp, cName, level}] }.
  */
 export function buildAbstractCode(entry, sources, cfg) {
@@ -1115,7 +1189,30 @@ export function buildAbstractCode(entry, sources, cfg) {
   const seen = new Set();
   const isaFn = new RegExp(`\\bmipp_${isa}_\\w+\\b(?=\\s*\\()`, "g");
 
-  let code = body.replace(/\b(rv[dm]_\w+?_t)\b/g, (t) => cppType(t, isa) || t);
+  // registers written through a pointer (`vd_*_t* vd1`: the exponents of frexp, the fields of
+  // loadu_unzip2): references in the C++ API, `*vd1` / `(*vd1)` / `vd1->` become `vd1` / `vd1.`
+  const sig = parseSignature(root.code) || { params: [] };
+  const outRegs = sig.params.filter((p) => p.isPtr && !p.isConst && cppType(p.type.replace("*", "").trim(), isa)).map((p) => p.name);
+  let code = body;
+  const [sigHead, ...rest] = code.split("{");
+  let headCode = sigHead, bodyCode = rest.join("{");
+  for (const v of outRegs) {
+    headCode = headCode.replace(new RegExp(`\\*\\s*${v}\\b`), `& ${v}`);
+    bodyCode = bodyCode.replace(new RegExp(`\\(\\s*\\*\\s*${v}\\s*\\)`, "g"), v)
+      .replace(new RegExp(`(^|[^\\w)\\]])\\*\\s*${v}\\b`, "gm"), `$1${v}`)
+      .replace(new RegExp(`\\b${v}\\s*->`, "g"), `${v}.`);
+  }
+  code = rest.length ? `${headCode}{${bodyCode}` : code;
+  // the registers of the code (parameters and locals), passed by reference to the C++ API
+  const regVars = new Set([...sig.params.filter((p) => regInfo(p.type)).map((p) => p.name), ...outRegs]);
+  for (const m of code.matchAll(/\b(v[dm]_\w+?_t)\s+(\w+(?:\s*,\s*\w+)*)\s*[;=]/g)) {
+    if (regInfo(m[1])) m[2].split(",").forEach((v) => regVars.add(v.trim()));
+  }
+  const byRef = (a) => {
+    const m = a.match(/^(\s*)&\s*(\w+)\b/);
+    return m && regVars.has(m[2]) ? a.replace(/^(\s*)&\s*/, "$1") : a;
+  };
+  code = code.replace(/\b(v[dm]_\w+?_t)\b/g, (t) => cppType(t, isa) || t);
   // signature: name of the C++ API without template arguments
   const head = cppMap[rootName] ? cppMap[rootName].replace(/<.*$/, "") : func;
   // on the scalar target the body calls the C math library (EXPD -> exp): do not shadow it
@@ -1123,14 +1220,15 @@ export function buildAbstractCode(entry, sources, cfg) {
   const base = isa === "scalar" && LIBM.test(head) ? `${head}_scalar` : head;
   const defName = `${base}${variantSuffix(mask)}`;
   code = code.replace(new RegExp(`\\b${rootName}\\b`), defName);
-  code = code.replace(/^static\s+inline\s+/, "");
+  code = code.replace(/^static\s+(?:inline|MIPP_FORCE_INLINE)\s+/, "");
   // calls of the target ISA -> C++ Functional API. LMUL 1 is the default template argument; a call
   // whose template arguments keep a comma is parenthesized (it may be an argument of an intrinsic
   // that is a macro, e.g. _mm512_mask_i64gather_epi64).
   const cppCall = (name) => {
     let c = cppMap[name];
     if (!c) return null;
-    c = c.replace(/,\s*1>$/, ">").replace(/<([^<>,]+)>$/, "<$1>");
+    // the mask variant is a constant of the namespace: mipp::add<mipp::M, float32_t>
+    c = c.replace(/,\s*1>$/, ">").replace(/<([MZSU])\b/, "<mipp::$1");
     return `mipp::${c}`;
   };
   code = replaceCalls(code, isaFn, (name, args) => {
@@ -1141,10 +1239,17 @@ export function buildAbstractCode(entry, sources, cfg) {
       const sym = resolve(name, sources, macros);
       calls.push({ cName: name, cpp: cpp || name, level: sym ? effectiveLevel(name, sources, macros) : null });
     }
-    if (!cpp) return `${name}(${args})`;
-    return /<[^>]*,[^>]*>/.test(cpp) ? `(${cpp}(${args}))` : `${cpp}(${args})`;
+    // a C function receives the address of a register written through a pointer
+    if (!cpp) return `${name}(${splitArgs(args).map((a) => (outRegs.includes(a.trim()) ? a.replace(a.trim(), `&${a.trim()}`) : a)).join(",")})`;
+    const cppArgs = splitArgs(args).map(byRef).join(",");
+    return /<[^>]*,[^>]*>/.test(cpp) ? `(${cpp}(${cppArgs}))` : `${cpp}(${cppArgs})`;
   });
-  // functions of the other ISAs (scalar fallback, SSE half-vectors of AVX) keep their C name
+  // functions of the other ISAs (scalar fallback, SSE half-vectors of AVX) keep their C name, and
+  // receive the address of a register written through a pointer
+  if (outRegs.length) {
+    code = replaceCalls(code, /\bmipp_\w+(?=\s*\()/g, (name, args) =>
+      `${name}(${splitArgs(args).map((a) => (outRegs.includes(a.trim()) ? a.replace(a.trim(), `&${a.trim()}`) : a)).join(",")})`);
+  }
   for (const m of code.matchAll(/\bmipp_(\w+?)_\w+(?=\s*\()/g)) {
     if (seen.has(m[0]) || m[0] === defName) continue;
     seen.add(m[0]);
@@ -1154,7 +1259,7 @@ export function buildAbstractCode(entry, sources, cfg) {
     calls.push({ cName: m[0], cpp: m[0], level: lv, scalar: other === "scalar", foreign: other });
   }
   return {
-    code, calls, rootFound: true, level: levelOf(root.code), effectiveLevel: effectiveLevel(rootName, sources, macros), rootName,
+    code, calls, rootFound: true, level: levelOf(root.code), effectiveLevel: effectiveLevel(rootName, sources, macros), rootName, cppName: head,
     tree: callTree(rootName, sources, macros), graph: callGraph(rootName, sources, macros), source: sourceOf(cleanCode(root, macros), root.table, mask),
   };
 }

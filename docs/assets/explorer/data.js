@@ -392,6 +392,38 @@ export function initApiDataIndexes(data, metadata = null) {
  */
 export const flagKey = (isa, id) => `${isa}:${id}`;
 
+/**
+ * Level of the function of `info` (its `isa_support` for one ISA) for a datatype, a mask variant
+ * and an LMUL, as the generated headers label it: the level of LMUL 1 (`by_datatype`,
+ * `masked_by_datatype`), unless `levels_by_lmul` / `masked_levels_by_lmul` give another one for
+ * this LMUL (an LMUL wrapper has the level of the function it calls).
+ */
+export function levelAt(info, dt, mask, lmulKey) {
+  const lk = String(lmulKey);
+  if (!mask || mask === "unmasked") {
+    const atLmul = info.levels_by_lmul && info.levels_by_lmul[lk];
+    if (atLmul && atLmul[dt] !== undefined) return atLmul[dt];
+    if (info.by_datatype && info.by_datatype[dt] !== undefined) return info.by_datatype[dt];
+    return info.overall_level !== undefined ? info.overall_level : 3;
+  }
+  const atLmul = info.masked_levels_by_lmul && info.masked_levels_by_lmul[lk] && info.masked_levels_by_lmul[lk][mask];
+  if (atLmul && atLmul[dt] !== undefined) return atLmul[dt];
+  const masked = info.masked_by_datatype ? info.masked_by_datatype[mask] : null;
+  return masked && masked[dt] !== undefined ? masked[dt] : 2;
+}
+
+/**
+ * Features of the ISA that the level of `info` (`isa_support` of one ISA) requires for `dt`:
+ * { ids, any }, `any` when one of them is enough (`required_features_mode`: a condition
+ * `defined(A) || defined(B)`), otherwise all of them are needed.
+ */
+export function requiredFeaturesOf(info, dt) {
+  const req = info && info.required_features ? info.required_features[dt] : null;
+  const ids = [].concat(req || []);
+  const any = Boolean(info && info.required_features_mode && info.required_features_mode[dt] === "any" && ids.length > 1);
+  return { ids, any };
+}
+
 /** Label of a feature of an ISA (`AVX-512VL` for `AVX512VL`), its identifier when unknown. */
 export function featureLabel(isa, id) {
   const items = (apiMetadata.isas && apiMetadata.isas[isa] && apiMetadata.isas[isa].features && apiMetadata.isas[isa].features.items) || [];

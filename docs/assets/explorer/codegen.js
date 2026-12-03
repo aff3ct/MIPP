@@ -6,13 +6,17 @@ import { apiMetadata } from "./data.js";
 
 export function isFeatureSupported(info, targetDt, targetIsa, targetDefines) {
   if (!info || !info.required_features || !targetDefines) return true;
-  let req = info.required_features[targetDt];
-  if (!req && targetDt.includes(",")) {
+  let dtKey = targetDt;
+  if (!info.required_features[dtKey] && targetDt.includes(",")) {
     const parts = targetDt.split(",").map((s) => s.trim());
-    req = info.required_features[parts[0]] || info.required_features[parts[1]];
+    dtKey = info.required_features[parts[0]] ? parts[0] : parts[1];
   }
-  // a level can require several features (a tier and flags): all of them are needed
-  return [].concat(req || []).every((r) => isOneFeatureSupported(r, targetIsa, targetDefines));
+  const req = [].concat(info.required_features[dtKey] || []);
+  const supported = (r) => isOneFeatureSupported(r, targetIsa, targetDefines);
+  // a level can require several features (a tier and flags): all of them are needed, or any one
+  // of them for a condition `defined(A) || defined(B)` (required_features_mode "any")
+  const anyOf = info.required_features_mode && info.required_features_mode[dtKey] === "any";
+  return anyOf ? req.length === 0 || req.some(supported) : req.every(supported);
 }
 
 function isOneFeatureSupported(req, targetIsa, targetDefines) {

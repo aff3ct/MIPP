@@ -182,8 +182,11 @@ def parse_isa(include_dir, isa):
     return symbols, sorted(imports), includes
 
 
+# `inline` or `MIPP_FORCE_INLINE` (the functions with an immediate version), and the wrappers that return nothing
+# (stores, loadu_unzip2...): `{ mipp_..._m1(p0, &vd0, &vd1); }`
 CPP_WRAPPER_RE = re.compile(
-    r"inline\s+[^\n]*?\b(\w+)\s*(<[^>()]*>)?\s*\([^)]*\)\s*\{\s*return\s+(mipp_\w+)\s*\(", re.S)
+    r"\b(?:inline|MIPP_FORCE_INLINE)\s+[^\n]*?\b(\w+)\s*(<[^>()]*>)?\s*\([^)]*\)\s*\{\s*(?:return\s+)?(mipp_\w+)\s*\(",
+    re.S)
 
 
 def parse_cpp_wrappers(include_dir, isa):
@@ -304,6 +307,80 @@ def imm_isas(tables):
     return {f: isas for f, isas in out.items() if isas}
 
 
+LEVEL_RE = re.compile(r"//\s*Level\s+(\d)")
+# levels of the functions of each ISA computed by the last export (read by gen_mipp_api_data.py)
+_LEVELS = {}
+
+
+def _function_levels(tables, imports, isa):
+    """
+    Level of each C function of `isa` as the headers label it: the best `// Level N` of its definitions (one per
+    branch of the conditions), or, for a function without one (an LMUL wrapper that calls the function of the LMUL
+    below on the low and the high halves), the highest level of the functions it calls.
+    """
+    def lookup(name, t, seen):
+        if t in seen or t not in tables:
+            return []
+        seen.add(t)
+        found = [v for v in tables[t].get(name, []) if v["kind"] == "func"]
+        for imp in imports.get(t, []):
+            if found:
+                break
+            found = lookup(name, imp, seen)
+        return found
+
+    memo = {}
+
+    def level(name):
+        if name in memo:
+            return memo[name]
+        memo[name] = None  # recursion guard
+        defs = lookup(name, isa, set())
+        own = [int(x) for v in defs for x in LEVEL_RE.findall(v["code"])]
+        if own:
+            res = min(own)
+        else:
+            sub = []
+            for v in defs:
+                body = _strip_comments(v["code"][v["code"].find("{"):])
+                for d in v.get("deps", []):
+                    if d.startswith("mipp_") and re.search(r"\b%s\s*\(" % re.escape(d), body):
+                        lv = level(d)
+                        if lv is not None:
+                            sub.append(lv)
+            res = max(sub) if sub else None
+        memo[name] = res
+        return res
+
+    prefix = f"mipp_{isa}_"
+    return {name: lv for name in tables[isa] if name.startswith(prefix)
+            for lv in [level(name)] if lv is not None}
+
+
+def function_levels(project_root, isa):
+    """{C function name: level} of `isa` (see _function_levels): from the last export of this process, otherwise from
+    the tables written in docs/assets/data/algo/ ({} when they do not exist)."""
+    if isa in _LEVELS:
+        return _LEVELS[isa]
+    out_dir = os.path.join(project_root, "docs", "assets", "data", "algo")
+    tables, imports = {}, {}
+
+    def load(t):
+        path = os.path.join(out_dir, f"{t}.json")
+        if t in tables or t == "interface" or not os.path.exists(path):
+            return
+        with open(path, encoding="utf-8") as f:
+            payload = json.load(f)
+        tables[t], imports[t] = payload["symbols"], [i for i in payload["imports"] if i not in ("interface", "scalar")]
+        for i in imports[t]:
+            load(i)
+    load(isa)
+    if isa not in tables:
+        return {}
+    _LEVELS[isa] = _function_levels(tables, imports, isa)
+    return _LEVELS[isa]
+
+
 def export_algo_sources(project_root, isas):
     include_dir = os.path.join(project_root, "include")
     out_dir = os.path.join(project_root, "docs", "assets", "data", "algo")
@@ -354,6 +431,10 @@ def export_algo_sources(project_root, isas):
             index["interface"] = {"symbols": len(symbols), "bytes": os.path.getsize(path)}
             continue
         index["isas"][isa] = {"imports": imports[isa], "symbols": len(symbols), "bytes": os.path.getsize(path)}
+    own_imports = {t: [i for i in imps if i not in ("interface", "scalar")] for t, imps in imports.items()}
+    for isa in tables:
+        if isa != "interface":
+            _LEVELS[isa] = _function_levels(tables, own_imports, isa)
 
     # the ISA selection logic of the public C interface (MIPP_AVX, MIPP_BW, ...), evaluated by the
     # Explorer with the predefined macros of the selected compiler flags

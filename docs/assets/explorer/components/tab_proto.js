@@ -90,6 +90,18 @@ export function renderTabProto(entry) {
   ].join("\n");
 
   let codeText = "";
+  // the variant is supported but the data has no prototype of the selected API for it: the
+  // unmasked one is shown, with a notice (never silently)
+  let fellBack = false;
+  const pick = (sample) => {
+    const own = sample[targetMask];
+    const empty = own === undefined || own === null || own === "" || (Array.isArray(own) && own.length === 0);
+    if (empty && targetMask !== "unmasked") {
+      fellBack = true;
+      return sample["unmasked"];
+    }
+    return own;
+  };
   if (state.flavor === "c99") {
     const samplesForLmul = protoData.c99_samples ? protoData.c99_samples[lmulKey] : null;
     let lines = [];
@@ -97,7 +109,7 @@ export function renderTabProto(entry) {
       if (Array.isArray(samplesForLmul)) {
         lines = samplesForLmul;
       } else if (typeof samplesForLmul === "object") {
-        lines = samplesForLmul[targetMask] || samplesForLmul["unmasked"] || [];
+        lines = pick(samplesForLmul) || [];
       }
     }
     if (lines.length > 0) {
@@ -116,7 +128,7 @@ export function renderTabProto(entry) {
     const cppSample = protoData.cpp_samples ? protoData.cpp_samples[lmulKey] : null;
     let proto = "";
     if (typeof cppSample === "object" && cppSample !== null) {
-      proto = cleanProto(cppSample[targetMask] || cppSample["unmasked"] || "");
+      proto = cleanProto(pick(cppSample) || "");
     } else if (typeof cppSample === "string") {
       proto = cleanProto(cppSample);
     }
@@ -141,7 +153,7 @@ export function renderTabProto(entry) {
     const objSample = objSamples ? objSamples[lmulKey] : null;
     let proto = "";
     if (typeof objSample === "object" && objSample !== null) {
-      proto = cleanProto(objSample[targetMask] || objSample["unmasked"] || "");
+      proto = cleanProto(pick(objSample) || "");
     } else if (typeof objSample === "string") {
       proto = cleanProto(objSample);
     }
@@ -166,7 +178,9 @@ export function renderTabProto(entry) {
             <span class="mipp-code-box-title">${title}</span>
             ${isUnsupported
       ? `<span style="font-size: var(--mipp-fs-base, 0.72rem); color: #f59e0b; font-style: italic;">(${globalVariant} unsupported, showing unmasked)</span>`
-      : ""
+      : fellBack
+        ? `<span style="font-size: var(--mipp-fs-base, 0.72rem); color: #f59e0b; font-style: italic;">(no ${title} prototype for ${targetMask}, showing unmasked)</span>`
+        : ""
     }
           </div>
           <button class="mipp-icon-btn copy-proto-btn" data-copy="${escapeHtml(codeText)}" title="Copy prototype">

@@ -4,7 +4,7 @@
  * featuring intelligent family grouping and direct links to the View Algorithm modal.
  */
 import { escapeHtml, ICON_INSPECT } from "../explorer.config.js";
-import { ALL_SIMD_EXTS, SIMD_EXT_DISPLAY_NAMES, ALL_MASK_MODES, maskSupportOf, featureLabel } from "../data.js";
+import { ALL_SIMD_EXTS, SIMD_EXT_DISPLAY_NAMES, ALL_MASK_MODES, maskSupportOf, featureLabel, levelAt, requiredFeaturesOf } from "../data.js";
 import { getDtBadgeClass } from "../syntax.js";
 import { state } from "../state.js";
 
@@ -113,26 +113,9 @@ export function renderTabHw(entry) {
                 `;
               }
 
-              const currentLmul = Number(state.lmul);
-              const hwLmuls = info.hw_lmul || [1];
-              const isLmulEmulated = currentLmul !== 1 && !hwLmuls.includes(currentLmul) && (info.overall_level < 2);
-              const reqFeatures = info.required_features || {};
-
-              const getDtLevel = (dt) => {
-                let lvl;
-                if (currentMask === "unmasked") {
-                  lvl = info.by_datatype && info.by_datatype[dt] !== undefined
-                    ? info.by_datatype[dt]
-                    : (info.overall_level !== undefined ? info.overall_level : 3);
-                } else {
-                  const maskedDict = info.masked_by_datatype ? info.masked_by_datatype[currentMask] : null;
-                  lvl = maskedDict && maskedDict[dt] !== undefined
-                    ? maskedDict[dt]
-                    : 2;
-                }
-                if (isLmulEmulated && lvl < 2) lvl = 2;
-                return lvl;
-              };
+              // level of the generated headers for the selected LMUL (an LMUL of software registers has
+              // the level of the function it calls on the halves)
+              const getDtLevel = (dt) => levelAt(info, dt, currentMask, state.lmul);
 
               // Group datatypes by (level, required features)
               const groupsMap = new Map();
@@ -140,10 +123,12 @@ export function renderTabHw(entry) {
                 const lvl = getDtLevel(dt);
                 // required_features describes the unmasked function, of Level 0 or 1
                 const featLevel = lvl === 0 || (lvl === 1 && currentMask === "unmasked");
-                const feats = (featLevel && reqFeatures[dt]) ? [].concat(reqFeatures[dt]) : [];
-                const groupKey = `${lvl}::${feats.join(",")}`;
+                const req = requiredFeaturesOf(info, dt);
+                const feats = featLevel ? req.ids : [];
+                const anyOf = featLevel && req.any;
+                const groupKey = `${lvl}::${feats.join(",")}::${anyOf}`;
                 if (!groupsMap.has(groupKey)) {
-                  groupsMap.set(groupKey, { level: lvl, reqFeatures: feats, dts: [] });
+                  groupsMap.set(groupKey, { level: lvl, reqFeatures: feats, anyOf, dts: [] });
                 }
                 groupsMap.get(groupKey).dts.push(dt);
               }
@@ -163,7 +148,8 @@ export function renderTabHw(entry) {
               return groups.map((group, idx) => {
                 const isFirst = idx === 0;
                 const defaultGroupDt = group.dts[0] || "float32";
-                const reqFeatureAttr = group.reqFeatures.join(",");
+                // the modal enables the required features: all of them, or the first one when one is enough
+                const reqFeatureAttr = (group.anyOf ? group.reqFeatures.slice(0, 1) : group.reqFeatures).join(",");
 
                 const extCell = isFirst
                   ? `<td class="mipp-hw-col-ext" ${groups.length > 1 ? `rowspan="${groups.length}"` : ""}>
@@ -182,7 +168,7 @@ export function renderTabHw(entry) {
                 return `
                   <tr class="mipp-hw-row ${isFirst ? "mipp-hw-group-first" : "mipp-hw-group-sub"}">
                     ${extCell}
-                    <td class="mipp-hw-col-dts">${formatGroupBadges(group.dts, group.reqFeatures.map((id) => featureLabel(isa, id)).join(" + "))}</td>
+                    <td class="mipp-hw-col-dts">${formatGroupBadges(group.dts, group.reqFeatures.map((id) => featureLabel(isa, id)).join(group.anyOf ? " or " : " + "))}</td>
                     <td class="mipp-hw-col-tier">${tierBadge}</td>
                     <td class="mipp-hw-col-action">${algoBtn}</td>
                   </tr>

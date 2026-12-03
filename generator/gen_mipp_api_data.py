@@ -14,7 +14,6 @@ import json
 import re
 import copy
 import io
-import textwrap
 
 # Fields of a function exported to mipp_api_details.json instead of the index:
 # scalar reference (Semantics tab, Algorithm modal) and test specification
@@ -52,20 +51,6 @@ def clean_latex(latex_str):
     return s
 
 
-def clean_code_indentation(s):
-    if not s:
-        return ""
-    s = s.replace('\t', '    ')
-    lines = s.splitlines()
-    non_empty = [l for l in lines[1:] if l.strip()]
-    if len(lines) > 1 and len(lines[0]) - len(lines[0].lstrip()) == 0 and non_empty:
-        common_prefix = os.path.commonprefix([l[:len(l) - len(l.lstrip())] for l in non_empty])
-        if common_prefix:
-            lines = [lines[0]] + [(l[len(common_prefix):] if l.strip() else '') for l in lines[1:]]
-            s = '\n'.join(lines)
-    return textwrap.dedent(s).strip()
-
-
 def extract_required_features(cond, isa_features=None):
     """
     Features of the ISA that a condition requires: the identifiers, in the order of their declaration,
@@ -89,6 +74,51 @@ def extract_required_features(cond, isa_features=None):
         found.append(item)
     tiers = [item for item in found if is_tier(item)]
     return [item["id"] for item in found if not is_tier(item) or item is tiers[-1]]
+
+
+def _or_terms(cond):
+    """The terms of the top-level `||` of a condition (a single term when it has none)."""
+    cond = cond.strip()
+    # parentheses around the whole condition
+    while cond.startswith("(") and cond.endswith(")"):
+        depth, closes_early = 0, False
+        for i, c in enumerate(cond):
+            depth += c == "("
+            depth -= c == ")"
+            if depth == 0 and i < len(cond) - 1:
+                closes_early = True  # `(a) || (b)`
+                break
+        if closes_early:
+            break
+        cond = cond[1:-1].strip()
+    terms, depth, start = [], 0, 0
+    for i, c in enumerate(cond):
+        depth += c == "("
+        depth -= c == ")"
+        if depth == 0 and cond.startswith("||", i):
+            terms.append(cond[start:i])
+            start = i + 2
+    terms.append(cond[start:])
+    return [t.strip() for t in terms if t.strip()]
+
+
+def required_features_of(cond, isa_features=None):
+    """
+    (features, any_of) of a condition: the features it requires (extract_required_features()), and whether any one of
+    them is enough instead of all of them, for a disjunction of single features (`defined(__AVXVNNIINT16__) ||
+    defined(__AVX10_2__)`). A disjunction with a term that needs no feature requires nothing; one whose terms need
+    several features keeps the features of its first term.
+    """
+    terms = _or_terms(cond) if cond and cond not in ("0", "1") else []
+    if len(terms) < 2:
+        return extract_required_features(cond, isa_features), False
+    alternatives = [extract_required_features(t, isa_features) for t in terms]
+    if any(not a for a in alternatives):
+        return [], False
+    if all(len(a) == 1 for a in alternatives):
+        ids = list(dict.fromkeys(a[0] for a in alternatives))
+        return ids, len(ids) > 1
+    return alternatives[0], False
 
 
 def format_scalar_proto(code):
@@ -293,18 +323,15 @@ def extract_scalar_reference_algos(func, dtypes, mask_flags):
         algos_by_lmul[lmul_key] = {}
         for dt in dtypes:
             dt_par = dt.split(",")[0]
-            matching_ff = None
-            for ff in scalar_implems[func]:
-                ff_dts = ff.get("datatypes", [])
-                if not ff_dts or dt in ff_dts or dt_par in ff_dts:
-                    matching_ff = ff
-                    break
-            if not matching_ff:
-                matching_ff = scalar_implems[func][0]
-
             algos_by_lmul[lmul_key][dt] = {}
             for mvariant in mask_variants_to_extract:
                 variant_key = "unmasked" if mvariant == "no_mask" else mvariant
+                # the entry that covers the datatype and the mask variant (`store`: one entry for [u, z], one for
+                # [m]); an entry without variants covers all of them
+                covers = [ff for ff in scalar_implems[func]
+                          if not ff.get("variants") or mvariant in ff["variants"]] or scalar_implems[func]
+                matching_ff = next((ff for ff in covers if not ff.get("datatypes") or dt in ff["datatypes"]
+                                    or dt_par in ff["datatypes"]), covers[0])
                 try:
                     ff_copy = copy.copy(matching_ff)
                     ff_copy["variants"] = [mvariant]
@@ -333,88 +360,6 @@ def explorer_test_specs(spec):
                       "exact": r["exact"], "ranges": r["ranges"]} for r in v["rows"]],
         }
     return {"variants": variants, "notes": spec["notes"], "special_values": spec["special_values"]}
-
-
-def build_code_snippets(func, category, spec_info):
-    """
-    Generates minimal, self-contained reproducible code snippets for C99 and C++.
-    """
-    args = interfaces[func]["proto"]["args"]
-    n_args = len(args)
-    
-    # C++ functional snippet
-    cpp_lines = [
-        "#include <iostream>",
-        "#include <mipp.h>",
-        "",
-        "int main() {",
-        "    // 1. Initialize vector registers",
-        "    mipp::reg vd0 = mipp::set1<float>(1.5f);"
-    ]
-    call_args = ["vd0"]
-    if n_args >= 2:
-        if args[1].get("type") == "msk":
-            cpp_lines.append("    mipp::msk vm0 = mipp::set0<float>();")
-            call_args.append("vm0")
-        else:
-            cpp_lines.append("    mipp::reg vd1 = mipp::set1<float>(2.5f);")
-            call_args.append("vd1")
-    if n_args >= 3:
-        if args[2].get("type") == "msk":
-            cpp_lines.append("    mipp::msk vm0 = mipp::set0<float>();")
-            call_args.append("vm0")
-        else:
-            cpp_lines.append("    mipp::reg vd2 = mipp::set1<float>(0.5f);")
-            call_args.append("vd2")
-            
-    cpp_name = func[:-2] if func.endswith("_k") else func
-    cpp_lines.append("")
-    cpp_lines.append("    // 2. Execute MIPP operation")
-    cpp_lines.append(f"    auto res = mipp::{cpp_name}({', '.join(call_args)});")
-    cpp_lines.append("")
-    cpp_lines.append("    // 3. Inspect results")
-    cpp_lines.append("    std::cout << \"Vector elements count: \" << mipp::N<float>() << std::endl;")
-    cpp_lines.append("    return 0;")
-    cpp_lines.append("}")
-    
-    # C99 snippet
-    c99_lines = [
-        "#include <stdio.h>",
-        "#include <mipp.h>",
-        "",
-        "int main(void) {",
-        "    // 1. Initialize C99 vector registers",
-        "    vd_float32_m1_t vd0 = mipp_set1_float32_m1(1.5f);"
-    ]
-    c_args = ["vd0"]
-    if n_args >= 2:
-        if args[1].get("type") == "msk":
-            c99_lines.append("    vm_float32_m1_t vm0 = mipp_set0_float32_m1();")
-            c_args.append("vm0")
-        else:
-            c99_lines.append("    vd_float32_m1_t vd1 = mipp_set1_float32_m1(2.5f);")
-            c_args.append("vd1")
-    if n_args >= 3:
-        if args[2].get("type") == "msk":
-            c99_lines.append("    vm_float32_m1_t vm0 = mipp_set0_float32_m1();")
-            c_args.append("vm0")
-        else:
-            c99_lines.append("    vd_float32_m1_t vd2 = mipp_set1_float32_m1(0.5f);")
-            c_args.append("vd2")
-            
-    c99_lines.append("")
-    c99_lines.append("    // 2. Execute C99 MIPP function")
-    c99_lines.append(f"    vd_float32_m1_t res = mipp_{func}_float32_m1({', '.join(c_args)});")
-    c99_lines.append("")
-    c99_lines.append("    // 3. Inspect first element")
-    c99_lines.append("    printf(\"First vector element: %f\\n\", mipp_get_float32_m1(res, 0));")
-    c99_lines.append("    return 0;")
-    c99_lines.append("}")
-    
-    return {
-        "cpp": "\n".join(cpp_lines),
-        "c99": "\n".join(c99_lines)
-    }
 
 
 def build_isas_metadata(base_generator_dir, isas_dict):
@@ -686,7 +631,8 @@ def generate_mipp_api_data(project_root=None):
     if project_root is None:
         project_root = os.path.dirname(base_generator_dir)
 
-    from gen_mipp_docs import SpecFuncInfo, match_args_type_cpp, lmuls_of, imm_info, FORM_GROUPS, page_of
+    from gen_mipp_docs import SpecFuncInfo, match_args_type_cpp, lmuls_of, ret_lmul_of, imm_info, FORM_GROUPS, page_of
+    from helpers_docs.algo_sources import function_levels
     from codegen.ldiv_mask import compute_changing_levels, changing_bodies, clear_changing_bodies
 
     # 1. Discover all target ISAs
@@ -814,8 +760,17 @@ def generate_mipp_api_data(project_root=None):
         isa_support = {}
         vendor_intrinsics_reverse_index = set()
 
+        func_lmuls = lmuls_of(func)
         for isa_name in target_isas:
             hw_lmuls = isa_metadata.get(isa_name, {}).get("hw_lmul", [1])
+            # Levels as the generated headers label them (helpers_docs/algo_sources.py), for every LMUL where the
+            # function exists; None when the symbol tables of the Algorithm modal are not written
+            header_levels = function_levels(project_root, isa_name)
+
+            def header_level(dt, mkind, lm):
+                lsuf = "d2" if lm == -2 else f"m{lm}"
+                name = f"mipp_{isa_name}_{func}_{dt.replace(',', '_')}{'_' + mkind if mkind else ''}_{lsuf}"
+                return header_levels.get(name)
             # Default/base LMUL is 1
             resolved_isa_base, resolved_map_base = isa_solved_map[isa_name].get(1, list(isa_solved_map[isa_name].values())[0])
 
@@ -824,7 +779,6 @@ def generate_mipp_api_data(project_root=None):
             rendered_code_snippets = {}
             native_instructions_by_lmul = {}
             rendered_code_snippets_by_lmul = {}
-            emulation_algorithms = {}
             masked_by_datatype = {"maskm": {}, "maskz": {}, "masks": {}}
             code_snippets_by_mask = {"maskm": {}, "maskz": {}, "masks": {}}
             native_instructions_by_mask = {"maskm": {}, "maskz": {}, "masks": {}}
@@ -863,7 +817,10 @@ def generate_mipp_api_data(project_root=None):
                                 pass
 
             # the functions that change the LMUL (lo, hi, combine, wcvt, ncvt, wmul...): the intrinsics of their
-            # half-vector templates of level 0, which the candidates above do not know (reverse lookup)
+            # half-vector templates of level 0, which the candidates above do not know (reverse lookup). These
+            # templates are the functions between m1 and d2: from m1 when the result is one LMUL below (lo, ncvt), from
+            # d2 otherwise (combine, wcvt, wmul)
+            body_lmul = "1" if ret_lmul_of(func, 1) == -2 else "-2"
             for dt in func_def["datatypes"]:
                 dt_par, dt_ret = dt.split(",") if "," in dt else (dt, dt)
                 for b_lvl, body in changing_bodies_by_isa[isa_name].get((func, f"{dt_par},{dt_ret}"), []):
@@ -877,15 +834,16 @@ def generate_mipp_api_data(project_root=None):
                     useful = [m for m in found if not free.search(m)] or found
                     for m in useful:
                         vendor_intrinsics_reverse_index.add(m)
-                        native_instructions_by_lmul.setdefault("1", {}).setdefault(dt, m)
+                        native_instructions_by_lmul.setdefault(body_lmul, {}).setdefault(dt, m)
 
             # Default to LMUL 1 for native_instructions and rendered_code_snippets
             native_instructions = native_instructions_by_lmul.get("1", {})
             rendered_code_snippets = rendered_code_snippets_by_lmul.get("1", {})
             required_features = {}
+            required_features_mode = {}
             fallback_levels = {}
 
-            # 2. Process base LMUL (1) for by_datatype, emulation_algorithms, masked_by_datatype
+            # 2. Process base LMUL (1) for by_datatype, required_features, masked_by_datatype
             for dt in func_def["datatypes"]:
                 dt_par, dt_ret = dt.split(",") if "," in dt else (dt, dt)
                 dt_key = f"{dt_par},{dt_ret}"
@@ -894,36 +852,24 @@ def generate_mipp_api_data(project_root=None):
                 cands = resolved_map_base.get((func, dt_key, None), [])
                 active_cands = [cand for cand, cond in cands if cond != "0"]
                 lvl = min([cand["level"] for cand in active_cands], default=3)
-                by_datatype[dt] = changing_levels_by_isa[isa_name].get((func, dt_key), lvl)
+                hdr = header_level(dt, None, 1) if 1 in func_lmuls else None
+                by_datatype[dt] = hdr if hdr is not None else changing_levels_by_isa[isa_name].get((func, dt_key), lvl)
                 lvl = by_datatype[dt]
 
                 # Detect if the candidate of the level (0 or 1: one that names instructions)
                 # requires sub-extensions / feature flags (a list: AVX-512VL and AVX-512BW on SSE)
                 for cand, cond in cands:
                     if lvl in (0, 1) and cand.get("level") == lvl:
-                        feats = extract_required_features(cond, isas_meta.get(isa_name, {}).get("features"))
+                        feats, any_of = required_features_of(cond, isas_meta.get(isa_name, {}).get("features"))
                         if feats:
                             required_features[dt] = feats
+                            if any_of:
+                                required_features_mode[dt] = "any"  # one of the features is enough
                             for cand_fb, cond_fb in cands:
                                 if cand_fb.get("level") != lvl:
                                     fallback_levels[dt] = cand_fb.get("level", 2)
                                     break
                             break
-
-                for cand in active_cands:
-                    if cand["level"] in [1, 2] and cand.get("ff") and "template" in cand["ff"]:
-                        try:
-                            rend = render_template(resolved_isa_base, cand["ff"], dt_par, dt_ret, func, lmul=0)
-                            s = rend
-                            s = re.sub(r'%vd<[^>]*>%', 'mipp::reg', s)
-                            s = re.sub(r'%vm<[^>]*>%', 'mipp::msk', s)
-                            s = re.sub(r'%([a-zA-Z0-9_]+)<[^>]*>%', r'mipp::\1', s)
-                            s = re.sub(r'%', '', s)
-                            s = clean_code_indentation(s)
-                            if s and dt not in emulation_algorithms:
-                                emulation_algorithms[dt] = s
-                        except Exception:
-                            pass
 
                 # Masked levels and snippets
                 for mkind in ["maskm", "maskz", "masks"]:
@@ -931,7 +877,8 @@ def generate_mipp_api_data(project_root=None):
                         m_cands = resolved_map_base.get((func, dt_key, mkind), [])
                         m_active = [cand for cand, cond in m_cands if cond != "0"]
                         m_lvl = min([cand["level"] for cand in m_active], default=3)
-                        masked_by_datatype[mkind][dt] = m_lvl
+                        hdr = header_level(dt, mkind, 1) if 1 in func_lmuls else None
+                        masked_by_datatype[mkind][dt] = hdr if hdr is not None else m_lvl
 
                         for cand in m_active:
                             if cand["level"] in [0, 1] and cand.get("ff") and "template" in cand["ff"]:
@@ -953,6 +900,21 @@ def generate_mipp_api_data(project_root=None):
                                 except Exception:
                                     pass
 
+            # The other LMULs, where their level differs from the one of LMUL 1 (absent: the same level)
+            levels_by_lmul = {}
+            masked_levels_by_lmul = {}
+            for lm in func_lmuls:
+                if lm == 1:
+                    continue
+                for dt in func_def["datatypes"]:
+                    hdr = header_level(dt, None, lm)
+                    if hdr is not None and hdr != by_datatype.get(dt):
+                        levels_by_lmul.setdefault(str(lm), {})[dt] = hdr
+                    for mkind in ("maskm", "maskz", "masks"):
+                        hdr = header_level(dt, mkind, lm) if mask_flags.get(mkind) else None
+                        if hdr is not None and hdr != masked_by_datatype[mkind].get(dt):
+                            masked_levels_by_lmul.setdefault(str(lm), {}).setdefault(mkind, {})[dt] = hdr
+
             # Overall level for this ISA (best level across all supported types)
             overall_level = min(by_datatype.values()) if by_datatype else 3
 
@@ -960,13 +922,15 @@ def generate_mipp_api_data(project_root=None):
                 "overall_level": overall_level,
                 "by_datatype": by_datatype,
                 "required_features": required_features,
+                "required_features_mode": required_features_mode,
                 "fallback_levels": fallback_levels,
                 "native_instructions": native_instructions,
                 "code_snippets": rendered_code_snippets,
                 "native_instructions_by_lmul": native_instructions_by_lmul,
                 "code_snippets_by_lmul": rendered_code_snippets_by_lmul,
-                "emulation_algorithms": emulation_algorithms,
                 "masked_by_datatype": masked_by_datatype,
+                "levels_by_lmul": levels_by_lmul,
+                "masked_levels_by_lmul": masked_levels_by_lmul,
                 "code_snippets_by_mask": code_snippets_by_mask,
                 "native_instructions_by_mask": native_instructions_by_mask,
                 "hw_lmul": hw_lmuls,
@@ -1045,7 +1009,6 @@ def generate_mipp_api_data(project_root=None):
             "by_datatype": { dt: 3 for dt in func_def["datatypes"] },
             "native_instructions": {},
             "code_snippets": scalar_snippets,
-            "emulation_algorithms": {},
             "masked_by_datatype": {
                 "maskm": { dt: 3 for dt in func_def["datatypes"] } if mask_flags.get("maskm") else {},
                 "maskz": { dt: 3 for dt in func_def["datatypes"] } if mask_flags.get("maskz") else {},
@@ -1060,9 +1023,6 @@ def generate_mipp_api_data(project_root=None):
             "hw_lmul": [1],
             "sw_lmul": []
         }
-
-        # Reproducible code snippet generator
-        snippets = build_code_snippets(func, cat_name, spec_info)
 
         # Generic traits, derived from the interface (never from the category name)
         proto = func_def["proto"]
@@ -1104,7 +1064,6 @@ def generate_mipp_api_data(project_root=None):
             "reference_algos": ref_algos,
             "scalar_macros": scalar_macros,
             "test_specs": merged_test_spec,
-            "snippets": snippets,
             "doc_url": f"../funcs_support/{cat_name}/{page_of(func)}.md"
         }
         # integer argument that is often a constant: what the Explorer shows on it, with the
