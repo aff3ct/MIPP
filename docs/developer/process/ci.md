@@ -15,7 +15,7 @@ Every push runs the whole pipeline.
 | `generation` | `generation-headers` | `./gen_mipp_headers.py --simd-ext sse avx avx512 rvv neon scalar sve --granularity fine --multi-isa-headers` (the granularity comes from the `MIPP_GRANULARITY` variable), then `tar -czf include.tar.gz include`: the artifact is this archive, that the jobs which need the headers extract in their `before_script`. GitLab zips the artifacts file by file, and the tree of small headers is then too large to upload. |
 | | `generation-tests` | `./gen_mipp_tests.py obj --lmul 0 8 --ldiv 2 --mask-kind unmasked maskm maskz masks`: the C++ Object tests, for the base registers, LMUL 8 and the half-vectors. |
 | | `generation-docs` | `./gen_mipp_headers.py --granularity fine`, then `./gen_mipp_docs.py` (the headers are read by the Algorithm modal of the API Explorer), with a wasi-sdk (cached, in `WASI_SDK_PATH`) for the scalar simulator of the API Explorer. |
-| `analysis` | `analysis-cppcheck` | `ci/analysis-cppcheck.sh` on the generated headers. |
+| `analysis` | `analysis-cppcheck` | `ci/analysis-cppcheck.sh` on the generated headers, each one checked alone (no `-I`), except the public headers of each ISA (`mipp/{c,cpp,obj}/<isa>/`, only `#include` lines). `missingInclude` is suppressed (cppcheck does not end with one such message per include of hundreds of thousands of headers), as the `#error` of the guards `require_<isa>.h`; the job fails beyond 6 errors. |
 | `build` | `build-test-examples` | Compiles the programs of `examples/` with `-Werror`, for each target of the matrix. In fine granularity, also checks that `mipp_fine_grained.cpp` includes atomic headers only. Checks that each public header per function compiles when it is included alone (`scripts/check_standalone_headers.sh`, see [Headers Included Alone](../setup.md#43-headers-included-alone)). Then compiles the code examples of the documentation (`scripts/check_doc_snippets.sh --build-only`, see [Code Examples of the User Guide](../setup.md#61-code-examples-of-the-user-guide)). |
 | | `build-test-unit` | Configures and builds the unit tests (`tests/`) for each target of the matrix, with `-Wall -Wno-unused-function -Werror -funroll-loops -finline-functions` and the flags of the target, linked with `-static -static-libgcc -static-libstdc++`. |
 | `test` | `test-unit` | Runs `run-tests` on each target. |
@@ -23,6 +23,8 @@ Every push runs the whole pipeline.
 | `deploy` | `deploy-docs-html` | `mkdocs build` (without `--strict`); the site is kept as an artifact. |
 
 **Matrix.** The `build` and `test` jobs run for two compilers (`gcc-14`, `clang-20`) and the 16 targets of [§1.1](#11-targets-and-flags). Each job runs in the image `registry.gitlab.com/aff3ct/aff3ct/mipp_linux:<compiler>_<target>`, on a runner tagged with the target name. The ARMv7 targets (`armv7-neon`, `armv7-neon-fma`) have flags in `.build-common` but are not in the matrix.
+
+**Threads.** The `before_script` of `.build-common` prints the memory and the disk of the runner, then sets `THREADS` (the parallel compilers of the build) to the number of threads, capped by one compiler per 4 GiB of the smallest of the available memory of the machine and of the memory limit of the container. It is set to 8 on `riscv64-rvv1.0` and capped to 6 on `armv9-sve` and `armv9-sve2`. A `THREADS` variable of the job takes precedence over the computation.
 
 ### 1.1. Targets and Flags
 
