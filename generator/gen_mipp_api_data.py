@@ -1201,4 +1201,14 @@ def export_api_data(project_root=None):
 
 
 if __name__ == "__main__":
+    import argparse
+    # no option: the parser only keeps `--help` (or a mistyped argument) from starting the export
+    argparse.ArgumentParser(
+        prog="gen_mipp_api_data.py",
+        description=(
+            "Write the data files of the API Explorer ('docs/assets/data/mipp_api_index.json' and "
+            "'mipp_api_details.json'). 'gen_mipp_docs.py --only explorer' runs the same export, after the "
+            "symbol tables of the Algorithm modal."
+        ),
+    ).parse_args()
     generate_mipp_api_data()
