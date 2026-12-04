@@ -1299,8 +1299,10 @@ class SpecFuncInfo:
                 print("    ```\n", file=f)
 
             _print_headers_block("c", "h", "mipp.h", "C API")
-            # the C++ headers give both C++ APIs
-            _print_headers_block("cpp", "hpp", "mipp.hpp", "C++ Functional and Object APIs")
+            # one tab per C++ API, as in the other sections of the page (the tab chosen is kept from one section to
+            # the next); the same headers give both APIs
+            _print_headers_block("cpp", "hpp", "mipp.hpp", "C++ Functional API")
+            _print_headers_block("cpp", "hpp", "mipp.hpp", "C++ Object API")
 
             print("## Supported Datatypes\n", file=f)
             if self.func_name == "cast":
