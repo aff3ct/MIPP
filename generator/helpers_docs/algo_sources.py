@@ -1,6 +1,7 @@
 """Symbol tables of the generated C headers, for the "Algorithm" modal of the API Explorer.
 
-For each ISA, the C headers of include/mipp/internal/simd_ext/<isa>/c/ are split into top-level
+For each ISA, the C headers of include/mipp/internal/simd_ext/<isa>/c/ (include/mipp/c/scalar/ for the scalar ISA)
+are split into top-level
 symbols (macros, types, functions, other declarations). Each symbol keeps its exact code, the
 preprocessor conditions under which it is defined, and the names of the other symbols it uses.
 The Explorer rebuilds from these tables the self-contained code of any function (the transitive
@@ -14,7 +15,7 @@ import re
 
 IDENT = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 GUARD_RE = re.compile(r"^#ifndef\s+(\w+_H_?)\s*$")
-INCLUDE_SIMD_RE = re.compile(r"#include\s+[<\"]mipp/internal/simd_ext/(\w+)/")
+INCLUDE_SIMD_RE = re.compile(r"#include\s+[<\"]mipp/(?:internal/simd_ext/(\w+)/|(?:c|cpp|obj)/(scalar)/)")
 DIRECTIVE_RE = re.compile(r"^\s*#\s*(\w+)\s*(.*)$")
 
 
@@ -73,8 +74,8 @@ def parse_header(path, isa, symbols, imports, system_includes=None):
                 continue
             if kw == "include":
                 m = INCLUDE_SIMD_RE.search(line)
-                if m and m.group(1) != isa:
-                    imports.add(m.group(1))
+                if m and (m.group(1) or m.group(2)) != isa:
+                    imports.add(m.group(1) or m.group(2))
                 sm = re.match(r"\s*#\s*include\s*(<[^>]+>)", line)
                 if sm and system_includes is not None and sm.group(1) not in system_includes:
                     system_includes.append(sm.group(1))
@@ -160,14 +161,22 @@ def _add(symbols, code, cond, isa, name=None, kind=None):
     variants.append({"kind": kind, "code": code.rstrip(), "cond": cond})
 
 
+def _layer_roots(include_dir, isa, api):
+    """Directories of the headers of the layer `api` (c, cpp) of `isa`: the headers of the scalar ISA are its public
+    headers (mipp/<api>/scalar/), the ones of the other ISAs are in mipp/internal/simd_ext/<isa>/<api>/."""
+    if isa == "scalar":
+        return [os.path.join(include_dir, "mipp", api, "scalar")]
+    return [os.path.join(include_dir, "mipp", "internal", "simd_ext", isa, api)]
+
+
 def parse_isa(include_dir, isa):
-    root = os.path.join(include_dir, "mipp", "internal", "simd_ext", isa, "c")
     symbols, imports = {}, set()
     paths = []
-    for dirpath, _, files in os.walk(root):
-        for fn in files:
-            if fn.endswith(".h"):
-                paths.append(os.path.join(dirpath, fn))
+    for root in _layer_roots(include_dir, isa, "c"):
+        for dirpath, _, files in os.walk(root):
+            for fn in files:
+                if fn.endswith(".h"):
+                    paths.append(os.path.join(dirpath, fn))
     # common.h first: macros and types before the functions
     paths.sort(key=lambda p: (not p.endswith(os.sep + "common.h"), p))
     includes = []
@@ -191,9 +200,8 @@ CPP_WRAPPER_RE = re.compile(
 
 def parse_cpp_wrappers(include_dir, isa):
     """C function -> C++ Functional API call head ('add', 'add<M, float32_t, 1>', 'set0<float32_t, 1>')."""
-    root = os.path.join(include_dir, "mipp", "internal", "simd_ext", isa, "cpp")
     out = {}
-    for dirpath, _, files in os.walk(root):
+    for dirpath, _, files in (w for root in _layer_roots(include_dir, isa, "cpp") for w in os.walk(root)):
         for fn in files:
             if not fn.endswith(".hpp"):
                 continue
@@ -391,13 +399,13 @@ def export_algo_sources(project_root, isas):
 
     tables, imports, includes, cpp = {}, {}, {}, {}
     for isa in isas:
-        if os.path.isdir(os.path.join(include_dir, "mipp", "internal", "simd_ext", isa, "c")):
+        if os.path.isdir(_layer_roots(include_dir, isa, "c")[0]):
             tables[isa], imports[isa], includes[isa] = parse_isa(include_dir, isa)
             cpp[isa] = parse_cpp_wrappers(include_dir, isa)
     _add_half_vector_wrappers(tables, cpp)
     # macros shared by all the ISAs (MIPP_VD_SIZE_BYTE, MIPP_LMUL_STRIDE, ...): public C interface
     iface_symbols, iface_imports = {}, set()
-    parse_header(os.path.join(include_dir, "mipp", "internal", "interfaces", "c", "common.h"),
+    parse_header(os.path.join(include_dir, "mipp", "c", "common.h"),
                  "interface", iface_symbols, iface_imports)
     tables["interface"], imports["interface"], includes["interface"], cpp["interface"] = iface_symbols, [], [], {}
     for isa in isas:
@@ -438,7 +446,7 @@ def export_algo_sources(project_root, isas):
 
     # the ISA selection logic of the public C interface (MIPP_AVX, MIPP_BW, ...), evaluated by the
     # Explorer with the predefined macros of the selected compiler flags
-    common = os.path.join(include_dir, "mipp", "internal", "interfaces", "c", "common.h")
+    common = os.path.join(include_dir, "mipp", "c", "common.h")
     with open(common, encoding="utf-8") as f:
         text = f.read()
     start = text.find("#if defined(MIPP_SCALAR)")

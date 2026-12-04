@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import sys
+import re
 import os
 import shutil
 import struct
@@ -426,7 +427,7 @@ def generate_isa_public_headers(isas, output_dir="../include", every_isa=False):
 
     for name, isa in by_name.items():
         # Guard: the ISA is the target, or the target is built on it (the scalar ISA is always allowed)
-        require = f"mipp/internal/interfaces/c/require_{name}.h"
+        require = f"mipp/c/require_{name}.h"
         if not every_isa and not isa.get("is_scalar", False):
             for api in ("c", "cpp", "obj"):
                 shutil.rmtree(os.path.join(mipp_dir, api, name), ignore_errors=True)
@@ -455,9 +456,22 @@ def generate_isa_public_headers(isas, output_dir="../include", every_isa=False):
                 rel_dir = os.path.relpath(dirpath, root).replace(os.sep, "/")
                 existing.update(f"{rel_dir}/{file}" for file in files if rel_dir != "." and file.endswith("." + ext))
 
-            # mipp/<api>/<isa>/fun/[<variant>/][<lmul>/]<function>
-            for rel in sorted(existing):
-                write(os.path.join(mipp_dir, api, name, "fun", rel.split("/", 1)[1]), [require, f"{internal}/{rel}"])
+            if isa.get("is_scalar", False):
+                # the headers of the scalar layers are its public headers (publish_headers() moves them
+                # to mipp/<api>/scalar/fun/ once every header is written): no forwarding header; the ones already
+                # moved by a previous generation (--no-clean) are listed from there
+                fun_root = os.path.join(mipp_dir, api, name, "fun")
+                for dirpath, _, files in os.walk(fun_root):
+                    rel_dir = os.path.relpath(dirpath, fun_root).replace(os.sep, "/")
+                    sub_dir = "" if rel_dir == "." else f"{rel_dir}/"
+                    existing.update(f"{_match_category(os.path.splitext(file)[0])}/{sub_dir}{file}"
+                                    for file in files if file.endswith("." + ext))
+                header = lambda rel: f"mipp/{api}/{name}/fun/{rel.split('/', 1)[1]}"
+            else:
+                # mipp/<api>/<isa>/fun/[<variant>/][<lmul>/]<function>
+                for rel in sorted(existing):
+                    write(os.path.join(mipp_dir, api, name, "fun", rel.split("/", 1)[1]), [require, f"{internal}/{rel}"])
+                header = lambda rel: f"{internal}/{rel}"
 
             # mipp/<api>/<isa>/cat/[<variant>/][<lmul>/]<category>: the functions of the category that the ISA has
             shapes = sorted({os.path.dirname(rel.split("/", 1)[1]) for rel in existing})
@@ -465,9 +479,111 @@ def generate_isa_public_headers(isas, output_dir="../include", every_isa=False):
                 for shape in shapes:
                     sub_dir = f"{shape}/" if shape else ""
                     rels = [f"{_match_category(fn)}/{sub_dir}{fn}.{ext}" for fn in funcs]
-                    includes = [f"{internal}/{rel}" for rel in rels if rel in existing]
+                    includes = [header(rel) for rel in rels if rel in existing]
                     if includes:
                         write(os.path.join(mipp_dir, api, name, "cat", shape, f"{cat}.{ext}"), [require] + includes)
+
+
+def publish_headers(output_dir="../include"):
+    """
+    Final layout of the generated tree, once every header is written (also by a partial generation with
+    `--no-clean`): the headers that the generators write in `mipp/internal/` but that are public, or that have a
+    shorter path, are moved, without forwarding header, and the includes of the whole tree follow.
+
+    - The interface headers: `mipp/internal/interfaces/{c, cpp, obj}/functions/<category>/<rest>` become
+      `mipp/{c, cpp, obj}/fun/<rest>` (the dispatch to the target; `<rest>`: `[<variant>/][<lmul>/]<function>`), and
+      their common headers `mipp/{c, cpp, obj}/common.h(pp)`.
+    - The headers of the functions of the scalar ISA: `mipp/internal/simd_ext/scalar/{c, cpp, obj}/functions/<category>/<rest>`
+      become `mipp/{c, cpp, obj}/scalar/fun/<rest>`, with the guard `mipp/c/require_scalar.h` (the ISA detection of
+      the common header), and the other headers of these layers (`common.h(pp)`, the glue header `mipp_scalar.h`)
+      `mipp/{c, cpp, obj}/scalar/`: `mipp/internal/simd_ext/` only has the layers of the other ISAs.
+    - The declarations of the C++ templates: `mipp/internal/templates/cpp/functions/<category>/<function>.hpp`
+      become `mipp/internal/tpl/<category>/<function>.hpp`, and their common header `mipp/internal/tpl/common.hpp`.
+
+    The other includes of a forwarding header that a moved header replaces are kept (`mipp/obj/fun/<function>.hpp`
+    also includes the C++ function).
+    """
+    mipp_dir = os.path.join(output_dir, "mipp")
+    # (source directory, destination directory, guard, the first level (<category>) is removed)
+    moves = [("mipp/internal/templates/cpp/functions", "mipp/internal/tpl", None, False)]
+    file_moves = [("mipp/internal/templates/cpp/common.hpp", "mipp/internal/tpl/common.hpp")]
+    for api, ext in (("c", "h"), ("cpp", "hpp"), ("obj", "hpp")):
+        moves.append((f"mipp/internal/interfaces/{api}/functions", f"mipp/{api}/fun", None, True))
+        moves.append((f"mipp/internal/simd_ext/scalar/{api}/functions", f"mipp/{api}/scalar/fun",
+                      "mipp/c/require_scalar.h", True))
+        moves.append((f"mipp/internal/simd_ext/scalar/{api}", f"mipp/{api}/scalar", None, False))
+        file_moves.append((f"mipp/internal/interfaces/{api}/common.{ext}", f"mipp/{api}/common.{ext}"))
+    include_re = re.compile(r'^\s*#\s*include\s*"([^"]+)"\s*$')
+    # relative includes of the glue headers next to a moved directory of functions (mipp_scalar.h:
+    # '"functions/<category>/'), made absolute
+    relative = {os.path.normpath(os.path.join(output_dir, os.path.dirname(src_rel))): dst_rel
+                for src_rel, dst_rel, _, strip in moves if strip}
+    relative_re = re.compile(r'(#include\s*)"functions/[^/"]+/')
+    moved = 0
+    for src_rel, dst_rel in file_moves:
+        if os.path.exists(os.path.join(output_dir, src_rel)):
+            os.makedirs(os.path.dirname(os.path.join(output_dir, dst_rel)), exist_ok=True)
+            os.replace(os.path.join(output_dir, src_rel), os.path.join(output_dir, dst_rel))
+            moved += 1
+    for src_rel, dst_rel, guard, strip in moves:
+        root = os.path.join(output_dir, src_rel)
+        for dirpath, _, files in os.walk(root, topdown=False):
+            rel_dir = os.path.relpath(dirpath, root)
+            if rel_dir == "." and strip:
+                continue
+            parts = [] if rel_dir == "." else rel_dir.split(os.sep)
+            glue_dst = relative.get(os.path.normpath(dirpath))
+            for file in files:
+                src = os.path.join(dirpath, file)
+                dst = os.path.join(output_dir, dst_rel, *(parts[1:] if strip else parts), file)
+                src_inc = "/".join([src_rel] + parts + [file])
+                extra = [guard] if guard else []
+                if os.path.exists(dst):
+                    with open(dst, encoding="utf-8") as f:
+                        for line in f:
+                            m = include_re.match(line)
+                            if m and m.group(1) != src_inc and m.group(1) not in extra:
+                                extra.append(m.group(1))
+                with open(src, encoding="utf-8") as f:
+                    text = f.read()
+                if glue_dst:
+                    text = relative_re.sub(rf'\1"{glue_dst}/', text)
+                head = "".join(f'#include "{inc}"\n' for inc in extra)
+                first, _, rest = text.partition("\n")
+                text = f"{first}\n{head}{rest}" if first.strip() == "#pragma once" else head + text
+                os.makedirs(os.path.dirname(dst), exist_ok=True)
+                with open(dst, "w", encoding="utf-8", newline="") as f:
+                    f.write(text)
+                os.remove(src)
+                moved += 1
+            if os.path.isdir(dirpath) and not os.listdir(dirpath):
+                os.rmdir(dirpath)
+        if os.path.isdir(root) and not os.listdir(root):
+            os.rmdir(root)
+    for empty in ("mipp/internal/interfaces/c", "mipp/internal/interfaces/cpp", "mipp/internal/interfaces/obj",
+                  "mipp/internal/interfaces", "mipp/internal/templates/cpp", "mipp/internal/templates",
+                  "mipp/internal/simd_ext/scalar"):
+        path = os.path.join(output_dir, empty)
+        if os.path.isdir(path) and not os.listdir(path):
+            os.rmdir(path)
+    if not moved:
+        return
+    # '"<source>/[<category>/]' -> '"<destination>/' (the directories of functions before their parent directory)
+    absolute = [(re.compile(rf'"{re.escape(src_rel)}/' + (r'[^/"]+/' if strip else "")), f'"{dst_rel}/')
+                for src_rel, dst_rel, _, strip in moves]
+    absolute += [(re.compile(rf'"{re.escape(src_rel)}"'), f'"{dst_rel}"') for src_rel, dst_rel in file_moves]
+    for dirpath, _, files in os.walk(output_dir):  # mipp/ and the global headers mipp.h, mipp.hpp, mipp_obj.hpp
+        for file in files:
+            path = os.path.join(dirpath, file)
+            with open(path, encoding="utf-8") as f:
+                text = f.read()
+            new = text
+            if "mipp/internal/" in new:
+                for pattern, repl in absolute:
+                    new = pattern.sub(repl, new)
+            if new != text:
+                with open(path, "w", encoding="utf-8", newline="") as f:
+                    f.write(new)
 
 
 def build_arg_parser():
@@ -715,6 +831,11 @@ def main(argv=None):
 
     # Print summary table at the end
     print_summary_table(include_gen_path, sorted_names)
+
+    # The interface headers and the headers of the scalar layers become the public headers mipp/{c,cpp,obj}/fun/
+    # and mipp/{c,cpp,obj}/scalar/fun/ (after the summary table, which reads the C headers of every layer in
+    # mipp/internal/simd_ext/)
+    publish_headers(include_gen_path)
 
 def print_summary_table(include_dir, sorted_names=None):
     import os
