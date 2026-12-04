@@ -498,14 +498,15 @@ def publish_headers(output_dir="../include"):
       the common header), and the other headers of these layers (`common.h(pp)`, the glue header `mipp_scalar.h`)
       `mipp/{c, cpp, obj}/scalar/`: `mipp/internal/simd_ext/` only has the layers of the other ISAs.
     - The declarations of the C++ templates: `mipp/internal/templates/cpp/functions/<category>/<function>.hpp`
-      become `mipp/internal/tpl/<category>/<function>.hpp`, and their common header `mipp/internal/tpl/common.hpp`.
+      become `mipp/internal/tpl/functions/<category>/<function>.hpp`, and their common header
+      `mipp/internal/tpl/common.hpp`.
 
     The other includes of a forwarding header that a moved header replaces are kept (`mipp/obj/fun/<function>.hpp`
     also includes the C++ function).
     """
     mipp_dir = os.path.join(output_dir, "mipp")
     # (source directory, destination directory, guard, the first level (<category>) is removed)
-    moves = [("mipp/internal/templates/cpp/functions", "mipp/internal/tpl", None, False)]
+    moves = [("mipp/internal/templates/cpp/functions", "mipp/internal/tpl/functions", None, False)]
     file_moves = [("mipp/internal/templates/cpp/common.hpp", "mipp/internal/tpl/common.hpp")]
     for api, ext in (("c", "h"), ("cpp", "hpp"), ("obj", "hpp")):
         moves.append((f"mipp/internal/interfaces/{api}/functions", f"mipp/{api}/fun", None, True))
