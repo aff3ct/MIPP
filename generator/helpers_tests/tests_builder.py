@@ -1665,15 +1665,15 @@ class TestsBuilderEngineCppBase:
         tpl_fixed = self.engine._tpl("headers", "all", "headers_fixed")
         lines = self.engine.render_template(tpl_fixed, N_ITER=str(N))
 
-        # Wrapper-level headers (coarse per function) instead of the global umbrellas
-        # mipp.hpp / mipp_obj.hpp: parse only what the test actually needs.
-        wrapper_ns = "obj" if dialect_name == "obj" else "cpp"
+        # Wrapper-level headers (coarse per function) instead of the global umbrella mipp.hpp: parse only what the
+        # test actually needs. The C++ headers give both the C++ Functional and the C++ Object APIs.
+        wrapper_ns = "cpp"
         wrapper_fns = [func_name]
         for aux in list(_AUX_HEADERS) + [a for a in extra_includes if a in _AUX_HEADERS]:
             if aux in self.engine.interfaces and aux not in wrapper_fns:
                 wrapper_fns.append(aux)
         if dialect_name == "obj":
-            # Vd(const T*), Vd(T), Vm(bool) are backed by these obj atoms (fine-grained: not pulled by obj/common.hpp)
+            # Vd(const T*), Vd(T), Vm(bool) are backed by these atoms (fine-grained: not pulled by cpp/common.hpp)
             for aux in ("loadu", "set1", "set1_k"):
                 if aux in self.engine.interfaces and aux not in wrapper_fns:
                     wrapper_fns.append(aux)

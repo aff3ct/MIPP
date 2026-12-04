@@ -1,12 +1,12 @@
 // --8<-- [start:includes]
 #include <cstddef>
 #include <cstdint>
-#include <mipp_obj.hpp>
+#include <mipp.hpp>
 // --8<-- [end:includes]
 // --8<-- [start:scalar_isa_includes]
-#include <mipp/obj/scalar/fun/add.hpp>
-#include <mipp/obj/scalar/fun/loadu.hpp>
-#include <mipp/obj/scalar/fun/storeu.hpp>
+#include <mipp/cpp/scalar/fun/add.hpp>
+#include <mipp/cpp/scalar/fun/loadu.hpp>
+#include <mipp/cpp/scalar/fun/storeu.hpp>
 // --8<-- [end:scalar_isa_includes]
 #include <cmath>
 #include <sstream>

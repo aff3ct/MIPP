@@ -1,5 +1,5 @@
-// Tests of the transpositions transpose and transpose_b128 (mipp/c/transpose.h, mipp/cpp/transpose.hpp,
-// mipp/obj/transpose.hpp), in the three APIs, compared with the transposition of the matrices in memory.
+// Tests of the transpositions transpose and transpose_b128 (mipp/c/transpose.h, and mipp/cpp/transpose.hpp for the
+// C++ Functional and Object APIs), in the three APIs, compared with the transposition of the matrices in memory.
 // Not generated: tests/src/manual/ is kept by gen_mipp_tests.py.
 #include <cstddef>
 #include <cstdint>
@@ -8,7 +8,6 @@
 
 #include <mipp.h>
 #include <mipp.hpp>
-#include <mipp_obj.hpp>
 
 #include <catch2/catch_template_test_macros.hpp>
 #include <catch2/catch_test_macros.hpp>

@@ -7,7 +7,7 @@
 #include <type_traits>
 #include <vector>
 
-#include <mipp_obj.hpp>
+#include <mipp.hpp>
 
 #include <catch2/catch_template_test_macros.hpp>
 

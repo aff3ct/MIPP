@@ -4,7 +4,7 @@
 #include <numeric>
 #include <string>
 
-#include <mipp_obj.hpp>
+#include <mipp.hpp>
 
 #define LMUL 1
 
@@ -36,8 +36,8 @@ int main(int argc, char** argv)
 	print_v(a1, "a1");
 	print_v(a2, "a2");
 
-	// vd1.load(a1); // does not exist yet in mipp_obj.hpp
-	// vd2.load(a2); // does not exist yet in mipp_obj.hpp
+	// vd1.load(a1); // does not exist yet in the Object API
+	// vd2.load(a2); // does not exist yet in the Object API
 	vd1.vd = mipp::load<float32_t,LMUL>(a1);
 	vd2.vd = mipp::load<float32_t,LMUL>(a2);
 

@@ -9,7 +9,7 @@
 #include <type_traits>
 #include <vector>
 
-#include <mipp_obj.hpp>
+#include <mipp.hpp>
 
 // the scalar ISA, whatever the target
 #include <mipp/c/scalar/fun/add.h>
@@ -18,11 +18,8 @@
 #include <mipp/cpp/scalar/fun/add.hpp>
 #include <mipp/cpp/scalar/fun/loadu.hpp>
 #include <mipp/cpp/scalar/fun/storeu.hpp>
-#include <mipp/obj/scalar/fun/add.hpp>
-#include <mipp/obj/scalar/fun/get.hpp>
-#include <mipp/obj/scalar/fun/loadu.hpp>
-#include <mipp/obj/scalar/fun/set1.hpp>
-#include <mipp/obj/scalar/fun/storeu.hpp>
+#include <mipp/cpp/scalar/fun/get.hpp>
+#include <mipp/cpp/scalar/fun/set1.hpp>
 
 // the ISA that the target is built on
 #if defined(MIPP_MULTI_ISA_HEADERS)
@@ -34,14 +31,8 @@
 #include <mipp/cpp/avx/fun/loadu.hpp>
 #include <mipp/cpp/avx/fun/storeu.hpp>
 #include <mipp/cpp/avx/fun/wcvt.hpp>
-#include <mipp/obj/avx/fun/add.hpp>
-#include <mipp/obj/avx/fun/combine.hpp>
-#include <mipp/obj/avx/fun/gather.hpp>
-#include <mipp/obj/avx/fun/get.hpp>
-#include <mipp/obj/avx/fun/loadu.hpp>
-#include <mipp/obj/avx/fun/set1.hpp>
-#include <mipp/obj/avx/fun/storeu.hpp>
-#include <mipp/obj/avx/fun/wcvt.hpp>
+#include <mipp/cpp/avx/fun/get.hpp>
+#include <mipp/cpp/avx/fun/set1.hpp>
 #elif defined(MIPP_AVX)
 #define MIPP_TEST_SUB_ISA SSE
 #include <mipp/cpp/sse/fun/add.hpp>
@@ -50,23 +41,14 @@
 #include <mipp/cpp/sse/fun/loadu.hpp>
 #include <mipp/cpp/sse/fun/storeu.hpp>
 #include <mipp/cpp/sse/fun/wcvt.hpp>
-#include <mipp/obj/sse/fun/add.hpp>
-#include <mipp/obj/sse/fun/combine.hpp>
-#include <mipp/obj/sse/fun/gather.hpp>
-#include <mipp/obj/sse/fun/get.hpp>
-#include <mipp/obj/sse/fun/loadu.hpp>
-#include <mipp/obj/sse/fun/set1.hpp>
-#include <mipp/obj/sse/fun/storeu.hpp>
-#include <mipp/obj/sse/fun/wcvt.hpp>
+#include <mipp/cpp/sse/fun/get.hpp>
+#include <mipp/cpp/sse/fun/set1.hpp>
 #elif defined(MIPP_SVE)
 #include <mipp/cpp/neon/fun/add.hpp>
 #include <mipp/cpp/neon/fun/loadu.hpp>
 #include <mipp/cpp/neon/fun/storeu.hpp>
-#include <mipp/obj/neon/fun/add.hpp>
-#include <mipp/obj/neon/fun/get.hpp>
-#include <mipp/obj/neon/fun/loadu.hpp>
-#include <mipp/obj/neon/fun/set1.hpp>
-#include <mipp/obj/neon/fun/storeu.hpp>
+#include <mipp/cpp/neon/fun/get.hpp>
+#include <mipp/cpp/neon/fun/set1.hpp>
 #endif
 #endif
 

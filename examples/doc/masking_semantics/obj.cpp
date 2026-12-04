@@ -1,6 +1,6 @@
 #include <cstdint>
 #include <cstring>
-#include <mipp_obj.hpp>
+#include <mipp.hpp>
 
 #include "doc_check.h"
 

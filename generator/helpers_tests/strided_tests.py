@@ -148,7 +148,7 @@ def build_cpp(dialect: str, func: str, dts: List[str], lmul_list: Optional[List[
         lines += _scalar_includes(func, "hpp")
     lines += ["#include <mipp.hpp>"]
     if dialect == "obj":
-        lines += ["#include <mipp_obj.hpp>"] + obj_isa.scalar_object_includes()
+        lines += obj_isa.scalar_object_includes()
     lines += ["", "#include <catch2/catch_test_macros.hpp>", "#include <catch2/catch_get_random_seed.hpp>", ""]
     lines += _cpp_test(func, dialect)
     lmuls = [1, 2, 4, 8]

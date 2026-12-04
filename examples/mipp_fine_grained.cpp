@@ -2,8 +2,8 @@
 //
 // g++ mipp_fine_grained.cpp -I../include -Wall -mavx2 -o mipp_fine_grained.bin
 //
-// This file must include ONLY atomic headers (mipp/{cpp,obj}/fun/<variant>/<lmul>/<func>.hpp) and never
-// an umbrella (mipp.hpp, mipp_obj.hpp, mipp/{cpp,obj}/fun/<func>.hpp, mipp/{cpp,obj}/cat/...).
+// This file must include ONLY atomic headers (mipp/cpp/fun/<variant>/<lmul>/<func>.hpp, which give the C++
+// Functional and the C++ Object APIs) and never an umbrella (mipp.hpp, mipp/cpp/fun/<func>.hpp, mipp/cpp/cat/...).
 // Each atom must be self-sufficient: if one of them silently relies on another granule (for instance a `_k`
 // partner or another variant) being included, this file stops compiling or computing the right result.
 // The CI greps the includes of this file to enforce that rule.
@@ -12,33 +12,31 @@
 #include <cstdio>
 
 // --- C++ object API, unmasked (u), LMUL = 1 ---------------------------------------------------------------------
-#include <mipp/obj/fun/u/m1/loadu.hpp>
-#include <mipp/obj/fun/u/m1/storeu.hpp>
-#include <mipp/obj/fun/u/m1/add.hpp>
-#include <mipp/obj/fun/u/m1/cmpeq.hpp>
-#include <mipp/obj/fun/u/m1/hadd.hpp>
-#include <mipp/obj/fun/u/m1/cast.hpp>   // cast of a register (the cast of a mask is the `cast_k` atom)
-#include <mipp/obj/fun/u/m1/cvt.hpp>
-// Vd/Vm members are backed by obj atoms (not pulled by obj/common.hpp): include what you use.
-#include <mipp/obj/fun/u/m1/set1.hpp>    // Vd(T), Vd = T
-#include <mipp/obj/fun/u/m1/get.hpp>     // Vd::operator[]
-#include <mipp/obj/fun/u/m1/set1_k.hpp>  // Vm(bool), Vm = bool
-#include <mipp/obj/fun/u/m1/set_k.hpp>   // Vm(const bool[])
-#include <mipp/obj/fun/u/m1/get_k.hpp>   // Vm::operator[]
-
-// --- C++ object API, masked variants (m, z, s), LMUL = 1 --------------------------------------------------------
-#include <mipp/obj/fun/m/m1/add.hpp>
-#include <mipp/obj/fun/z/m1/add.hpp>
-#include <mipp/obj/fun/s/m1/add.hpp>
-
-// --- C++ object API, LMUL = 2 -----------------------------------------------------------------------------------
-#include <mipp/obj/fun/u/m2/loadu.hpp>
-#include <mipp/obj/fun/u/m2/storeu.hpp>
-#include <mipp/obj/fun/u/m2/add.hpp>
-
-// --- C++ functional API (does not depend on the obj layer) ------------------------------------------------------
 #include <mipp/cpp/fun/u/m1/loadu.hpp>
 #include <mipp/cpp/fun/u/m1/storeu.hpp>
+#include <mipp/cpp/fun/u/m1/add.hpp>
+#include <mipp/cpp/fun/u/m1/cmpeq.hpp>
+#include <mipp/cpp/fun/u/m1/hadd.hpp>
+#include <mipp/cpp/fun/u/m1/cast.hpp>   // cast of a register (the cast of a mask is the `cast_k` atom)
+#include <mipp/cpp/fun/u/m1/cvt.hpp>
+// Vd/Vm members are backed by these atoms (not pulled by cpp/common.hpp): include what you use.
+#include <mipp/cpp/fun/u/m1/set1.hpp>    // Vd(T), Vd = T
+#include <mipp/cpp/fun/u/m1/get.hpp>     // Vd::operator[]
+#include <mipp/cpp/fun/u/m1/set1_k.hpp>  // Vm(bool), Vm = bool
+#include <mipp/cpp/fun/u/m1/set_k.hpp>   // Vm(const bool[])
+#include <mipp/cpp/fun/u/m1/get_k.hpp>   // Vm::operator[]
+
+// --- C++ object API, masked variants (m, z, s), LMUL = 1 --------------------------------------------------------
+#include <mipp/cpp/fun/m/m1/add.hpp>
+#include <mipp/cpp/fun/z/m1/add.hpp>
+#include <mipp/cpp/fun/s/m1/add.hpp>
+
+// --- C++ object API, LMUL = 2 -----------------------------------------------------------------------------------
+#include <mipp/cpp/fun/u/m2/loadu.hpp>
+#include <mipp/cpp/fun/u/m2/storeu.hpp>
+#include <mipp/cpp/fun/u/m2/add.hpp>
+
+// --- C++ functional API (does not depend on the obj layer) ------------------------------------------------------
 #include <mipp/cpp/fun/u/m1/mul.hpp>
 
 static int errors = 0;

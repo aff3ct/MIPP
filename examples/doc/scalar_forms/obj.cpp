@@ -1,5 +1,5 @@
 #include <cstdint>
-#include <mipp_obj.hpp>
+#include <mipp.hpp>
 
 #include "doc_check.h"
 

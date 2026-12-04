@@ -5,7 +5,6 @@
 
 #include <mipp.h>
 #include <mipp.hpp>
-#include <mipp_obj.hpp>
 
 #include <catch2/catch_test_macros.hpp>
 

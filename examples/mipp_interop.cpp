@@ -7,30 +7,30 @@
 #include <type_traits>
 
 // Granular includes for C++ Object Layer
-#include <mipp/obj/fun/add.hpp>
-#include <mipp/obj/fun/sub.hpp>
-#include <mipp/obj/fun/mul.hpp>
-#include <mipp/obj/fun/cmplt.hpp>
-#include <mipp/obj/fun/select.hpp>
-#include <mipp/obj/fun/load.hpp>
-#include <mipp/obj/fun/loadu.hpp>
-#include <mipp/obj/fun/set.hpp>
-#include <mipp/obj/fun/set_k.hpp>
-#include <mipp/obj/fun/set0.hpp>
-#include <mipp/obj/fun/set0_k.hpp>
-#include <mipp/obj/fun/set1.hpp>
-#include <mipp/obj/fun/set1_k.hpp>
-#include <mipp/obj/fun/storeu.hpp>
-#include <mipp/obj/fun/andb.hpp>
-#include <mipp/obj/fun/andb_k.hpp>
-#include <mipp/obj/fun/orb.hpp>
-#include <mipp/obj/fun/orb_k.hpp>
-#include <mipp/obj/fun/xorb.hpp>
-#include <mipp/obj/fun/xorb_k.hpp>
-#include <mipp/obj/fun/notb.hpp>
-#include <mipp/obj/fun/notb_k.hpp>
-#include <mipp/obj/fun/get.hpp>
-#include <mipp/obj/fun/get_k.hpp>
+#include <mipp/cpp/fun/add.hpp>
+#include <mipp/cpp/fun/sub.hpp>
+#include <mipp/cpp/fun/mul.hpp>
+#include <mipp/cpp/fun/cmplt.hpp>
+#include <mipp/cpp/fun/select.hpp>
+#include <mipp/cpp/fun/load.hpp>
+#include <mipp/cpp/fun/loadu.hpp>
+#include <mipp/cpp/fun/set.hpp>
+#include <mipp/cpp/fun/set_k.hpp>
+#include <mipp/cpp/fun/set0.hpp>
+#include <mipp/cpp/fun/set0_k.hpp>
+#include <mipp/cpp/fun/set1.hpp>
+#include <mipp/cpp/fun/set1_k.hpp>
+#include <mipp/cpp/fun/storeu.hpp>
+#include <mipp/cpp/fun/andb.hpp>
+#include <mipp/cpp/fun/andb_k.hpp>
+#include <mipp/cpp/fun/orb.hpp>
+#include <mipp/cpp/fun/orb_k.hpp>
+#include <mipp/cpp/fun/xorb.hpp>
+#include <mipp/cpp/fun/xorb_k.hpp>
+#include <mipp/cpp/fun/notb.hpp>
+#include <mipp/cpp/fun/notb_k.hpp>
+#include <mipp/cpp/fun/get.hpp>
+#include <mipp/cpp/fun/get_k.hpp>
 
 // Granular include for C++ Functional Layer (to test C++ Func / C++ Obj interoperability)
 #include <mipp/cpp/fun/abs.hpp>

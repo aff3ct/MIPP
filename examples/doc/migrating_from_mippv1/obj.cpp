@@ -2,7 +2,7 @@
 #include <cstddef>
 #include <cstdint>
 // --8<-- [start:includes]
-#include <mipp_obj.hpp>
+#include <mipp.hpp>
 // --8<-- [end:includes]
 
 #include "doc_check.h"

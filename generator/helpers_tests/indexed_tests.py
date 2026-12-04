@@ -288,7 +288,7 @@ def build_cpp(dialect: str, func: str, pairs: List[str], mkinds: List[str],
         lines += _scalar_includes("hpp")
     lines += ["#include <mipp.hpp>"]
     if dialect == "obj":
-        lines += ["#include <mipp_obj.hpp>"] + obj_isa.scalar_object_includes()
+        lines += obj_isa.scalar_object_includes()
     lines += ["#include <type_traits>", "", "#include <catch2/catch_test_macros.hpp>",
               "#include <catch2/catch_get_random_seed.hpp>", ""]
     lines += _cpp_test(func, dialect, mkinds)

@@ -2,7 +2,7 @@
 #include <iostream>
 #include <vector>
 
-#include <mipp_obj.hpp>
+#include <mipp.hpp>
 
 // Computes y[i] = x[i] > 0 ? x[i] : alpha * x[i] (Leaky ReLU) over an arbitrary size
 void leaky_relu(float alpha, const float* x, float* y, size_t size)

@@ -1,7 +1,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <vector>
-#include <mipp_obj.hpp>
+#include <mipp.hpp>
 
 #include "doc_check.h"
 
