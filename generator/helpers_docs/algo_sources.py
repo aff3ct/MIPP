@@ -47,10 +47,12 @@ def _decl_name(text):
     return names[-1] if names else None
 
 
-def parse_header(path, isa, symbols, imports, system_includes=None):
-    """Adds the symbols of one header to `symbols` ({name: [variant, ...]})."""
-    with open(path, encoding="utf-8") as f:
-        lines = f.read().split("\n")
+def parse_header(path, isa, symbols, imports, system_includes=None, text=None):
+    """Adds the symbols of one header (or of `text`, a part of it) to `symbols` ({name: [variant, ...]})."""
+    if text is None:
+        with open(path, encoding="utf-8") as f:
+            text = f.read()
+    lines = text.split("\n")
     conds = []  # stack of lists: the conditions of the branches of each open #if
     stmt, stmt_conds, depth = [], None, 0
     i = 0
@@ -163,25 +165,61 @@ def _add(symbols, code, cond, isa, name=None, kind=None):
 
 def _layer_roots(include_dir, isa, api):
     """Directories of the headers of the layer `api` (c, cpp) of `isa`: the headers of the scalar ISA are its public
-    headers (mipp/<api>/scalar/), the ones of the other ISAs are in mipp/internal/simd_ext/<isa>/<api>/."""
+    headers (mipp/<api>/scalar/); the other ISAs have their common header in mipp/internal/simd_ext/<isa>/<api>/ and
+    their functions in blocks of the public headers mipp/<api>/fun/ (_isa_blocks())."""
     if isa == "scalar":
         return [os.path.join(include_dir, "mipp", api, "scalar")]
     return [os.path.join(include_dir, "mipp", "internal", "simd_ext", isa, api)]
 
 
+def _isa_sources(include_dir, isa, api):
+    """(path, text) of the code of the layer `api` of `isa`: its headers, then, for an ISA other than the scalar one,
+    its blocks in the public headers (`#if ... // MIPP block: <isa>` ... `#endif // MIPP block: <isa>`)."""
+    ext = ".h" if api == "c" else ".hpp"
+    paths = []
+    for root in _layer_roots(include_dir, isa, api):
+        for dirpath, _, files in os.walk(root):
+            paths += [os.path.join(dirpath, fn) for fn in files if fn.endswith(ext)]
+    # common.h first: macros and types before the functions
+    paths.sort(key=lambda p: (not p.endswith(os.sep + "common" + ext), p))
+    out = [(p, None) for p in paths]
+    if isa != "scalar":
+        start, end = f"// MIPP block: {isa}", f"#endif // MIPP block: {isa}"
+        blocks = []
+        for dirpath, _, files in os.walk(os.path.join(include_dir, "mipp", api, "fun")):
+            for fn in files:
+                path = os.path.join(dirpath, fn)
+                with open(path, encoding="utf-8") as f:
+                    text = f.read()
+                if start not in text:
+                    continue
+                lines, inside, part = text.split("\n"), False, []
+                for line in lines:
+                    if inside and line == end:
+                        blocks.append((path, "\n".join(part)))
+                        inside, part = False, []
+                    elif inside:
+                        part.append(line)
+                    elif line.startswith("#if ") and line.endswith(start):
+                        inside = True
+        out += sorted(blocks)
+    return out
+
+
 def parse_isa(include_dir, isa):
     symbols, imports = {}, set()
-    paths = []
-    for root in _layer_roots(include_dir, isa, "c"):
-        for dirpath, _, files in os.walk(root):
-            for fn in files:
-                if fn.endswith(".h"):
-                    paths.append(os.path.join(dirpath, fn))
-    # common.h first: macros and types before the functions
-    paths.sort(key=lambda p: (not p.endswith(os.sep + "common.h"), p))
     includes = []
-    for p in paths:
-        parse_header(p, isa, symbols, imports, includes if p.endswith(os.sep + "common.h") else None)
+    sources = _isa_sources(include_dir, isa, "c")
+    for p, text in sources:
+        parse_header(p, isa, symbols, imports, includes if (text is None and p.endswith(os.sep + "common.h")) else None,
+                     text=text)
+    # the ISAs whose functions the blocks call (their headers are named by their public paths, not by the ISA)
+    names = sorted(os.listdir(os.path.join(include_dir, "mipp", "internal", "simd_ext")) + ["scalar"], key=len,
+                   reverse=True)
+    called = re.compile(r"\bmipp_(" + "|".join(names) + r")_")
+    for _, text in sources:
+        if text is not None:
+            imports.update(n for n in called.findall(text) if n != isa)
     # Prototypes of the functions defined in these headers (RVV declares its functions first,
     # as they call each other in any order): the definitions are the symbols. A prototype
     # listed first would be resolved in their place, and it has no body to show.
@@ -201,19 +239,17 @@ CPP_WRAPPER_RE = re.compile(
 def parse_cpp_wrappers(include_dir, isa):
     """C function -> C++ Functional API call head ('add', 'add<M, float32_t, 1>', 'set0<float32_t, 1>')."""
     out = {}
-    for dirpath, _, files in (w for root in _layer_roots(include_dir, isa, "cpp") for w in os.walk(root)):
-        for fn in files:
-            if not fn.endswith(".hpp"):
-                continue
-            with open(os.path.join(dirpath, fn), encoding="utf-8") as f:
+    for path, text in _isa_sources(include_dir, isa, "cpp"):
+        if text is None:
+            with open(path, encoding="utf-8") as f:
                 text = f.read()
-            for m in CPP_WRAPPER_RE.finditer(text):
-                name, targs, cfunc = m.group(1), m.group(2), m.group(3)
-                if targs:
-                    args = [a.strip() for a in targs[1:-1].split(",")]
-                    args = [a for a in args if a and a not in (isa.upper(), "ISA::" + isa.upper())]
-                    targs = "<" + ", ".join(args) + ">" if args else ""
-                out.setdefault(cfunc, name + (targs or ""))
+        for m in CPP_WRAPPER_RE.finditer(text):
+            name, targs, cfunc = m.group(1), m.group(2), m.group(3)
+            if targs:
+                args = [a.strip() for a in targs[1:-1].split(",")]
+                args = [a for a in args if a and a not in (isa.upper(), "ISA::" + isa.upper())]
+                targs = "<" + ", ".join(args) + ">" if args else ""
+            out.setdefault(cfunc, name + (targs or ""))
     return out
 
 
