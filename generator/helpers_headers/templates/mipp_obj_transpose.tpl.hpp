@@ -7,7 +7,7 @@
 #include <cstddef>
 
 #include "mipp/cpp/transpose.hpp"
-#include "mipp/internal/interfaces/obj/common.hpp"
+#include "mipp/cpp/common.hpp"
 
 namespace mipp
 {

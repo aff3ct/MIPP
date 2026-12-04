@@ -13,7 +13,7 @@
 #include <vector>
 
 #include "mipp/c/utils.h"
-#include "mipp/internal/interfaces/cpp/common.hpp"
+#include "mipp/cpp/common.hpp"
 #include "mipp/cpp/fun/storeu.hpp"
 #include "mipp/cpp/fun/tovd.hpp"
 

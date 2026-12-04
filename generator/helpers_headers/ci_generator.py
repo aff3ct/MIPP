@@ -8,7 +8,7 @@ import re
 
 from tools import *
 from registry import *
-from include_gen import IncludeManager, _match_category
+from include_gen import IncludeManager, _match_category, common_header, function_header
 
 from codegen.lmul_orchestrator import gen_c_horiz_lmul
 from codegen.emit_helpers import emit_panic_stub
@@ -21,20 +21,18 @@ def prepare_isa_defines(isa_list):
     return isa_list_copy
 
 def _isa_include_common(isa):
-    content = "#include \"mipp/internal/simd_ext/"+isa["name"]+"/c/common.h\"\n"
+    content = f'#include "{common_header(isa["name"])}"\n'
     if uses_sub_isa_ldiv(isa):
-        content += "#include \"mipp/internal/simd_ext/"+isa["sub_isa"]+"/c/common.h\"\n"
+        content += f'#include "{common_header(isa["sub_isa"])}"\n'
     return content
 
 def _isa_include_function(isa, func):
-    category = _match_category(func)
     if isa == "c":
-        content = "#include \"mipp/internal/interfaces/c/functions/" + category + "/" + func + ".h\"\n"
-        return content
-    
-    content = "#include \"mipp/internal/simd_ext/"+isa["name"]+"/c/functions/" + category + "/" + func + ".h\"\n"
+        return f'#include "{function_header("c", func)}"\n'
+
+    content = f'#include "{function_header(isa["name"], func)}"\n'
     if uses_sub_isa_ldiv(isa):
-        content += "#include \"mipp/internal/simd_ext/"+isa["sub_isa"]+"/c/functions/" + category + "/" + func + ".h\"\n"
+        content += f'#include "{function_header(isa["sub_isa"], func)}"\n'
     return content
 
 def _custom_prefix_generator(func, isa_list, is_common=False, mode="function_header", multi_isa=False):
@@ -118,7 +116,7 @@ def _custom_prefix_generator(func, isa_list, is_common=False, mode="function_hea
         # print('Generating custom prefix for function "'+func+'"')
         is_first = True
 
-        content += "\n#include \"mipp/internal/interfaces/c/common.h\"\n\n"
+        content += f'\n#include "{common_header("c")}"\n\n'
         for isa in isa_list:
             if is_first:
                 content += "#if " + "defined(MIPP_" + isa["name"].upper() + ")\n"
@@ -525,7 +523,6 @@ def _gen_ci_functions(isa_list, include_manager, funcs):
         for key, item in list(include_manager.atomic_files.items()):
             if key[0] == "c":
                 fn = item["func"]
-                cat = item["category"]
                 v = item["variant"]
                 l = item["lmul"]
                 valid_isas = [
@@ -535,10 +532,10 @@ def _gen_ci_functions(isa_list, include_manager, funcs):
                 if changes_lmul(interfaces[fn]["proto"]):
                     lmul_n = -2 if l == "d2" else (int(l[1:]) if l[:1] == "m" and l[1:].isdigit() else 0)
                     valid_isas = [isa for isa in valid_isas if isa_provides_lmul(isa, interfaces[fn]["proto"], lmul_n)]
-                pfx = f'#pragma once\n// C wrapper: {fn} [{v}/{l}]\n\n#include "mipp/internal/interfaces/c/common.h"\n\n'
+                pfx = f'#pragma once\n// C wrapper: {fn} [{v}/{l}]\n\n#include "{common_header("c")}"\n\n'
                 for i, isa in enumerate(valid_isas):
                     macro = isa["gen_define"]
-                    inc = f'#include "mipp/internal/simd_ext/{isa["name"].lower()}/c/functions/{cat}/{v}/{l}/{fn}.h"\n'
+                    inc = f'#include "{function_header(isa["name"], fn, v, l)}"\n'
                     if i == 0:
                         pfx += f"#if {macro}\n{inc}"
                     else:

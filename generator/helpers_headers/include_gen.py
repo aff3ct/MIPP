@@ -79,46 +79,163 @@ def _get_include_name(func, layer=""):
     else:
         return f"{func}.h"
 
-def _get_include_path(func, layer):
-    category = _match_category(func)
-    include_name = _get_include_name(func, layer)
-    
-    if func == "common":
-        if layer == "c":
-            return "mipp/internal/interfaces/c/common.h"
-        elif layer == "cpp":
-            return "mipp/internal/interfaces/cpp/common.hpp"
-        elif layer == "obj" or layer.endswith("_obj"):
-            # the Vd and Vm classes are the same for every ISA
-            return "mipp/internal/interfaces/obj/common.hpp"
-        elif layer == "templates":
-            return "mipp/internal/templates/cpp/common.hpp"
-        elif layer.endswith("_cpp"):
-            isa = layer[:-4]
-            return f"mipp/internal/simd_ext/{isa}/cpp/common.hpp"
-        elif layer != "":
-            return f"mipp/internal/simd_ext/{layer}/c/common.h"
-        else:
-            return "common.h"
+# -------------------------------------------------------------------------------------------------
+# Paths of the headers
+# -------------------------------------------------------------------------------------------------
+# Each header is written at its final path, the one that the includes name (relative to include/):
+#
+# layer                    functions                                       common header
+# "c", "cpp"               mipp/{c,cpp}/fun/                               mipp/c/common.h, mipp/cpp/common.hpp
+# "scalar", "scalar_cpp"   mipp/{c,cpp}/scalar/fun/                        mipp/{c,cpp}/scalar/common.h(pp)
+# "<isa>", "<isa>_cpp"     mipp/internal/simd_ext/<isa>/{c,cpp}/functions/  mipp/internal/simd_ext/<isa>/{c,cpp}/common.h(pp)
+# "templates"              mipp/internal/templates/cpp/functions/         mipp/internal/templates/cpp/common.hpp
+#
+# then `[<category>/][<variant>/][<lmul>/]<function>.h(pp)`: the headers in mipp/internal/ have one directory per
+# category, the public ones do not (their names are unique). The interface layers ("c", "cpp") dispatch to the target,
+# the layers of the scalar ISA are its public headers, the C layers of the other ISAs stay internal and their C++
+# layers are pasted in the C++ interface headers once every header is written (publish_headers() in
+# gen_mipp_headers.py). The C++ Object API is in the C++ headers: an Object layer ("obj", "<isa>_obj") has the paths
+# of its C++ layer, and its headers are appended to the C++ ones (append_object_api).
 
-    if layer == "c":
-        return f"mipp/internal/interfaces/c/functions/{category}/{include_name}"
-    elif layer == "cpp":
-        return f"mipp/internal/interfaces/cpp/functions/{category}/{include_name}"
-    elif layer == "obj":
-        return f"mipp/internal/interfaces/obj/functions/{category}/{include_name}"
-    elif layer.endswith("_obj"):
-        isa = layer[:-4]
-        return f"mipp/internal/simd_ext/{isa}/obj/functions/{category}/{include_name}"
-    elif layer == "templates":
-        return f"mipp/internal/templates/cpp/functions/{category}/{include_name}"
-    elif layer.endswith("_cpp"):
-        isa = layer[:-4]
-        return f"mipp/internal/simd_ext/{isa}/cpp/functions/{category}/{include_name}"
-    elif layer != "":
-        return f"mipp/internal/simd_ext/{layer}/c/functions/{category}/{include_name}"
+# ISA whose layers are public headers (mipp/{c,cpp}/scalar/): the generated tests take them as reference
+PUBLISHED_ISA = "scalar"
+
+def _cpp_layer_of(layer):
+    """The C++ layer whose headers receive the Object layer `layer` ("obj" -> "cpp", "<isa>_obj" -> "<isa>_cpp");
+    any other layer is returned as is."""
+    if layer == "obj":
+        return "cpp"
+    if layer.endswith("_obj"):
+        return layer[:-4] + "_cpp"
+    return layer
+
+def is_object_layer(layer):
+    """True for a layer of the C++ Object API ("obj", "<isa>_obj"), whose headers go into the C++ ones."""
+    return layer == "obj" or layer.endswith("_obj")
+
+def isa_public_root(isa, api):
+    """
+    Root of the public headers of the functions of one ISA, `mipp/<api>/<isa>/fun` (api: "c" or "cpp"): the layers of
+    the scalar ISA themselves, and with `--multi-isa-headers` the headers of the other ISAs (generate_isa_public_headers
+    and _inline_isa_layers in gen_mipp_headers.py).
+    """
+    return f"mipp/{api}/{isa}/fun"
+
+def isa_guard_header(isa):
+    """Guard of the public headers of an ISA, `mipp/c/require_<isa>.h` (gen_mipp_headers.isa_guard)."""
+    return f"mipp/c/require_{isa}.h"
+
+def layer_root(layer):
+    """Directory of the headers of the functions of a layer, relative to include/ (see the table above)."""
+    layer = _cpp_layer_of(layer)
+    if layer in ("c", "cpp"):
+        return f"mipp/{layer}/fun"
+    if layer == "templates":
+        return "mipp/internal/templates/cpp/functions"
+    isa, api = (layer[:-4], "cpp") if layer.endswith("_cpp") else (layer, "c")
+    if isa == PUBLISHED_ISA:
+        return isa_public_root(isa, api)
+    return f"mipp/internal/simd_ext/{isa}/{api}/functions"
+
+def is_internal_layer(layer):
+    """True for a layer whose headers are in mipp/internal/: one directory per category under its root."""
+    return layer_root(layer).startswith("mipp/internal/")
+
+def layer_dir(layer):
+    """Directory of the common header and of the glue header of a layer: the parent of its root."""
+    return layer_root(layer).rsplit("/", 1)[0]
+
+def function_header(layer, func, variant=None, lmul=None):
+    """
+    Header of the function `func` in `layer`, relative to include/: `<root>/[<category>/][<variant>/][<lmul>/]<func>`
+    (the category for the internal layers only). With a variant ("u", "m", "z", "s") and an LMUL ("m1", ..., "d2"):
+    the atom of the fine granularity; with one of them: the umbrella of a variant or of an LMUL; with none: the umbrella
+    of the function (fine), or its only header (coarse).
+    """
+    parts = [layer_root(layer)]
+    if is_internal_layer(layer):
+        parts.append(_match_category(func))
+    parts += [part for part in (variant, lmul) if part]
+    return "/".join(parts + [_get_include_name(func, layer)])
+
+def common_header(layer):
+    """Common header of a layer, relative to include/. The Vd and Vm classes of the Object API are the same for every
+    ISA: the common header of every Object layer is the one of the C++ interface (mipp/cpp/common.hpp)."""
+    if is_object_layer(layer):
+        layer = "cpp"
+    return f"{layer_dir(layer)}/{_get_include_name('common', layer)}"
+
+def header_guard(layer):
+    """Include that the headers of the functions of `layer` have right after their `#pragma once`: the guard
+    mipp/c/require_scalar.h of the public headers of the scalar ISA (the ISA detection of the common header), none for
+    the other layers."""
+    layer = _cpp_layer_of(layer)
+    isa = layer[:-4] if layer.endswith("_cpp") else layer
+    return isa_guard_header(isa) if isa == PUBLISHED_ISA else None
+
+def pragma_once(layer):
+    """First lines of a header of a function of `layer`: `#pragma once`, then its guard (header_guard)."""
+    guard = header_guard(layer)
+    return "#pragma once\n" + (f'#include "{guard}"\n' if guard else "")
+
+def _include_sort_key(path):
+    """
+    Sort key of the includes that a header gathers from several layers: the group of the layer (the interfaces, then
+    the ISAs by name, then the templates), its API, the category of the function, then the rest of the path. It does
+    not depend on the directory where a layer is published: the public headers of the scalar ISA sort with the other
+    ISAs, and by category although their path has none.
+    """
+    parts = path.split("/")
+    if len(parts) < 3 or parts[0] != "mipp":
+        return ("", path)
+    if parts[1] == "internal":
+        # mipp/internal/simd_ext/<isa>/<api>/... or mipp/internal/templates/cpp/...
+        if parts[2] == "simd_ext":
+            group, isa, api, rest = "simd_ext", parts[3], parts[4], parts[5:]
+        else:
+            group, isa, api, rest = parts[2], "", parts[3], parts[4:]
+        # functions/<category>/<rest>, or the common header
+        category, rest = (rest[1], rest[2:]) if rest[0] == "functions" else ("", rest)
     else:
-        return f"functions/{category}/{include_name}"
+        # mipp/<api>/[<isa>/]fun/<rest>, or the common header mipp/<api>/[<isa>/]common.h(pp)
+        api = parts[1]
+        isa = parts[2] if len(parts) > 3 and parts[2] != "fun" else ""
+        group, rest = ("simd_ext" if isa else "interfaces"), parts[3 if isa else 2:]
+        category, rest = ((_match_category(os.path.splitext(rest[-1])[0]), rest[1:]) if rest[0] == "fun"
+                          else ("", rest))
+    return (group, isa, api, category, "/".join(rest))
+
+def _get_include_path(func, layer):
+    if layer == "":
+        # (no layer: relative to the directory of a layer)
+        return "common.h" if func == "common" else f"functions/{_match_category(func)}/{_get_include_name(func, layer)}"
+    return common_header(layer) if func == "common" else function_header(layer, func)
+
+_INCLUDE_RE = re.compile(r'^\s*#\s*include\s*"([^"]+)"\s*$')
+
+def append_object_api(root, path, text):
+    """
+    The C++ Object API is in the C++ headers: appends the header `text` of the Object API to the C++ header `path`
+    (relative to the include directory `root`), after a blank line and a `// C++ Object API` comment, without its
+    `#pragma once` and without its include of `path` (the Object functions call the C++ ones of the same header). A
+    header that only includes other headers (an umbrella) adds nothing: its C++ twin includes the same functions.
+    """
+    lines = text.split("\n")
+    code = [l for l in lines if l.strip() and not l.strip().startswith(("#pragma once", "#include", "//"))]
+    if not code:
+        return
+    keep = [l for l in lines if l.strip() != "#pragma once"
+            and not ((m := _INCLUDE_RE.match(l)) and m.group(1) == path)]
+    full_path = os.path.join(root, path)
+    if os.path.exists(full_path):
+        with open(full_path, encoding="utf-8") as f:
+            old = f.read()
+        text = old.rstrip("\n") + "\n\n// C++ Object API\n" + "\n".join(keep).strip("\n") + "\n"
+    else:
+        text = "#pragma once\n" + "\n".join(keep)
+    os.makedirs(os.path.dirname(full_path), exist_ok=True)
+    with open(full_path, "w", encoding="utf-8", newline="") as f:
+        f.write(text)
 
 
 def _match_category(func):
@@ -298,6 +415,7 @@ class IncludePath:
     # is_common used to specify if it's not a func header for instance w macros / struct definitions that are shared.
     def __init__(self, func, layer,mode="function_header"):
         self.func = func
+        self.layer = layer
         if mode == "function_header":
             self.name = _get_include_name(func, layer)
         elif mode == "category_header":
@@ -317,15 +435,15 @@ class IncludePath:
         for dep in deps:
             self.dependencies.add(dep)
     
-    def _get_full_path(self, base_dir):
+    def _get_full_path(self, root):
+        """Path of the header, `root` being the include directory."""
         if self.func == "common":
-            return f"{base_dir}/{self.name}"
-        category = _match_category(self.func)
-        return f"{base_dir}/functions/{category}/{self.name}"
+            return f"{root}/{common_header(self.layer)}"
+        return f"{root}/{function_header(self.layer, self.func)}"
 
-    def get_fd(self, base_dir):
+    def get_fd(self, root):
         if self.mode == "function_header":
-            full_path = self._get_full_path(base_dir)
+            full_path = self._get_full_path(root)
             os.makedirs(os.path.dirname(full_path), exist_ok=True)
 
             if self.file is None:
@@ -333,7 +451,7 @@ class IncludePath:
 
             return self.file
         elif self.mode == "category_header":
-            full_path = f"{base_dir}/{self.name}"
+            full_path = f"{root}/{layer_dir(self.layer)}/{self.name}"
             os.makedirs(os.path.dirname(full_path), exist_ok=True)
 
             if self.file is None:
@@ -348,11 +466,11 @@ class IncludePath:
             self.file.close()
             self.file = None
             
-    def write_prefix(self, base_dir):
+    def write_prefix(self, root):
         if self._is_prefixed:
             return
 
-        full_path = self._get_full_path(base_dir)
+        full_path = self._get_full_path(root)
         os.makedirs(os.path.dirname(full_path), exist_ok=True)
 
         # Ensure current generated body is on disk
@@ -390,14 +508,13 @@ class IncludePath:
             body_lines.pop(0)
 
         # sort dependencies to ensure deterministic order in includes
-        dep_list = list(self.dependencies)
-        dep_list.sort()
+        dep_list = sorted(self.dependencies, key=_include_sort_key)
 
         common_deps = [dep for dep in dep_list if dep.endswith("common.h") or dep.endswith("common.hpp")]
         other_deps = [dep for dep in dep_list if not (dep.endswith("common.h") or dep.endswith("common.hpp"))]
 
         # Build prefix
-        prefix = "#pragma once\n\n"
+        prefix = pragma_once(self.layer) + "\n"
         for dep in common_deps:
             prefix += f'#include "{dep}"\n'
         if common_deps:
@@ -423,9 +540,9 @@ class IncludePath:
         self._is_prefixed = True
 
     
-    def write_custom_prefix(self, custom_prefix, base_dir, mode="function_header"):
+    def write_custom_prefix(self, custom_prefix, root, mode="function_header"):
         if mode == "function_header":
-            full_path = self._get_full_path(base_dir)
+            full_path = self._get_full_path(root)
             os.makedirs(os.path.dirname(full_path), exist_ok=True)
 
             # Ensure current generated body is on disk
@@ -458,7 +575,7 @@ class IncludePath:
             self.file = _open_append(full_path)
         elif mode == "category_header":
             category = _match_category(self.func)
-            full_path = f"{base_dir}/{category}.h"
+            full_path = f"{root}/{layer_dir(self.layer)}/{category}.h"
             os.makedirs(os.path.dirname(full_path), exist_ok=True)
 
             # Ensure current generated body is on disk
@@ -698,6 +815,9 @@ class IncludeManager:
         self.atomic_files = {} # (layer_name, func, variant, lmul) -> dict
         self.emitted_atomics = {} # layer_name -> dict(func -> set((variant, lmul)))
         self.call_deps = {} # (layer_name, func, variant, lmul) -> set((callee_func, callee_variant, callee_lmul))
+        # headers of the Object layers, appended to the C++ ones when the layer is closed:
+        # layer_name -> {path of the C++ header: (C++ layer, func, buffer)}
+        self.object_buffers = {}
         _started_paths.clear()
 
         for layer in ["c", "cpp", "obj", "scalar", "templates"]:
@@ -741,32 +861,18 @@ class IncludeManager:
         return self._isa_configs[isa_name]
 
     def _get_layer_dir(self, layer_name):
-        internal_dir = f"{self.base_dir}/mipp/internal"
-        if layer_name == "c":
-            return f"{internal_dir}/interfaces/c"
-        elif layer_name == "cpp":
-            return f"{internal_dir}/interfaces/cpp"
-        elif layer_name == "obj":
-            return f"{internal_dir}/interfaces/obj"
-        elif layer_name == "templates":
-            return f"{internal_dir}/templates/cpp"
-        elif layer_name.endswith("_cpp"):
-            isa = layer_name[:-4]
-            return f"{internal_dir}/simd_ext/{isa}/cpp"
-        elif layer_name.endswith("_obj"):
-            isa = layer_name[:-4]
-            return f"{internal_dir}/simd_ext/{isa}/obj"
-        else:
-            return f"{internal_dir}/simd_ext/{layer_name}/c"
+        """Directory of the common header and of the glue header of a layer (layer_dir), in the include directory."""
+        return f"{self.base_dir}/{layer_dir(layer_name)}"
 
     def get_fd(self, layer_name, func, variant=None, lmul=None):
+        if is_object_layer(layer_name):
+            return self._get_object_buffer(layer_name, func, variant, lmul)
         if self.granularity == "coarse" or func == "common" or layer_name == "templates":
             if self.mode == "function_header":
                 if layer_name in self.layers:
                     layer = self.layers[layer_name]
-                    target_dir = self._get_layer_dir(layer_name)
                     if func in layer.includes:
-                        return layer.includes[func].get_fd(target_dir)
+                        return layer.includes[func].get_fd(self.base_dir)
             elif self.mode == "category_header":
                 if layer_name in self.layers:
                     layer = self.layers[layer_name]
@@ -781,15 +887,33 @@ class IncludeManager:
             l = normalize_lmul(lmul)
             return self._get_atomic_fd(layer_name, func, v, l)
 
+    def _get_object_buffer(self, layer_name, func, variant, lmul):
+        """
+        The C++ Object API is in the C++ headers: a header of an Object layer is written in a buffer, appended to the
+        C++ header of the same path when the layer is closed (close_layer_fds, append_object_api). The common header
+        of the Object API (the Vd and Vm classes) goes into the one of the C++ interface.
+        """
+        if func == "common":
+            cpp_layer, path = "cpp", common_header(layer_name)
+        else:
+            cpp_layer = _cpp_layer_of(layer_name)
+            if self.granularity == "fine":
+                path = function_header(layer_name, func, normalize_variant(variant), normalize_lmul(lmul))
+            else:
+                path = function_header(layer_name, func)
+        buffers = self.object_buffers.setdefault(layer_name, {})
+        if path not in buffers:
+            buffers[path] = (cpp_layer, func, io.StringIO())
+        return buffers[path][2]
+
     def _get_atomic_fd(self, layer_name, func, v, l):
         key = (layer_name, func, v, l)
         if key in self.atomic_files and self.atomic_files[key]["file"] is not None:
             return self.atomic_files[key]["file"]
 
         category = _match_category(func)
-        target_dir = self._get_layer_dir(layer_name)
-        ext = ".hpp" if (layer_name in ("cpp", "obj", "templates") or layer_name.endswith(("_cpp", "_obj"))) else ".h"
-        full_path = f"{target_dir}/functions/{category}/{v}/{l}/{func}{ext}"
+        ext = os.path.splitext(_get_include_name(func, layer_name))[1]
+        full_path = f"{self.base_dir}/{function_header(layer_name, func, v, l)}"
 
         buf = io.StringIO()
         if key not in self.atomic_files:
@@ -837,14 +961,12 @@ class IncludeManager:
             includes.append((condition, include, comment))
 
     def resolve_all_dependencies(self, layer_name, funcs):
-        target_dir = self._get_layer_dir(layer_name)
         if self.granularity == "coarse":
             if self.mode == "function_header":
                 for func in self.layers[layer_name].includes:
                     if func == "common":
                         continue
 
-                    category = _match_category(func)
                     include_path = self.layers[layer_name].includes[func]
                     include_path.resolve_dependencies(funcs, lmul=0, mask_kind="", layer=layer_name)
                     for mask in ["maskm", "maskz", "masks"]:
@@ -853,18 +975,18 @@ class IncludeManager:
                     # Sub-ISA dependency (for ldiv wrappers built on the sub_isa registers)
                     layer_cfg = self.get_isa_config(layer_name)
                     if uses_sub_isa_ldiv(layer_cfg):
-                        include_path.dependencies.add(f"mipp/internal/simd_ext/{layer_cfg['sub_isa']}/c/functions/{category}/{func}.h")
+                        include_path.dependencies.add(function_header(layer_cfg["sub_isa"], func))
 
                     # Functions called by the d2 functions built on the masks of the register (sw_ldiv_type: mask)
                     for (k_layer, k_func, _k_v, _k_l), callees in self.call_deps.items():
                         if k_layer == layer_name and k_func == func:
                             for (c_func, _c_v, _c_l) in callees:
                                 if c_func != func:
-                                    include_path.dependencies.add(f"mipp/internal/simd_ext/{layer_name}/c/functions/{_match_category(c_func)}/{c_func}.h")
+                                    include_path.dependencies.add(function_header(layer_name, c_func))
 
                     # Auto-scalar fallback requires the scalar variant to be included
                     if not self.get_isa_config(layer_name).get("is_scalar", False) and layer_name not in ("c", "cpp"):
-                        include_path.dependencies.add(f"mipp/internal/simd_ext/scalar/c/functions/{category}/{func}.h")
+                        include_path.dependencies.add(function_header("scalar", func))
                         isa_cfg = self.get_isa_config(layer_name)
                         proto = funcs[func].get("proto", {}) if funcs and func in funcs else {}
                         has_msk_arg = (
@@ -883,10 +1005,10 @@ class IncludeManager:
                         )
 
                         if needs_scalar_tovm:
-                            include_path.dependencies.add("mipp/internal/simd_ext/scalar/c/functions/reinterpret/tovm.h")
+                            include_path.dependencies.add(function_header("scalar", "tovm"))
                         if needs_scalar_tovd:
-                            include_path.dependencies.add("mipp/internal/simd_ext/scalar/c/functions/reinterpret/tovd.h")
-                    include_path.write_prefix(target_dir)
+                            include_path.dependencies.add(function_header("scalar", "tovd"))
+                    include_path.write_prefix(self.base_dir)
 
             elif self.mode == "category_header":
                 for category in self.layers[layer_name].categories:
@@ -894,11 +1016,10 @@ class IncludeManager:
                     include_category.resolve_dependencies(funcs, lmul=0, mask_kind="", layer=layer_name)
                     for mask in ["maskm", "maskz", "masks"]:
                         include_category.resolve_dependencies(funcs, lmul=0, mask_kind=mask, layer=layer_name)
-                    include_category.write_prefix(target_dir)
+                    include_category.write_prefix(self._get_layer_dir(layer_name))
 
         elif self.granularity == "fine":
-            ext = ".hpp" if (layer_name in ("cpp", "obj", "templates") or layer_name.endswith(("_cpp", "_obj"))) else ".h"
-            common_include = _get_include_path("common", layer_name)
+            common_include = common_header(layer_name)
 
             for key, item in list(self.atomic_files.items()):
                 if key[0] != layer_name:
@@ -906,7 +1027,6 @@ class IncludeManager:
                 func = item["func"]
                 v = item["variant"]
                 l = item["lmul"]
-                category = item["category"]
 
                 item["dependencies"].add(common_include)
 
@@ -918,13 +1038,13 @@ class IncludeManager:
                 if layer_name.endswith("_cpp"):
                     isa = layer_name[:-4]
                     # Corresponding C atomic header
-                    item["dependencies"].add(f"mipp/internal/simd_ext/{isa}/c/functions/{category}/{v}/{l}/{func}.h")
+                    item["dependencies"].add(function_header(isa, func, v, l))
                     # The U specializations (mask ignored) of masked files call the unmasked C kernel
                     if v in ("m", "z", "s"):
-                        item["dependencies"].add(f"mipp/internal/simd_ext/{isa}/c/functions/{category}/u/{l}/{func}.h")
+                        item["dependencies"].add(function_header(isa, func, "u", l))
                     # Generic template if masked or set
                     if v in ("m", "z", "s") or func in ["set0", "set0_k", "set", "set_k", "set1", "set1_k", "iota", "firstn"] + list(LOAD_FUNCS):
-                        item["dependencies"].add(f"mipp/internal/templates/cpp/functions/{category}/{func}.hpp")
+                        item["dependencies"].add(function_header("templates", func))
                 elif layer_name not in ("c", "cpp"):
                     # C SIMD / Scalar ISA layer
                     isa_cfg = self.get_isa_config(layer_name)
@@ -947,28 +1067,28 @@ class IncludeManager:
                     if is_changing:
                         pass
                     elif 8 in sw_lmuls and l == "m8":
-                        item["dependencies"].add(f"mipp/internal/simd_ext/{layer_name}/c/functions/{category}/{v}/m4/{func}{ext}")
+                        item["dependencies"].add(function_header(layer_name, func, v, "m4"))
                     if is_changing:
                         pass
                     elif 4 in sw_lmuls and l == "m4":
-                        item["dependencies"].add(f"mipp/internal/simd_ext/{layer_name}/c/functions/{category}/{v}/m2/{func}{ext}")
+                        item["dependencies"].add(function_header(layer_name, func, v, "m2"))
                     if is_changing:
                         pass
                     elif 2 in sw_lmuls and l == "m2":
-                        item["dependencies"].add(f"mipp/internal/simd_ext/{layer_name}/c/functions/{category}/{v}/m1/{func}{ext}")
+                        item["dependencies"].add(function_header(layer_name, func, v, "m1"))
 
                     # Sub-ISA ldiv wrapper dependency (only when d2 is built on the sub_isa registers)
                     if l == "d2" and sub_isa:
-                        item["dependencies"].add(f"mipp/internal/simd_ext/{sub_isa}/c/functions/{category}/{v}/m1/{func}{ext}")
+                        item["dependencies"].add(function_header(sub_isa, func, v, "m1"))
 
                     # d2 functions built on the masks of the register: the LMUL 1 functions they call
                     for (c_func, c_v, c_l) in self.call_deps.get((layer_name, func, v, l), ()):
-                        item["dependencies"].add(f"mipp/internal/simd_ext/{layer_name}/c/functions/{_match_category(c_func)}/{c_v}/{c_l}/{c_func}{ext}")
+                        item["dependencies"].add(function_header(layer_name, c_func, c_v, c_l))
                     # ... and the d2 function of the scalar ISA, for the functions that move lanes across the register
                     # (ldiv_mask._lane_crossing_body)
                     if (l == "d2" and uses_mask_ldiv(isa_cfg) and not isa_cfg.get("is_scalar", False) and funcs
                             and func in funcs and funcs[func].get("lane_crossing", False)):
-                        item["dependencies"].add(f"mipp/internal/simd_ext/scalar/c/functions/{category}/u/d2/{func}.h")
+                        item["dependencies"].add(function_header("scalar", func, "u", "d2"))
 
                     if not is_sw_wrapper:
                         # Rule 2: Mask dependencies (derived generically from JSON templates via candidate resolver)
@@ -976,23 +1096,21 @@ class IncludeManager:
                             mkind = "maskm" if v == "m" else ("maskz" if v == "z" else "masks")
                             m_deps = _get_dependencies_mask(func, funcs, mkind, layer=layer_name) if funcs else {}
                             for req in m_deps:
-                                req_cat = _match_category(req)
-                                item["dependencies"].add(f"mipp/internal/simd_ext/{layer_name}/c/functions/{req_cat}/u/{l}/{req}{ext}")
+                                item["dependencies"].add(function_header(layer_name, req, "u", l))
                         else:
                             # Regular dependencies from funcs (only for unmasked variant "u")
                             reg_deps = _get_dependencies_regular(func, funcs, layer=layer_name) if funcs else {}
                             for req in reg_deps:
                                 if req != func:
-                                    req_cat = _match_category(req)
-                                    item["dependencies"].add(f"mipp/internal/simd_ext/{layer_name}/c/functions/{req_cat}/u/{l}/{req}{ext}")
+                                    item["dependencies"].add(function_header(layer_name, req, "u", l))
 
                         # Rule 3: Auto-scalar fallback (governed by is_scalar from JSON)
                         if not is_scalar:
-                            item["dependencies"].add(f"mipp/internal/simd_ext/scalar/c/functions/{category}/{v}/{l}/{func}.h")
+                            item["dependencies"].add(function_header("scalar", func, v, l))
                             super_isa = isa_cfg.get("super_isa")
                             has_super_d2 = uses_sub_isa_ldiv(super_isa)
                             if has_super_d2:
-                                item["dependencies"].add(f"mipp/internal/simd_ext/scalar/c/functions/{category}/{v}/d2/{func}.h")
+                                item["dependencies"].add(function_header("scalar", func, v, "d2"))
 
                             proto = funcs[func].get("proto", {}) if funcs and func in funcs else {}
                             has_msk_arg = (
@@ -1011,13 +1129,13 @@ class IncludeManager:
                             )
 
                             if needs_scalar_tovm:
-                                item["dependencies"].add(f"mipp/internal/simd_ext/scalar/c/functions/reinterpret/u/{l}/tovm.h")
+                                item["dependencies"].add(function_header("scalar", "tovm", "u", l))
                                 if has_super_d2:
-                                    item["dependencies"].add("mipp/internal/simd_ext/scalar/c/functions/reinterpret/u/d2/tovm.h")
+                                    item["dependencies"].add(function_header("scalar", "tovm", "u", "d2"))
                             if needs_scalar_tovd:
-                                item["dependencies"].add(f"mipp/internal/simd_ext/scalar/c/functions/reinterpret/u/{l}/tovd.h")
+                                item["dependencies"].add(function_header("scalar", "tovd", "u", l))
                                 if has_super_d2:
-                                    item["dependencies"].add("mipp/internal/simd_ext/scalar/c/functions/reinterpret/u/d2/tovd.h")
+                                    item["dependencies"].add(function_header("scalar", "tovd", "u", "d2"))
 
                     # Rule 4: dependencies deduced from the emitted body. Emulated implementations call
                     # other atoms (other variant / other LMUL, e.g. add masks m1 from hadd maskz m2) that
@@ -1032,8 +1150,7 @@ class IncludeManager:
                             if (c_fn, c_v, c_l) == (func, v, l):
                                 continue
                             if (layer_name, c_fn, c_v, c_l) in self.atomic_files:
-                                c_cat = _match_category(c_fn)
-                                item["dependencies"].add(f"mipp/internal/simd_ext/{layer_name}/c/functions/{c_cat}/{c_v}/{c_l}/{c_fn}{ext}")
+                                item["dependencies"].add(function_header(layer_name, c_fn, c_v, c_l))
 
                 self._write_atomic_prefix(item)
 
@@ -1088,11 +1205,11 @@ class IncludeManager:
 
         if item.get("forward"):
             include, comment = item["forward"]
-            common = "".join(f'#include "{dep}"\n' for dep in sorted(item["dependencies"]))
+            common = "".join(f'#include "{dep}"\n' for dep in sorted(item["dependencies"], key=_include_sort_key))
             os.makedirs(os.path.dirname(full_path), exist_ok=True)
             _started_paths.add(os.path.abspath(full_path))
             with open(full_path, "w", encoding="utf-8", newline="") as f:
-                f.write(f"#pragma once\n// MIPP atomic: {item['func']} [{item['layer']}/{item['variant']}/{item['lmul']}]\n\n"
+                f.write(f"{pragma_once(item['layer'])}// MIPP atomic: {item['func']} [{item['layer']}/{item['variant']}/{item['lmul']}]\n\n"
                         f"{common}\n// {comment}\n#include \"{include}\"\n")
             item["file"] = None
             item["_is_prefixed"] = True
@@ -1116,11 +1233,11 @@ class IncludeManager:
         while body_lines and body_lines[0].strip() == "":
             body_lines.pop(0)
 
-        dep_list = sorted(list(item["dependencies"]))
+        dep_list = sorted(item["dependencies"], key=_include_sort_key)
         common_deps = [dep for dep in dep_list if dep.endswith("common.h") or dep.endswith("common.hpp")]
         other_deps = [dep for dep in dep_list if not (dep.endswith("common.h") or dep.endswith("common.hpp"))]
 
-        prefix = f"#pragma once\n// MIPP atomic: {item['func']} [{item['layer']}/{item['variant']}/{item['lmul']}]\n\n"
+        prefix = f"{pragma_once(item['layer'])}// MIPP atomic: {item['func']} [{item['layer']}/{item['variant']}/{item['lmul']}]\n\n"
         for dep in common_deps:
             prefix += f'#include "{dep}"\n'
         if common_deps:
@@ -1162,7 +1279,7 @@ class IncludeManager:
         if self.granularity != "fine" or self.multi_isa_headers:
             return False
         isa = layer_name[:-4] if layer_name.endswith(("_cpp", "_obj")) else layer_name
-        return isa in self.isa_list and isa != "scalar"
+        return isa in self.isa_list and isa != PUBLISHED_ISA
 
     def generate_umbrella_headers(self, layer_name):
         for item in list(self.atomic_files.values()):
@@ -1172,71 +1289,37 @@ class IncludeManager:
                 self._drop_empty_atomic(item)
         if self._isa_umbrellas_unused(layer_name):
             return
-        target_dir = self._get_layer_dir(layer_name)
-        ext = ".hpp" if (layer_name in ("cpp", "obj", "templates") or layer_name.endswith(("_cpp", "_obj"))) else ".h"
         funcs_map = self.emitted_atomics.get(layer_name, {})
-        common_include = _get_include_path("common", layer_name)
+        common_include = common_header(layer_name)
 
-        if layer_name == "c":
-            base_inc = "mipp/internal/interfaces/c"
-        elif layer_name == "cpp":
-            base_inc = "mipp/internal/interfaces/cpp"
-        elif layer_name == "obj":
-            base_inc = "mipp/internal/interfaces/obj"
-        elif layer_name == "templates":
-            base_inc = "mipp/internal/templates/cpp"
-        elif layer_name.endswith("_cpp"):
-            isa = layer_name[:-4]
-            base_inc = f"mipp/internal/simd_ext/{isa}/cpp"
-        elif layer_name.endswith("_obj"):
-            isa = layer_name[:-4]
-            base_inc = f"mipp/internal/simd_ext/{isa}/obj"
-        elif layer_name != "":
-            base_inc = f"mipp/internal/simd_ext/{layer_name}/c"
-        else:
-            base_inc = ""
+        def write(path, title, includes):
+            full_path = f"{self.base_dir}/{path}"
+            os.makedirs(os.path.dirname(full_path), exist_ok=True)
+            _started_paths.add(os.path.abspath(full_path))
+            with open(full_path, "w", encoding="utf-8", newline="") as f:
+                f.write(f"{pragma_once(layer_name)}// MIPP {title}\n\n")
+                f.write(f'#include "{common_include}"\n\n')
+                f.write("".join(f'#include "{inc}"\n' for inc in includes))
 
         for func, vl_pairs in funcs_map.items():
-            category = _match_category(func)
             emitted_variants = sorted(list(set(v for v, l in vl_pairs)))
             emitted_lmuls = sorted(list(set(l for v, l in vl_pairs)))
 
-            # 1. Variant umbrellas: functions/<cat>/<v>/<func>
+            # 1. Variant umbrellas: [<cat>/]<v>/<func>, the atoms of the variant
             for v in emitted_variants:
-                v_path = f"{target_dir}/functions/{category}/{v}/{func}{ext}"
-                os.makedirs(os.path.dirname(v_path), exist_ok=True)
-                _started_paths.add(os.path.abspath(v_path))
-                with open(v_path, "w", encoding="utf-8", newline="") as f:
-                    f.write(f"#pragma once\n// MIPP variant umbrella: {func} [{v}]\n\n")
-                    f.write(f'#include "{common_include}"\n\n')
-                    lmuls_for_v = [l for ev, l in vl_pairs if ev == v]
-                    for l in LMUL_DIRS:
-                        if l in lmuls_for_v:
-                            f.write(f'#include "{base_inc}/functions/{category}/{v}/{l}/{func}{ext}"\n')
+                lmuls_for_v = [l for ev, l in vl_pairs if ev == v]
+                write(function_header(layer_name, func, variant=v), f"variant umbrella: {func} [{v}]",
+                      [function_header(layer_name, func, v, l) for l in LMUL_DIRS if l in lmuls_for_v])
 
-            # 2. LMUL umbrellas: functions/<cat>/<l>/<func>
+            # 2. LMUL umbrellas: [<cat>/]<l>/<func>, the atoms of the LMUL
             for l in emitted_lmuls:
-                l_path = f"{target_dir}/functions/{category}/{l}/{func}{ext}"
-                os.makedirs(os.path.dirname(l_path), exist_ok=True)
-                _started_paths.add(os.path.abspath(l_path))
-                with open(l_path, "w", encoding="utf-8", newline="") as f:
-                    f.write(f"#pragma once\n// MIPP LMUL umbrella: {func} [{l}]\n\n")
-                    f.write(f'#include "{common_include}"\n\n')
-                    vars_for_l = [v for v, el in vl_pairs if el == l]
-                    for v in ["u", "m", "z", "s"]:
-                        if v in vars_for_l:
-                            f.write(f'#include "{base_inc}/functions/{category}/{v}/{l}/{func}{ext}"\n')
+                vars_for_l = [v for v, el in vl_pairs if el == l]
+                write(function_header(layer_name, func, lmul=l), f"LMUL umbrella: {func} [{l}]",
+                      [function_header(layer_name, func, v, l) for v in ["u", "m", "z", "s"] if v in vars_for_l])
 
-            # 3. Top-level function umbrella: functions/<cat>/<func>
-            top_path = f"{target_dir}/functions/{category}/{func}{ext}"
-            os.makedirs(os.path.dirname(top_path), exist_ok=True)
-            _started_paths.add(os.path.abspath(top_path))
-            with open(top_path, "w", encoding="utf-8", newline="") as f:
-                f.write(f"#pragma once\n// MIPP function umbrella: {func}\n\n")
-                f.write(f'#include "{common_include}"\n\n')
-                for v in ["u", "m", "z", "s"]:
-                    if v in emitted_variants:
-                        f.write(f'#include "{base_inc}/functions/{category}/{v}/{func}{ext}"\n')
+            # 3. Top-level function umbrella: [<cat>/]<func>, the umbrellas of the variants
+            write(function_header(layer_name, func), f"function umbrella: {func}",
+                  [function_header(layer_name, func, variant=v) for v in ["u", "m", "z", "s"] if v in emitted_variants])
 
     def close_fd(self, layer_name, func):
         if layer_name in self.layers:
@@ -1245,6 +1328,10 @@ class IncludeManager:
                 layer.includes[func].close_fd()
 
     def close_layer_fds(self, layer_name):
+        # Object layer: its headers are appended to the C++ ones, closed first (a coarse C++ header can still be open)
+        for path, (cpp_layer, func, buf) in self.object_buffers.pop(layer_name, {}).items():
+            self.close_fd(cpp_layer, func)
+            append_object_api(self.base_dir, path, buf.getvalue())
         if layer_name in self.layers:
             layer = self.layers[layer_name]
             for func in layer.includes:
@@ -1280,6 +1367,9 @@ class IncludeManager:
                 layer = self.layers[layer_name]
                 # Fine-grained mode: an umbrella header only exists for the functions the ISA provides
                 emitted = self.emitted_atomics.get(layer_name)
+                # next to the directory of the functions of an internal layer (relative includes); the public headers
+                # of a published layer are included by their public path
+                relative = is_internal_layer(layer_name)
                 _started_paths.add(os.path.abspath(target_path))
                 with open(target_path, "w", encoding="utf-8", newline="") as f:
                     f.write("#pragma once\n")
@@ -1288,8 +1378,10 @@ class IncludeManager:
                         if func != "common":
                             if emitted is not None and func not in emitted:
                                 continue
-                            category = _match_category(func)
-                            f.write(f'#include "functions/{category}/{include_path.name}"\n')
+                            header = function_header(layer_name, func)
+                            if relative:
+                                header = os.path.relpath(header, layer_dir(layer_name)).replace(os.sep, "/")
+                            f.write(f'#include "{header}"\n')
                         else :
                             f.write(f'#include "{include_path.name}"\n')
         elif self.mode == "category_header":
@@ -1311,7 +1403,7 @@ class IncludeManager:
             if layer_name in self.layers:
                 layer = self.layers[layer_name]
                 if func in layer.includes:
-                    layer.includes[func].write_custom_prefix(custom_prefix, target_dir, mode=self.mode)
+                    layer.includes[func].write_custom_prefix(custom_prefix, self.base_dir, mode=self.mode)
         elif self.mode == "category_header":
             if layer_name in self.layers:
                 layer = self.layers[layer_name]
@@ -1326,16 +1418,15 @@ def generate_mipp_h(include_manager=None):
 
     file = open("../include/mipp.h", "w")
 
-    template_file = """#ifndef MIPP_H_
+    template_file = f"""#ifndef MIPP_H_
 #define MIPP_H_
-#include "mipp/internal/simd_ext/scalar/c/common.h"
-#include "mipp/internal/interfaces/c/common.h"
+#include "{common_header("scalar")}"
+#include "{common_header("c")}"
 """
 
     include_list = ""
     for func in interfaces:
-        category = _match_category(func)
-        include_list += f'#include "mipp/internal/interfaces/c/functions/{category}/{func}.h"\n'
+        include_list += f'#include "{function_header("c", func)}"\n'
     # hand-written utilities (aligned allocation, printing): utils_generator.py
     include_list += '#include "mipp/c/utils.h"\n'
     # transpositions of an array of registers (ziplo/ziphi steps): utils_generator.py

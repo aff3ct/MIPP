@@ -24,7 +24,7 @@
 #include <type_traits>
 #include <utility>
 
-#include "mipp/internal/interfaces/cpp/common.hpp"
+#include "mipp/cpp/common.hpp"
 // only the unmasked versions (all the LMULs) when the headers are fine-grained (`--granularity fine`): the
 // masked ones would double the parsing time; the whole functions otherwise
 #if __has_include("mipp/cpp/fun/u/loadu.hpp")

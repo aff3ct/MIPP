@@ -18,7 +18,7 @@
 
 #include <stddef.h>
 
-#include "mipp/internal/interfaces/c/common.h"
+#include "mipp/c/common.h"
 #include "mipp/c/fun/ziplo.h"
 #include "mipp/c/fun/ziphi.h"
 #include "mipp/c/fun/ziplo_b128.h"

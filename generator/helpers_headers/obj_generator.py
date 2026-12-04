@@ -1,17 +1,15 @@
 """
-Generator of the C++ Object API (`Vd<T, LMUL, ISA_TYPE>` and `Vm<T, LMUL, ISA_TYPE>`). Writes:
+Generator of the C++ Object API (`Vd<T, LMUL, ISA_TYPE>` and `Vm<T, LMUL, ISA_TYPE>`). The Object API is in the C++
+headers, so that they (`mipp/cpp/...`, `mipp.hpp`) give both C++ APIs. Writes:
 
-1. `include/mipp/internal/interfaces/obj/common.hpp`: the `Vd` and `Vm` classes, the same for every ISA;
-2. `include/mipp/internal/simd_ext/<isa>/obj/functions/<cat>/<func>.hpp`: the free functions and the operators of
-   each function on the registers of one ISA (namespace `mipp`), and in fine granularity the atoms
-   `functions/<cat>/<variant>/<lmul>/<func>.hpp` with their umbrella headers.
+1. the `Vd` and `Vm` classes, the same for every ISA (layer "obj"), at the end of `include/mipp/cpp/common.hpp`;
+2. the free functions and the operators of each function on the registers of one ISA (layer "<isa>_obj", namespace
+   `mipp`), at the end of the C++ Functional header of the same function in the layer of the ISA (in fine
+   granularity: of the same variant and LMUL). No umbrella header: the ones of the C++ layer include the same headers.
 
-The functions of an ISA include the C++ Functional header of that ISA that they call, first: their calls are
-qualified (`mipp::add(a.vd, b.vd)`), so they are bound to the overloads already declared.
-
-These headers are not published as such: `publish_headers()` (gen_mipp_headers.py) appends each one to the C++
-Functional header of the same path and the `Vd` / `Vm` classes to `mipp/cpp/common.hpp`, so that the C++ headers
-(`mipp/cpp/...`, `mipp.hpp`) give both C++ APIs.
+The IncludeManager appends each header to its C++ twin (include_gen.append_object_api), without its `#pragma once`
+and without its include of the twin: the functions of an ISA include the C++ Functional header of that ISA that they
+call, first, as their calls are qualified (`mipp::add(a.vd, b.vd)`) and bound to the overloads already declared.
 """
 import os
 from dataclasses import dataclass
@@ -22,7 +20,7 @@ from jinja2 import Environment, FileSystemLoader, StrictUndefined
 from registry import interfaces, categories
 from name_builder import LMUL_DIRS, obj_func_name
 from tools import datatypes, resolve_ret_lmul
-from include_gen import _match_category
+from include_gen import _match_category, common_header, function_header
 from ci_generator import prepare_isa_defines
 from cpp_generator import gen_isa_dispatch_headers, _upper_isas, _upper_isas_condition
 
@@ -53,10 +51,6 @@ class MemberOp:
     ret: str
     params: tuple
     callee: str
-
-    @property
-    def category(self):
-        return _match_category(self.fn)
 
     def call(self, *args):
         """Expression of the operation in a member of Vd<T, LMUL, ISA_TYPE> / Vm<T, LMUL, ISA_TYPE>."""
@@ -121,7 +115,8 @@ def _write_header(file, lines, replace=True):
 
 
 def generate_obj_common(include_manager, isas):
-    """Writes obj/common.hpp (the Vd and Vm classes) from templates/mipp_obj.tpl.hpp and _OBJ_MEMBER_OPS."""
+    """Writes the Vd and Vm classes (appended to mipp/cpp/common.hpp) from templates/mipp_obj.tpl.hpp and
+    _OBJ_MEMBER_OPS."""
     fine = include_manager.granularity == "fine"
     # ISAs whose registers are the half-vectors of another ISA: the registers that their functions can return there
     widenings = []
@@ -134,7 +129,8 @@ def generate_obj_common(include_manager, isas):
                       undefined=StrictUndefined, keep_trailing_newline=True, trim_blocks=True, lstrip_blocks=True)
     content = env.get_template("mipp_obj.tpl.hpp").render(
         fine=fine, member_ops=list(_OBJ_MEMBER_OPS.values()), widenings=widenings,
-        call=lambda fn, *args: _OBJ_MEMBER_OPS[fn].call(*args))
+        call=lambda fn, *args: _OBJ_MEMBER_OPS[fn].call(*args),
+        cpp_common=common_header("cpp"), cpp_header=lambda fn: function_header("cpp", fn))
     _write_header(include_manager.get_fd("obj", "common"), content.rstrip("\n").split("\n"))
 
 
@@ -595,18 +591,18 @@ def _write_coarse_header(fn, cat, decls, include_manager, isa_name, isa):
     ISA that it calls. Every LMUL is in the same template: only the overloads without a register to deduce the ISA
     from are selected with an `enable_if`.
     """
-    base = f"mipp/internal/simd_ext/{isa_name}"
+    layer = f"{isa_name}_obj"
     lines = [
         "#pragma once",
         "",
-        '#include "mipp/internal/interfaces/obj/common.hpp"',
-        f'#include "{base}/cpp/functions/{cat}/{fn}.hpp"',
+        f'#include "{common_header(layer)}"',
+        f'#include "{function_header(isa_name + "_cpp", fn)}"',
     ]
     # Operators building Vd/Vm from a scalar go through Vd(T)/Vm(bool), backed by the obj header of set1/set1_k
     requires = {r for d in decls if isinstance(d, Overload) for r in d.requires}
     for req in ("set1", "set1_k"):
         if req in requires and fn != req:
-            lines.append(f'#include "{base}/obj/functions/{_match_category(req)}/{req}.hpp"')
+            lines.append(f'#include "{function_header(layer, req)}"')
     lines += ["", "namespace mipp", "{"]
     # helper structures are shared names: make them unique per ISA
     helper_suffix = f"_{isa_name}"
@@ -620,8 +616,7 @@ def _write_coarse_header(fn, cat, decls, include_manager, isa_name, isa):
         lines += _OBJ_MEMBER_OPS[fn].trait_lines(isa.name) + [""]
     lines.append("} // namespace mipp")
     # one header per function ('function_header'), or the functions of a category one after the other
-    _write_header(include_manager.get_fd(f"{isa_name}_obj", fn), lines,
-                  replace=include_manager.mode == "function_header")
+    _write_header(include_manager.get_fd(layer, fn), lines, replace=include_manager.mode == "function_header")
 
 
 def _write_fine_granules(fn, cat, decls, include_manager, isa_name, isa):
@@ -640,11 +635,9 @@ def _write_fine_granules(fn, cat, decls, include_manager, isa_name, isa):
     keeps selecting its own granule, and `f<mipp::Z>(...)` only compiles if the z atom was included (it does
     not silently rely on another granule). The s granule gets the 4-argument source overloads (`V == S`).
 
-    The IncludeManager writes the atoms, and the umbrella headers of the variants, of the LMULs and of the function
-    (generate_umbrella_headers).
+    The IncludeManager appends the atoms to the ones of the C++ Functional layer of the ISA (no umbrella header).
     """
     layer = f"{isa_name}_obj"
-    base = f"mipp/internal/simd_ext/{isa_name}"
     variants = interfaces[fn]["variants"].variants()
     vname = {"m": "M", "z": "Z", "s": "S"}
     # granules of the C++ Functional layer of the ISA: the ones it provides (no LMUL whose resulting LMUL does not
@@ -665,13 +658,13 @@ def _write_fine_granules(fn, cat, decls, include_manager, isa_name, isa):
         for l, val in LMUL_DIRS.items():
             if (v, l) not in emitted.get(fn, ()):
                 continue
-            out = ["#pragma once", "", '#include "mipp/internal/interfaces/obj/common.hpp"']
-            out.append(f'#include "{base}/cpp/functions/{cat}/{v}/{l}/{fn}.hpp"')
+            out = ["#pragma once", "", f'#include "{common_header(layer)}"']
+            out.append(f'#include "{function_header(isa_name + "_cpp", fn, v, l)}"')
             # Operators building Vd/Vm from a scalar go through Vd(T)/Vm(bool): include the set1/set1_k obj
             # atom of this LMUL (it backs those constructors), unless this atom IS that one.
             for req in ("set1", "set1_k"):
                 if req in requires and fn != req and ("u", l) in emitted.get(req, ()):
-                    out.append(f'#include "{base}/obj/functions/{_match_category(req)}/u/{l}/{req}.hpp"')
+                    out.append(f'#include "{function_header(layer, req, "u", l)}"')
             out += ["", "namespace mipp", "{"]
             # helper structures are shared names: make them unique per ISA and per granule
             helper_suffix = f"_{isa_name}_{v}_{l}"
@@ -699,11 +692,10 @@ def _write_fine_granules(fn, cat, decls, include_manager, isa_name, isa):
 def generate_obj(include_manager, isa_list, output_dir="../include"):
     """
     Main generator entry point for C++ Object layer:
-    1. Generates interfaces/obj/common.hpp
-    2. Generates the functions of each ISA, simd_ext/<isa>/obj/functions/<cat>/<func>.hpp (and, in fine granularity,
-       their atoms and umbrellas)
-    The headers of each ISA are merged into the C++ Functional ones by gen_mipp_headers.publish_headers(): the
-    public headers mipp/cpp/... give both APIs.
+    1. Generates the Vd and Vm classes, at the end of mipp/cpp/common.hpp
+    2. Generates the functions of each ISA, at the end of the C++ Functional headers of the ISA (in fine granularity,
+       of its atoms)
+    The public headers mipp/cpp/... give both APIs.
 
     isa_list: configurations of the generated ISAs. The C++ Functional layer is generated before (generate_cpp).
     """
@@ -721,10 +713,9 @@ def generate_obj(include_manager, isa_list, output_dir="../include"):
                 _write_fine_granules(fn, cat, decls, include_manager, isa_name, isa)
             else:
                 _write_coarse_header(fn, cat, decls, include_manager, isa_name, isa)
-        if fine:
-            include_manager.generate_umbrella_headers(f"{isa_name}_obj")
+        # appends the headers of the ISA to its C++ ones
         include_manager.close_layer_fds(f"{isa_name}_obj")
+    include_manager.close_layer_fds("obj")
 
-    # No dispatch layer and no global header for the Object API: gen_mipp_headers.publish_headers() merges each
-    # header of simd_ext/<isa>/obj/ into the C++ Functional header of the same path, so that the public headers
-    # mipp/cpp/... (and mipp.hpp) give both APIs
+    # No dispatch layer and no global header for the Object API: its headers are in the C++ Functional ones, so that
+    # the public headers mipp/cpp/... (and mipp.hpp) give both APIs

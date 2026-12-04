@@ -3,7 +3,7 @@
 // of the registers.
 // Generated from generator/helpers_headers/templates/mipp_utils.tpl.h (utils_generator.py).
 
-#include "mipp/internal/interfaces/c/common.h"
+#include "mipp/c/common.h"
 #include "mipp/c/fun/storeu.h"
 #include "mipp/c/fun/tovd.h"
 #include <stdint.h>

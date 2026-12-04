@@ -4,7 +4,7 @@
 #include <type_traits>
 #include <initializer_list>
 #include <stdexcept>
-#include "mipp/internal/interfaces/cpp/common.hpp"
+#include "{{ cpp_common }}"
 
 // This header includes NO function header: Vd/Vm only need the register / mask types (cpp/common.hpp). The few
 // operations their members rely on go through the `details::*_op<T, LMUL, ISA_TYPE>` traits below. They are only
@@ -150,6 +150,6 @@ struct Vm
 
 // Operations of the members of Vd/Vm, for the target
 {% for op in member_ops %}
-#include "mipp/internal/interfaces/obj/functions/{{ op.category }}/{{ op.fn }}.hpp"
+#include "{{ cpp_header(op.fn) }}"
 {% endfor %}
 {% endif %}

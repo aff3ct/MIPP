@@ -9,7 +9,7 @@
 #include <type_traits>
 
 #include "mipp/cpp/utils.hpp"
-#include "mipp/internal/interfaces/obj/common.hpp"
+#include "mipp/cpp/common.hpp"
 #include "mipp/cpp/fun/add.hpp"
 #include "mipp/cpp/fun/mul.hpp"
 #include "mipp/cpp/fun/min.hpp"

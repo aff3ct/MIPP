@@ -9,7 +9,7 @@ import re
 
 from tools import *
 from registry import *
-from include_gen import IncludeManager, _match_category
+from include_gen import IncludeManager, _match_category, common_header, function_header, header_guard
 from ci_generator import prepare_isa_defines
 
 
@@ -21,10 +21,9 @@ def _generate_mipp_hpp(include_manager=None):
     file = open("../include/mipp.hpp", "w")
 
     content = "#pragma once\n"
-    content += '#include "mipp/internal/interfaces/cpp/common.hpp"\n'
+    content += f'#include "{common_header("cpp")}"\n'
     for func in interfaces:
-        category = _match_category(func)
-        content += f'#include "mipp/internal/interfaces/cpp/functions/{category}/{func}.hpp"\n'
+        content += f'#include "{function_header("cpp", func)}"\n'
     # hand-written utilities (allocator, printing): utils_generator.py
     content += '#include "mipp/cpp/utils.hpp"\n'
     # compile-time permutations (C++17), not included by utils.hpp: they pull 20 rearrangement functions
@@ -36,17 +35,17 @@ def _generate_mipp_hpp(include_manager=None):
 def generate_cpp(include_manager=None, isa_list=None, all_isa_names=None):
     file_common = include_manager.get_fd("cpp", "common")
 
-    tpl_header_cpp = """#pragma once
+    tpl_header_cpp = f"""#pragma once
 
-#include "mipp/internal/interfaces/c/common.h"
-#include "mipp/internal/simd_ext/scalar/c/common.h"
+#include "{common_header("c")}"
+#include "{common_header("scalar")}"
 #include <iostream>
 
 namespace mipp
-{
+{{
 	typedef double float64_t;
 	typedef float float32_t;
-}"""
+}}"""
     print(tpl_header_cpp, file=file_common)
 
     for isa in isa_list:
@@ -56,14 +55,14 @@ namespace mipp
         _gen_cpp_functions_isa(include_manager, isa, interfaces, isa_list)
 
     # definition of the enum used by everyone in cpp layer
-    common_enum_dir = "../include/mipp/internal/templates/cpp"
-    os.makedirs(common_enum_dir, exist_ok=True)
-    file_common_enum = open(f"{common_enum_dir}/common.hpp", "w")
+    common_enum_path = os.path.join(include_manager.base_dir, common_header("templates"))
+    os.makedirs(os.path.dirname(common_enum_path), exist_ok=True)
+    file_common_enum = open(common_enum_path, "w")
     print("#pragma once\n", file=file_common_enum)
     print("#include <cstdint>", file=file_common_enum)
     print("#include <cstring>", file=file_common_enum)
     print("#include <type_traits>", file=file_common_enum)
-    print("#include \"mipp/internal/interfaces/c/common.h\" // ISA detection (MIPP_NEON, MIPP_RVV, ...): makes this header self-contained\n", file=file_common_enum)
+    print(f'#include "{common_header("c")}" // ISA detection (MIPP_NEON, MIPP_RVV, ...): makes this header self-contained\n', file=file_common_enum)
     print("namespace mipp {\n", file=file_common_enum)
     # The enum lists every ISA discovered in simd_ext/ (not only the generated
     # ones) so that user code referring to ISA::<NAME> does not depend on the
@@ -137,7 +136,7 @@ def _gen_cpp_common(isa_list, file):
         else:
             print("#elif " + isa["gen_define"], file=file)
         
-        print(f'#include "mipp/internal/simd_ext/{isa["name"].lower()}/cpp/common.hpp"', file=file)
+        print(f'#include "{common_header(isa["name"] + "_cpp")}"', file=file)
     print("#else\n#error \"No ISA defined for cpp wrapper\"\n#endif", file=file)
 
 def _gen_cpp_functions(isa_list, include_manager, funcs):
@@ -146,27 +145,25 @@ def _gen_cpp_functions(isa_list, include_manager, funcs):
 
 def gen_isa_dispatch_headers(isa_list, include_manager, funcs, api):
     """
-    Headers of the functions of an interface layer (`api`: "cpp" or "obj"): each one includes the header of the same
-    function in the layer of the target ISA (`simd_ext/<isa>/<api>/functions/...`), chosen by the preprocessor.
+    Headers of the functions of an interface layer (`api`: "cpp"), `mipp/<api>/fun/...`: each one includes the header
+    of the same function in the layer of the target ISA (function_header), chosen by the preprocessor.
 
     isa_list: configurations of the ISAs with their `gen_define` (ci_generator.prepare_isa_defines).
     """
     if include_manager.granularity == "coarse":
         for f in funcs.keys():
-            category = _match_category(f)
             file = include_manager.get_fd(api, f)
             print("#pragma once\n", file=file)
-            print(f'#include "mipp/internal/interfaces/{api}/common.hpp"\n', file=file)
+            print(f'#include "{common_header(api)}"\n', file=file)
             for index, isa in enumerate(isa_list):
                 if index == 0:
                     print("#if " + isa["gen_define"], file=file)
                 else:
                     print("#elif " + isa["gen_define"], file=file)
-                print(f'#include "mipp/internal/simd_ext/{isa["name"].lower()}/{api}/functions/{category}/{f}.hpp"', file=file)
+                print(f'#include "{function_header(isa["name"] + "_" + api, f)}"', file=file)
             print(f"#else\n#error \"No ISA defined for {api} wrapper\"\n#endif", file=file)
     else:
         for f in funcs.keys():
-            category = _match_category(f)
             func_variants = funcs[f]["variants"].variants()
             func_lmuls = list(LMUL_DIRS)
 
@@ -185,13 +182,13 @@ def gen_isa_dispatch_headers(isa_list, include_manager, funcs, api):
                         valid_isas = [isa for isa in valid_isas if isa_provides_lmul(isa, funcs[f]["proto"], lmul_n)]
                     file = include_manager.get_fd(api, f, variant=v, lmul=l)
                     print(f"#pragma once\n// {api.upper()} wrapper: {f} [{v}/{l}]\n", file=file)
-                    print(f'#include "mipp/internal/interfaces/{api}/common.hpp"\n', file=file)
+                    print(f'#include "{common_header(api)}"\n', file=file)
                     for index, isa in enumerate(valid_isas):
                         if index == 0:
                             print("#if " + isa["gen_define"], file=file)
                         else:
                             print("#elif " + isa["gen_define"], file=file)
-                        print(f'#include "mipp/internal/simd_ext/{isa["name"].lower()}/{api}/functions/{category}/{v}/{l}/{f}.hpp"', file=file)
+                        print(f'#include "{function_header(isa["name"] + "_" + api, f, v, l)}"', file=file)
                     if len(valid_isas) == len(isa_list):
                         print(f"#else\n#error \"No ISA defined for {api} wrapper\"\n#endif", file=file)
                     elif valid_isas:
@@ -301,28 +298,29 @@ def _cpp_custom_prefix_generator(f, isa_name="", funcs=None):
     s = "#pragma once\n"
 
     if isa_name:
-        category = _match_category(f) if f else ""
+        layer = f"{isa_name}_cpp"
         if f is None: # common file
-            s += '#include "mipp/internal/templates/cpp/common.hpp"\n'
-            s += '#include "mipp/internal/interfaces/cpp/common.hpp"\n'
-            s += f'#include "mipp/internal/simd_ext/{isa_name}/c/common.h"\n'
+            s += f'#include "{common_header("templates")}"\n'
+            s += f'#include "{common_header("cpp")}"\n'
+            s += f'#include "{common_header(isa_name)}"\n'
         
         if f is not None: # function file
-            s += f'#include "mipp/internal/simd_ext/{isa_name}/cpp/common.hpp"\n'
-            s += f'#include "mipp/internal/simd_ext/{isa_name}/c/functions/{category}/{f}.h"\n'
+            if header_guard(layer):
+                s += f'#include "{header_guard(layer)}"\n'
+            s += f'#include "{common_header(layer)}"\n'
+            s += f'#include "{function_header(isa_name, f)}"\n'
 
             variant_set = None
             if funcs is not None and f in funcs:
                 variant_set = funcs[f]["variants"]
             
             if f in set_functions or (variant_set and variant_set.is_any_mask()):
-                s += f'#include "mipp/internal/templates/cpp/functions/{category}/{f}.hpp"\n'
+                s += f'#include "{function_header("templates", f)}"\n'
 
     else: 
-        category = _match_category(f)
-        s += '#include "mipp/internal/interfaces/cpp/common.hpp"\n'
-        s += f'#include "mipp/internal/interfaces/c/functions/{category}/{f}.h"\n'
-        s += f'#include "mipp/internal/simd_ext/scalar/c/functions/{category}/{f}.h"\n'
+        s += f'#include "{common_header("cpp")}"\n'
+        s += f'#include "{function_header("c", f)}"\n'
+        s += f'#include "{function_header("scalar", f)}"\n'
     s += "namespace mipp {\n"
     return s
 
@@ -667,7 +665,7 @@ def _gen_cpp_generic_templates(include_manager, isa, funcs):
         file = include_manager.get_fd("templates", f)
 
         print("#pragma once\n", file=file)
-        print('#include "mipp/internal/templates/cpp/common.hpp"\n', file=file)
+        print(f'#include "{common_header("templates")}"\n', file=file)
         print("namespace mipp {\n", file=file)
 
         if f in set_functions:
@@ -823,15 +821,15 @@ def _yields_to_upper_isa(proto, dt_par, dt_ret, lmul):
     return bool(arg_lmuls) and all(l == 1 for l in arg_lmuls)
 
 
-def _upper_isa_header(upper, category, f, lmul=None):
+def _upper_isa_header(upper, f, lmul=None):
     """
     Header of the ISA above that defines the overload an overload of LMUL `lmul` yields to (same arguments: the
     half-vectors of the ISA above, so half the LMUL). Without `lmul`: the header of the whole function (coarse).
     """
-    base = f'mipp/internal/simd_ext/{upper["name"]}/cpp/functions/{category}'
+    layer = f'{upper["name"]}_cpp'
     if lmul is None:
-        return f"{base}/{f}.hpp"
-    return f"{base}/u/{'d2' if lmul == 1 else 'm' + str(lmul // 2)}/{f}.hpp"
+        return function_header(layer, f)
+    return function_header(layer, f, "u", "d2" if lmul == 1 else "m" + str(lmul // 2))
 
 
 def _yield_comment(upper):
@@ -843,7 +841,6 @@ def _gen_cpp_functions_isa(include_manager, isa, funcs, isa_list):
     layer_name = isa["name"] + "_cpp"
     if include_manager.granularity == "coarse":
         for f in funcs:
-            category = _match_category(f)
             forwards_d2 = _d2_is_sub_isa_m1(isa, funcs, f)
             # the overloads that yield to the ISA above: looked up before the header is written
             uppers = _upper_isas(isa, isa_list)
@@ -860,11 +857,11 @@ def _gen_cpp_functions_isa(include_manager, isa, funcs, isa_list):
                 if forwards_d2:
                     head += (f'// the half-vectors of {isa["name"].upper()} are the registers of {isa["sub_isa"].upper()}: '
                              f'their unmasked functions are the LMUL 1 ones of {isa["sub_isa"].upper()}\n'
-                             f'#include "mipp/internal/simd_ext/{isa["sub_isa"]}/cpp/functions/{category}/{f}.hpp"\n')
+                             f'#include "{function_header(isa["sub_isa"] + "_cpp", f)}"\n')
                 if uppers:
                     head += (f'// {_yield_comment(uppers[0])}\n'
                              f'#if {_upper_isas_condition(uppers)}\n'
-                             f'#include "{_upper_isa_header(uppers[0], category, f)}"\n'
+                             f'#include "{_upper_isa_header(uppers[0], f)}"\n'
                              f'#endif\n')
                 prefix = head + namespace
             print(prefix, file=file)
@@ -930,7 +927,6 @@ def _gen_cpp_functions_isa(include_manager, isa, funcs, isa_list):
             print(_cpp_close_namespace(), file=file)
     else:
         for f in funcs:
-            category = _match_category(f)
             forwards_d2 = _d2_is_sub_isa_m1(isa, funcs, f)
             uppers = _upper_isas(isa, isa_list)
             for dt in funcs[f]["datatypes"]:
@@ -963,7 +959,7 @@ def _gen_cpp_functions_isa(include_manager, isa, funcs, isa_list):
                     if yields:
                         include_manager.add_atomic_conditional_include(
                             layer_name, f, "u", lmul, _upper_isas_condition(uppers),
-                            _upper_isa_header(uppers[0], category, f, lmul), _yield_comment(uppers[0]))
+                            _upper_isa_header(uppers[0], f, lmul), _yield_comment(uppers[0]))
                         print(f"#if !({_upper_isas_condition(uppers)})", file=file_u)
                     proto_ = build_proto(funcs[f]["proto"], dt_par, dt_ret, isa, cpp_func_name, lmul, isa_name=True, cpp=True, defaults=True)
                     print(proto_ + " {", file=file_u)
@@ -977,7 +973,7 @@ def _gen_cpp_functions_isa(include_manager, isa, funcs, isa_list):
                 if has_ldiv and forwards_d2:
                     include_manager.set_atomic_forward(
                         layer_name, f, "u", -2,
-                        f'mipp/internal/simd_ext/{isa["sub_isa"]}/cpp/functions/{category}/u/m1/{f}.hpp',
+                        function_header(isa["sub_isa"] + "_cpp", f, "u", "m1"),
                         f'the half-vectors of {isa["name"].upper()} are the registers of {isa["sub_isa"].upper()}: '
                         f'their unmasked functions are the LMUL 1 ones of {isa["sub_isa"].upper()}')
                 elif has_ldiv:

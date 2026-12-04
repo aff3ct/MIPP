@@ -6,7 +6,7 @@
 #if __cplusplus >= 201703L
 
 #include "mipp/cpp/patterns.hpp"
-#include "mipp/internal/interfaces/obj/common.hpp"
+#include "mipp/cpp/common.hpp"
 
 namespace mipp
 {

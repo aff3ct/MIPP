@@ -6,18 +6,17 @@ Utilities of the three APIs, written by hand in `templates/` and rendered here:
   (`mipp_dump_<type>[_<lmul>]`, `mipp_fdump_...`, `_k` for the masks), one function per datatype and LMUL;
 - `include/mipp/cpp/utils.hpp` (C++ Functional API, `mipp_utils.tpl.hpp`): `mipp::malloc`, `mipp::free`,
   `mipp::allocator`, `mipp::vector`, `mipp::dump`;
-- `include/mipp/obj/utils.hpp` (C++ Object API, `mipp_obj_utils.tpl.hpp`): `operator<<`, `reduce` and the
-  operations of `mipp::op`;
-- `include/mipp/cpp/patterns.hpp` and `include/mipp/obj/patterns.hpp` (C++17, `mipp_patterns.tpl.hpp`,
-  `mipp_obj_patterns.tpl.hpp`): `permute<P>` and `permute2<P>`, permutations whose pattern is known at compile time.
-  They pull about 20 rearrangement functions: only the global headers include them, not the utils headers.
-- `include/mipp/c/transpose.h`, `include/mipp/cpp/transpose.hpp` and `include/mipp/obj/transpose.hpp`
-  (`mipp_transpose.tpl.h`, `mipp_transpose.tpl.hpp`, `mipp_obj_transpose.tpl.hpp`): `transpose` and `transpose_b128`,
-  in place on an array of registers (steps of ziplo/ziphi), one C function per datatype and LMUL. Only the global
-  headers include them.
+- the C++ Object API (`mipp_obj_utils.tpl.hpp`), at the end of `include/mipp/cpp/utils.hpp`: `operator<<`, `reduce`
+  and the operations of `mipp::op`;
+- `include/mipp/cpp/patterns.hpp` (C++17, `mipp_patterns.tpl.hpp`, then `mipp_obj_patterns.tpl.hpp` for the Object
+  API): `permute<P>` and `permute2<P>`, permutations whose pattern is known at compile time. They pull about 20
+  rearrangement functions: only the global headers include them, not the utils headers.
+- `include/mipp/c/transpose.h` and `include/mipp/cpp/transpose.hpp` (`mipp_transpose.tpl.h`, `mipp_transpose.tpl.hpp`,
+  then `mipp_obj_transpose.tpl.hpp` for the Object API): `transpose` and `transpose_b128`, in place on an array of
+  registers (steps of ziplo/ziphi), one C function per datatype and LMUL. Only the global headers include them.
 
-The three headers of the C++ Object API are appended to the C++ ones by `publish_headers()` (gen_mipp_headers.py):
-the published tree has `mipp/cpp/{utils, patterns, transpose}.hpp` for both C++ APIs, and no `mipp/obj/`.
+The three headers of the C++ Object API are appended to the C++ ones (include_gen.append_object_api): the tree has
+`mipp/cpp/{utils, patterns, transpose}.hpp` for both C++ APIs, and no `mipp/obj/`.
 
 These functions are not in the registry: they are not implemented per ISA, they are written once on top of the
 generated functions (storeu, tovd, combine, ziplo, ...). `mipp.h` and `mipp.hpp` include them.
@@ -27,6 +26,8 @@ entry there (signatures in the three APIs, header, section of the user documenta
 import os
 
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
+
+from include_gen import append_object_api
 
 _TEMPLATES_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "templates")
 
@@ -55,21 +56,27 @@ _C_LMULS = [
 
 
 def generate_utils(output_dir="../include"):
-    """Renders the utility headers of the three APIs in `output_dir/mipp/{c,cpp,obj}/utils.h(pp)`."""
+    """Renders the utility headers of the three APIs in `output_dir/mipp/{c,cpp}/`: the ones of the C++ Object API at
+    the end of the C++ ones."""
     env = Environment(loader=FileSystemLoader(_TEMPLATES_DIR), undefined=StrictUndefined,
                       keep_trailing_newline=True, trim_blocks=False)
+    # (template, header relative to output_dir, the template is the Object API part of the header)
     outputs = [
-        ("mipp_utils.tpl.h", os.path.join(output_dir, "mipp", "c", "utils.h")),
-        ("mipp_utils.tpl.hpp", os.path.join(output_dir, "mipp", "cpp", "utils.hpp")),
-        ("mipp_obj_utils.tpl.hpp", os.path.join(output_dir, "mipp", "obj", "utils.hpp")),
-        ("mipp_patterns.tpl.hpp", os.path.join(output_dir, "mipp", "cpp", "patterns.hpp")),
-        ("mipp_obj_patterns.tpl.hpp", os.path.join(output_dir, "mipp", "obj", "patterns.hpp")),
-        ("mipp_transpose.tpl.h", os.path.join(output_dir, "mipp", "c", "transpose.h")),
-        ("mipp_transpose.tpl.hpp", os.path.join(output_dir, "mipp", "cpp", "transpose.hpp")),
-        ("mipp_obj_transpose.tpl.hpp", os.path.join(output_dir, "mipp", "obj", "transpose.hpp")),
+        ("mipp_utils.tpl.h", "mipp/c/utils.h", False),
+        ("mipp_utils.tpl.hpp", "mipp/cpp/utils.hpp", False),
+        ("mipp_obj_utils.tpl.hpp", "mipp/cpp/utils.hpp", True),
+        ("mipp_patterns.tpl.hpp", "mipp/cpp/patterns.hpp", False),
+        ("mipp_obj_patterns.tpl.hpp", "mipp/cpp/patterns.hpp", True),
+        ("mipp_transpose.tpl.h", "mipp/c/transpose.h", False),
+        ("mipp_transpose.tpl.hpp", "mipp/cpp/transpose.hpp", False),
+        ("mipp_obj_transpose.tpl.hpp", "mipp/cpp/transpose.hpp", True),
     ]
-    for tpl, path in outputs:
-        os.makedirs(os.path.dirname(path), exist_ok=True)
+    for tpl, header, is_object_api in outputs:
         content = env.get_template(tpl).render(datatypes=_C_DATATYPES, lmuls=_C_LMULS)
+        if is_object_api:
+            append_object_api(output_dir, header, content)
+            continue
+        path = os.path.join(output_dir, header)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "w", encoding="utf-8") as f:
             f.write(content)

@@ -24,7 +24,7 @@
 
 #include <cstddef>
 
-#include "mipp/internal/interfaces/cpp/common.hpp"
+#include "mipp/cpp/common.hpp"
 #include "mipp/cpp/fun/ziplo.hpp"
 #include "mipp/cpp/fun/ziphi.hpp"
 #include "mipp/cpp/fun/ziplo_b128.hpp"
