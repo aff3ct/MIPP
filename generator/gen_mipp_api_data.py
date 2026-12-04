@@ -720,7 +720,7 @@ def generate_mipp_api_data(project_root=None):
 
     # Macros of the scalar references (tooltips), from the generated scalar common.h
     scalar_macro_catalog = extract_scalar_macros(os.path.join(
-        project_root, "include", "mipp", "internal", "simd_ext", "scalar", "c", "common.h"))
+        project_root, "include", "mipp", "c", "scalar", "common.h"))
 
     # 4. Process each function of the registry
     # written by helpers_docs/algo_sources.py, exported before this file (gen_mipp_docs.py)
