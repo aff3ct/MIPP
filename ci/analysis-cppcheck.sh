@@ -5,10 +5,11 @@ cppcheck --version
 
 mkdir cppcheck
 #cppcheck --suppress=missingIncludeSystem -I./include/ --force --enable=all --std=c++11 -U_MSC_VER ./include/ 2> cppcheck_all.log
-# the public headers of each ISA (mipp/{c,cpp,obj}/<isa>/...) are only preprocessor lines that include the headers of
-# mipp/internal/: they are not checked (128 318 files with --multi-isa-headers)
+# the public headers of the ISAs other than the scalar one (mipp/{c,cpp}/<isa>/..., with --multi-isa-headers) are only
+# preprocessor lines that include the headers of mipp/internal/: they are not checked (the ones of the scalar ISA,
+# mipp/{c,cpp}/scalar/, are its code)
 ISAS=$(ls ./include/mipp/internal/simd_ext/ | paste -sd '|' -)
-find .\/include\/ -type f -follow -print | grep -E "\.(h|hpp|hxx|cpp)$" | grep -Ev "^\./include/mipp/(c|cpp|obj)/($ISAS)/" > src_files.txt
+find .\/include\/ -type f -follow -print | grep -E "\.(h|hpp|hxx|cpp)$" | grep -Ev "^\./include/mipp/(c|cpp)/($ISAS)/" > src_files.txt
 if [ ! -s src_files.txt ]; then
 	echo "No header to check in ./include/: cppcheck run failed :-(."
 	exit 1

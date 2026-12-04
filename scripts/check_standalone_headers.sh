@@ -7,13 +7,12 @@
 # header, which '<mipp.h>', '<mipp.hpp>' and the unit tests never show.
 #
 #   - mipp/c/fun/...     compiled in C (CC) and in C++ (CXX)
-#   - mipp/cpp/fun/...   compiled in C++ (CXX)
-#   - mipp/obj/fun/...   compiled in C++ (CXX)
+#   - mipp/cpp/fun/...   compiled in C++ (CXX): the C++ Functional and C++ Object APIs
 #
 # Usage: scripts/check_standalone_headers.sh [options]
 #
 # Options:
-#   --apis LIST   comma-separated APIs to check: c, cpp, obj (default: c,cpp,obj)
+#   --apis LIST   comma-separated APIs to check: c, cpp (default: c,cpp)
 #   --scope NAME  'fun': one header per function ('mipp/<api>/fun/<fn>'),
 #                 'fine': 'fun' plus the headers per mask variant, per LMUL
 #                 and per (variant, LMUL) pair of the fine granularity
@@ -39,7 +38,7 @@ CC="${CC:-cc}"
 CXX="${CXX:-c++}"
 SIMD_EXT="${SIMD_EXT:-}"
 INCLUDE_DIR="${INCLUDE_DIR:-$ROOT/include}"
-APIS="c,cpp,obj"
+APIS="c,cpp"
 SCOPE="fun"
 JOBS="$(getconf _NPROCESSORS_ONLN 2> /dev/null || echo 4)"
 OUT=""
@@ -90,7 +89,7 @@ list_headers() {
 for api in $(echo "$APIS" | tr ',' ' '); do
 	case "$api" in
 		c)       langs="c c++" ;;
-		cpp|obj) langs="c++" ;;
+		cpp)     langs="c++" ;;
 		*)       echo "Unknown API: $api" >&2; exit 2 ;;
 	esac
 	if [ ! -d "$INCLUDE_DIR/mipp/$api/fun" ]; then

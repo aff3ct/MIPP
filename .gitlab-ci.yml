@@ -359,8 +359,8 @@ build-test-examples:
     # fine-grained headers check: only meaningful (and only generated) when MIPP_GRANULARITY=fine
     - |
       if [ "${MIPP_GRANULARITY:-fine}" = "fine" ]; then
-        # the example must include atomic headers only (never an umbrella such as mipp.hpp or mipp/obj/fun/<fn>.hpp)
-        if grep -E '^[[:space:]]*#[[:space:]]*include[[:space:]]*[<"]mipp' mipp_fine_grained.cpp | grep -vE '[<"]mipp/(cpp|obj)/fun/(u|m|z|s)/(m1|m2|m4|m8|d2)/[a-z0-9_]+\.hpp[>"]'; then
+        # the example must include atomic headers only (never an umbrella such as mipp.hpp or mipp/cpp/fun/<fn>.hpp)
+        if grep -E '^[[:space:]]*#[[:space:]]*include[[:space:]]*[<"]mipp' mipp_fine_grained.cpp | grep -vE '[<"]mipp/cpp/fun/(u|m|z|s)/(m1|m2|m4|m8|d2)/[a-z0-9_]+\.hpp[>"]'; then
           echo "ERROR: mipp_fine_grained.cpp includes a non atomic MIPP header (see above)"
           exit 1
         fi
@@ -370,7 +370,7 @@ build-test-examples:
       fi
     # each public header per function compiles when it is included alone (a generated header includes what it calls)
     - |
-      if [ "$SKIP_C_EXAMPLES" = "true" ]; then STANDALONE_APIS="cpp,obj"; else STANDALONE_APIS="c,cpp,obj"; fi
+      if [ "$SKIP_C_EXAMPLES" = "true" ]; then STANDALONE_APIS="cpp"; else STANDALONE_APIS="c,cpp"; fi
       CC=$COMPILER_C CXX=$COMPILER_CPP ../scripts/check_standalone_headers.sh --apis "$STANDALONE_APIS" --jobs "${THREADS:-1}"
     # documentation snippets (examples/doc/ and README.md), run in test-examples
     - CC=$COMPILER_C CXX=$COMPILER_CPP SKIP_C=${SKIP_C_EXAMPLES:-false} ../scripts/check_doc_snippets.sh --build-only
