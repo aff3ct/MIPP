@@ -33,7 +33,7 @@ include/
         └── simd_ext/<isa>/         # The ISAs other than scalar (sse, avx, avx512, neon, sve, rvv)
             ├── c/                  # Resolved implementations of one ISA
             │   ├── common.h        # Register types and ISA macros
-            │   └── functions/<category>/<v>/<l>/<function>.h
+            │   └── [<category>/]<v>/<l>/<function>.h      (in the layer_root() of the layer)
             └── cpp/common.hpp      # The C++ register types of one ISA (its functions are in mipp/cpp/fun/)
 ```
 
@@ -51,51 +51,36 @@ The `utils.h(pp)` headers hold the hand-written utilities of each API (aligned a
 
 ---
 
-## 2. Internal Layout and Publication
+## 2. Layers and Paths
 
-The generators write the headers in an **internal layout**, then a last pass, `publish_headers()` in `gen_mipp_headers.py`, gives the tree of [§1](#1-tree). It runs once every header is written, also after a partial generation (`--layers` with `--no-clean`).
+The `IncludeManager` handles one **layer** per output directory of the generated functions, and writes each header directly at its final path. A function is written once per layer. The paths come from the helpers of `include_gen.py`: `layer_root()` (the directory of the function headers of a layer), `function_header(layer, function, variant, lmul)`, `common_header()` and `layer_dir()`; the level `<category>/` only exists in the layers of `mipp/internal/` (`is_internal_layer()`):
 
-The `IncludeManager` handles one **layer** per output directory of the generated functions. A function is written once per layer:
-
-| Layer | Written to (in `include/mipp/internal/`) | Final location | Written by |
+| Layer | Function headers (`layer_root()`) | Common header | Written by |
 | :--- | :--- | :--- | :--- |
-| `<isa>` | `simd_ext/<isa>/c/` | the same, `mipp/c/scalar/` for the scalar ISA | `c_generator.py` ([Code Generation](code_generation.md)), `generator/simd_ext/scalar/scalar_gen.py` |
-| `<isa>_cpp` | `simd_ext/<isa>/cpp/` | the blocks of `mipp/cpp/fun/` (`mipp/cpp/<isa>/fun/` with `--multi-isa-headers`), `mipp/cpp/scalar/` for the scalar ISA | `cpp_generator.py` |
-| `<isa>_obj` | `simd_ext/<isa>/obj/` | appended to the `<isa>_cpp` header of the same path | `obj_generator.py` |
-| `c` | `interfaces/c/` | `mipp/c/fun/`, `mipp/c/common.h` | `ci_generator.py` |
-| `cpp` | `interfaces/cpp/` | `mipp/cpp/fun/`, `mipp/cpp/common.hpp` | `cpp_generator.py` |
-| `templates` | `templates/cpp/` | the same | `cpp_generator.py` |
+| `c` | `mipp/c/fun/` (the dispatch) | `mipp/c/common.h` | `ci_generator.py` |
+| `cpp` | `mipp/cpp/fun/` (the dispatch, then the blocks of the ISAs, [§5](#5-isa-dispatch)) | `mipp/cpp/common.hpp` | `cpp_generator.py` |
+| `scalar`, `scalar_cpp` | `mipp/{c,cpp}/scalar/fun/`, after the guard `mipp/c/require_scalar.h` (`header_guard()`) | `mipp/{c,cpp}/scalar/common.h(pp)` | `generator/simd_ext/scalar/scalar_gen.py`, `cpp_generator.py` |
+| `<isa>` | `mipp/internal/simd_ext/<isa>/c/functions/<category>/` | `mipp/internal/simd_ext/<isa>/c/common.h` | `c_generator.py` ([Code Generation](code_generation.md)) |
+| `<isa>_cpp` | `mipp/internal/simd_ext/<isa>/cpp/functions/<category>/`, then pasted in the blocks of `mipp/cpp/fun/` (`mipp/cpp/<isa>/fun/` with `--multi-isa-headers`) | `mipp/internal/simd_ext/<isa>/cpp/common.hpp` | `cpp_generator.py` |
+| `obj`, `<isa>_obj` | appended to the header of the C++ layer of the same path (`append_object_api()`) | appended to `mipp/cpp/common.hpp` | `obj_generator.py` |
+| `templates` | `mipp/internal/templates/cpp/functions/<category>/` | `mipp/internal/templates/cpp/common.hpp` | `cpp_generator.py` |
 
-For these layers, the generators do not open the function headers themselves: they ask the manager for a file object with `get_fd(layer, function, variant, lmul)`, and the manager chooses the path according to the granularity. The other files are written directly, outside the `IncludeManager`:
+For these layers, the generators do not open the function headers themselves: they ask the manager for a file object with `get_fd(layer, function, variant, lmul)`, and the manager chooses the path according to the granularity. The Object layers are kept in memory and appended to their C++ twin when the layer is closed (`close_layer_fds()`): a blank line, `// C++ Object API`, then the Object header without its `#pragma once` and without its include of the C++ header; their umbrella headers are not written, as the C++ ones include the same functions. The includes of a header are sorted by `_include_sort_key()`: interfaces, then the ISAs by name, then the templates.
 
-- the global headers `mipp.h` and `mipp.hpp` (`generate_mipp_h()` in `include_gen.py`, `cpp_generator.py`), `interfaces/obj/common.hpp` (`Vd` and `Vm`, `obj_generator.py`) and `templates/cpp/common.hpp` (`cpp_generator.py`);
-- the public headers of `mipp/{c,cpp}/{cat,fun}/` (`generate_public_headers()` in `gen_mipp_headers.py`): the category headers, and in `fun/` forwarding headers that the interface headers of the same path replace;
+The other files are written directly, outside the `IncludeManager`:
+
+- the global headers `mipp.h` and `mipp.hpp` (`generate_mipp_h()` in `include_gen.py`, `cpp_generator.py`) and `mipp/internal/templates/cpp/common.hpp` (`cpp_generator.py`);
+- the category headers `mipp/{c,cpp}/cat/` (`generate_public_headers()` in `gen_mipp_headers.py`);
 - the public headers of each ISA, `mipp/{c,cpp}/<isa>/`, and their guards `mipp/c/require_<isa>.h` (`generate_isa_public_headers()` in `gen_mipp_headers.py`): only `cat/` for the scalar ISA, whose `fun/` is its layer;
-- the utilities, patterns and transpositions (`utils_generator.py`), the ones of the Object API in `mipp/obj/{utils,patterns,transpose}.hpp`.
+- the utilities, patterns and transpositions (`utils_generator.py`), the ones of the Object API appended to `mipp/cpp/{utils,patterns,transpose}.hpp`.
 
-`publish_headers()` then:
-
-1. merges the Object API into the C++ headers (`_merge_object_layer()`): each header of `simd_ext/<isa>/obj/` is appended to the header of `simd_ext/<isa>/cpp/` of the same path, with its own includes, after a `// C++ Object API` comment; the headers that only include other headers (the umbrellas) are dropped, as their C++ twins include the same functions. `interfaces/obj/common.hpp` is appended to `interfaces/cpp/common.hpp`, and `mipp/obj/{utils,patterns,transpose}.hpp` to `mipp/cpp/`;
-2. moves the headers that are public without forwarding header (table below); a moved header keeps the other includes of the forwarding header it replaces;
-3. pastes the C++ headers of the ISAs other than the scalar one in the dispatch headers of `mipp/cpp/fun/` (`_inline_isa_layers()`, [§5](#5-isa-dispatch)); with `--multi-isa-headers`, they are written in `mipp/cpp/<isa>/fun/` instead, and the blocks include them;
-4. rewrites the includes of the whole tree: an include of an Object header becomes the one of the C++ header that has its content, an include of a moved header its new path, and an include of the file itself is removed.
-
-The moves of step 2 (the level `<category>/` is removed from the paths of `fun/`):
-
-| Internal path (in `mipp/internal/`) | Final path |
-| :--- | :--- |
-| `interfaces/{c,cpp}/functions/<category>/[<v>/][<l>/]<function>` | `mipp/{c,cpp}/fun/[<v>/][<l>/]<function>` |
-| `interfaces/{c,cpp}/common.h(pp)` | `mipp/{c,cpp}/common.h(pp)` |
-| `simd_ext/scalar/{c,cpp}/functions/<category>/[<v>/][<l>/]<function>` | `mipp/{c,cpp}/scalar/fun/[<v>/][<l>/]<function>`, which first includes the guard `mipp/c/require_scalar.h` |
-| `simd_ext/scalar/{c,cpp}/` (`common.h(pp)`, the glue header `c/mipp_scalar.h`) | `mipp/{c,cpp}/scalar/` |
-
-The final tree has no `mipp/obj/`, no `mipp_obj.hpp`, no `mipp/internal/interfaces/` and no `mipp/internal/simd_ext/scalar/`; `mipp/internal/simd_ext/<isa>/cpp/` only keeps `common.hpp`. The generator code uses the internal paths (`IncludeManager._get_layer_dir()`), and so do [§3](#3-coarse-granularity) and [§4](#4-fine-granularity) (`functions/<category>/...`, relative to the directory of a layer).
+Once every header is written (also after a partial generation, `--layers` with `--no-clean`), `publish_headers()` in `gen_mipp_headers.py` pastes the C++ headers of the ISAs other than the scalar one in the blocks of `mipp/cpp/fun/` (`_inline_isa_layers()`, [§5](#5-isa-dispatch)): this needs every C++ header of every ISA and their dependencies. The tree has no `mipp/obj/`, no `mipp_obj.hpp`, no `mipp/internal/interfaces/` and no `mipp/internal/simd_ext/scalar/`; `mipp/internal/simd_ext/<isa>/cpp/` only keeps `common.hpp`. [§3](#3-coarse-granularity) and [§4](#4-fine-granularity) give the paths of the function headers relative to `layer_root()`.
 
 ---
 
 ## 3. Coarse Granularity
 
-With `--granularity coarse`, each layer has one header per function, `functions/<category>/<function>.h` (`.hpp` for the C++ layers). This header contains every datatype, mask variant and LMUL of the function. Its includes are computed after the layer is generated, from the dependencies recorded during the resolution (`resolve_all_dependencies()`), plus:
+With `--granularity coarse`, each layer has one header per function, `[<category>/]<function>.h` in its `layer_root()` (`.hpp` for the C++ layers; the level `<category>/` only in `mipp/internal/`). This header contains every datatype, mask variant and LMUL of the function. Its includes are computed after the layer is generated, from the dependencies recorded during the resolution (`resolve_all_dependencies()`), plus:
 
 - the scalar header of the function, for the <span class="mipp-isa-badge lvl-3">L3</span> fallbacks (and the scalar `tovd` / `tovm` headers when the fallback converts hardware masks);
 - the header of the `sub_isa` for the ISAs whose half-vectors are built on it (`"sw_ldiv_type": "sub_isa"`);
@@ -122,9 +107,9 @@ Each atom includes exactly what its functions call: the atoms of its dependencie
 
 | Umbrella | Includes |
 | :--- | :--- |
-| `functions/<category>/<v>/<function>.h` | the atoms of one mask variant, every LMUL |
-| `functions/<category>/<l>/<function>.h` | the atoms of one LMUL, every mask variant |
-| `functions/<category>/<function>.h` | the whole function (same path as the coarse header) |
+| `[<category>/]<v>/<function>.h` | the atoms of one mask variant, every LMUL |
+| `[<category>/]<l>/<function>.h` | the atoms of one LMUL, every mask variant |
+| `[<category>/]<function>.h` | the whole function (same path as the coarse header) |
 
 The interface layers (`c`, `cpp`) always have their umbrellas: they become the public headers `mipp/{c,cpp}/fun/[<v>/][<l>/]<function>`, so `mipp/cpp/fun/m/m2/add.hpp` is one atom and `mipp/cpp/fun/add.hpp` the whole function. The coarse public headers therefore exist with both granularities.
 
@@ -142,8 +127,8 @@ The layers of an ISA have their umbrellas and their glue header `mipp_<isa>.h` o
 
 The interface layers select the ISA at compile time:
 
-1. `mipp/c/common.h` (written as `interfaces/c/common.h`) tests the compiler macros and defines one `MIPP_<ISA>` macro (`__AVX512F__` → `MIPP_AVX512`, `__AVX__` → `MIPP_AVX`, ...), unless `MIPP_SCALAR` is already defined. The detection block of each ISA comes from its descriptor (`define`, `mipp_definitions`).
-2. Each C dispatch header, `mipp/c/fun/...` (written in `interfaces/c/functions/`), includes the implementation of the selected ISA:
+1. `mipp/c/common.h` tests the compiler macros and defines one `MIPP_<ISA>` macro (`__AVX512F__` → `MIPP_AVX512`, `__AVX__` → `MIPP_AVX`, ...), unless `MIPP_SCALAR` is already defined. The detection block of each ISA comes from its descriptor (`define`, `mipp_definitions`).
+2. Each C dispatch header, `mipp/c/fun/...`, includes the implementation of the selected ISA:
 
 ```c
 // mipp/c/fun/u/m1/add.h
@@ -161,7 +146,7 @@ The interface layers select the ISA at compile time:
 ```
 
 3. The `_m1` functions of the C interface (`mipp_add_float32_m1`), in the same header, call the ISA functions (`mipp_avx_add_float32_m1`) under the same `#if` chain, and the names without suffix (`mipp_add_float32`) are their aliases.
-4. Each C++ header, `mipp/cpp/fun/...`, holds the C++ functions of every ISA, one block per ISA (`_inline_isa_layers()` in `gen_mipp_headers.py` pastes the headers that `cpp_generator.py` and `obj_generator.py` write in `simd_ext/<isa>/cpp/functions/`): the C++ overloads that wrap the ISA functions for `mipp::vd<T, LMUL, ISA>`, then the Object functions that wrap them for `mipp::Vd<T, LMUL, ISA>`:
+4. Each C++ header, `mipp/cpp/fun/...`, holds the C++ functions of every ISA, one block per ISA (`_inline_isa_layers()` in `gen_mipp_headers.py` pastes the headers that `cpp_generator.py` and `obj_generator.py` write in `mipp/internal/simd_ext/<isa>/cpp/functions/`): the C++ overloads that wrap the ISA functions for `mipp::vd<T, LMUL, ISA>`, then the Object functions that wrap them for `mipp::Vd<T, LMUL, ISA>`:
 
 ```cpp
 // mipp/cpp/fun/u/m1/add.hpp
