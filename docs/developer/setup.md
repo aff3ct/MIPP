@@ -54,7 +54,7 @@ All the commands of this guide assume that you are in `generator/` with this env
 ./gen_mipp_headers.py --simd-ext neon        # only NEON (plus the scalar fallback)
 ```
 
-The script deletes and rewrites `../include/` (`--no-clean` keeps it, to regenerate only some `--layers`). It prints the validation results, the audit warnings, then a summary table with the number of functions per implementation level and per ISA. Restricting the ISAs with `--simd-ext` makes the generation faster during development. `--multi-isa-headers` also writes the public headers of each ISA (`mipp/{c,cpp,obj}/<isa>/...`, see [Header Layout](internals/header_layout.md)) and defines `MIPP_MULTI_ISA_HEADERS` in the generated headers; without it, only the ones of the scalar ISA are written. The options are described in the [Command-Line Reference](reference/cli.md#gen_mipp_headers).
+The script deletes and rewrites `../include/` (`--no-clean` keeps it, to regenerate only some `--layers`). It prints the validation results, the audit warnings, then a summary table with the number of functions per implementation level and per ISA. Restricting the ISAs with `--simd-ext` makes the generation faster during development. `--multi-isa-headers` also writes the public headers of each ISA (`mipp/{c,cpp}/<isa>/...`, see [Header Layout](internals/header_layout.md)) and defines `MIPP_MULTI_ISA_HEADERS` in the generated headers; without it, only the ones of the scalar ISA are written. The options are described in the [Command-Line Reference](reference/cli.md#gen_mipp_headers).
 
 ### 3.2. Unit Tests
 
@@ -145,7 +145,7 @@ CC="clang -target x86_64-apple-macos" CXX="clang++ -target x86_64-apple-macos" S
 scripts/check_standalone_headers.sh --scope fine --apis cpp      # also the headers per mask variant and per LMUL
 ```
 
-The default scope (`fun`) compiles about a thousand translation units, in less than a minute on 10 cores. The `fine` scope compiles all the headers of the fine granularity (about 23,000 translation units).
+The default scope (`fun`) compiles about 750 translation units, in less than a minute on 10 cores. The `fine` scope compiles all the headers of the fine granularity (about 17,000 translation units). The headers of `mipp/cpp/` give the C++ Functional and C++ Object APIs: `--apis cpp` checks both.
 
 ---
 

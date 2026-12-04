@@ -20,8 +20,8 @@ declarative registry of functions and implementations.
 
 ## Features
 
-- **Three APIs, one implementation**: C (`<mipp.h>`), C++ Functional
-  (`<mipp.hpp>`) and C++ Object with overloaded operators (`<mipp_obj.hpp>`).
+- **Three APIs, one implementation**: C (`<mipp.h>`), C++ Functional and C++
+  Object with overloaded operators (both in `<mipp.hpp>`).
 - **Fallback guarantee**: every function compiles on every target for each of
   its datatypes (most functions take the 10 datatypes), through native
   instructions, a dedicated emulation, a generic
@@ -49,7 +49,7 @@ Leaky ReLU (`y = x > 0 ? x : alpha * x`) with the C++ Object API:
 #include <cstdlib>
 #include <iostream>
 #include <vector>
-#include <mipp_obj.hpp>
+#include <mipp.hpp>
 
 void leaky_relu(float alpha, const float* x, float* y, size_t size)
 {

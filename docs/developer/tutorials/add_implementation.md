@@ -207,7 +207,7 @@ The masked variants then follow the level of the unmasked one. An ISA with nativ
 
 After `./gen_mipp_headers.py`:
 
-- every resolved function starts with a `// Level N` comment, in `include/mipp/internal/simd_ext/<isa>/c/functions/<category>/`; the LMUL 1 aliases without suffix and the software LMUL wrappers (`_m2`, `_m4`, `_m8`, which call the function of half the LMUL) have none ([Summary Table](../internals/code_generation.md#6-summary-table));
+- every resolved function starts with a `// Level N` comment, in `include/mipp/internal/simd_ext/<isa>/c/functions/<category>/` (`include/mipp/c/scalar/fun/` for the scalar ISA); the LMUL 1 aliases without suffix and the software LMUL wrappers (`_m2`, `_m4`, `_m8`, which call the function of half the LMUL) have none ([Summary Table](../internals/code_generation.md#6-summary-table));
 - the summary table printed at the end of `gen_mipp_headers.py` gives the distribution of the levels per ISA;
 - after `./gen_mipp_docs.py`, the Function Support page of `absdiff` and the [API Explorer](../../explorer/index.md) show the level of each datatype, variant and ISA.
 

@@ -157,8 +157,8 @@ From `generator/` (see [Setup](../setup.md)):
 
 The generator writes, among others:
 
-- the public headers `<mipp/c/fun/absdiff.h>`, `<mipp/cpp/fun/absdiff.hpp>` and `<mipp/obj/fun/absdiff.hpp>`;
-- implementation headers per ISA, for instance `mipp/internal/simd_ext/neon/c/functions/arithmetic/absdiff.h` (in fine granularity, one per mask variant and LMUL: `.../arithmetic/u/m1/absdiff.h`, see [Header Layout](../internals/header_layout.md)), where every resolved function carries a comment with its level:
+- the public headers `<mipp/c/fun/absdiff.h>` and `<mipp/cpp/fun/absdiff.hpp>` (C++ Functional and C++ Object APIs);
+- implementation headers per ISA, for instance `mipp/internal/simd_ext/neon/c/functions/arithmetic/u/m1/absdiff.h` (in fine granularity, the default, one per mask variant and LMUL; `.../arithmetic/absdiff.h` in coarse granularity, see [Header Layout](../internals/header_layout.md)), where every resolved function carries a comment with its level:
 
 ```c
 static inline vd_neon_float32_m1_t mipp_neon_absdiff_float32_m1(const vd_neon_float32_m1_t vd0, const vd_neon_float32_m1_t vd1) {

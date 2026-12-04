@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 404" width="680" height="404" role="img" aria-labelledby="ar-title ar-desc">
   <title id="ar-title">MIPPv2 architecture</title>
-  <desc id="ar-desc">The user application calls one of three APIs: the C API (header mipp.h, for example mipp_add_float32(a, b)), the C++ Functional API (header mipp.hpp, mipp::add(a, b)) or the C++ Object API (header mipp_obj.hpp, a + b). The three share one implementation, which picks for each function, datatype and target the first available level: L0 native hardware, else L1 dedicated emulation, else L2 generic emulation, else L3 scalar fallback. Targets: SSE, AVX and AVX-512 on x86, NEON and SVE on Arm, RVV on RISC-V, and a portable scalar target.</desc>
+  <desc id="ar-desc">The user application calls one of three APIs: the C API (header mipp.h, for example mipp_add_float32(a, b)), the C++ Functional API (header mipp.hpp, mipp::add(a, b)) or the C++ Object API (header mipp.hpp too, a + b). The three share one implementation, which picks for each function, datatype and target the first available level: L0 native hardware, else L1 dedicated emulation, else L2 generic emulation, else L3 scalar fallback. Targets: SSE, AVX and AVX-512 on x86, NEON and SVE on Arm, RVV on RISC-V, and a portable scalar target.</desc>
   <defs>
     <style>
       .head { font: 600 11px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #64748b; letter-spacing: .06em; }
@@ -59,7 +59,7 @@
 
   <rect class="obj" x="464" y="76" width="208" height="88" rx="10"/>
   <text class="api-t" x="568" y="100">C++ Object</text>
-  <text class="api-h" x="568" y="119">&lt;mipp_obj.hpp&gt; · C++11</text>
+  <text class="api-h" x="568" y="119">&lt;mipp.hpp&gt; · C++11</text>
   <rect class="chip" x="480" y="130" width="176" height="24" rx="6"/>
   <text class="api-x" x="568" y="142">a + b</text>
 

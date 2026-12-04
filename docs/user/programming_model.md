@@ -4,7 +4,7 @@ MIPP provides three distinct API layers built on top of a unified code generatio
 
 1. **C API** (`<mipp.h>`): Explicit type-suffixed functions and plain C structs.
 2. **C++ Functional API** (`<mipp.hpp>`): Type-parameterized template functions under namespace `mipp::`.
-3. **C++ Object API** (`<mipp_obj.hpp>`): Class wrappers (`mipp::Vd<T, LMUL, ISA_TYPE>`, `mipp::Vm<T, LMUL, ISA_TYPE>`) with arithmetic and relational operator overloading.
+3. **C++ Object API** (`<mipp.hpp>`, with the C++ Functional API): Class wrappers (`mipp::Vd<T, LMUL, ISA_TYPE>`, `mipp::Vm<T, LMUL, ISA_TYPE>`) with arithmetic and relational operator overloading.
 
 All three APIs share the same zero-overhead inlined execution path and map to identical machine instructions.
 
@@ -21,7 +21,7 @@ All three APIs share the same zero-overhead inlined execution path and map to id
 
 ## 1. Headers
 
-Each API has an umbrella header (`<mipp.h>`, `<mipp.hpp>`, `<mipp_obj.hpp>`) and finer headers under `<mipp/c/>`, `<mipp/cpp/>` and `<mipp/obj/>` that include a single category, function, masking variant or LMUL. The header tree, the available granularities and their effect on compile time are described in [Headers & Compile Time](headers_and_compile_time.md).
+The C API has an umbrella header, `<mipp.h>`, and finer headers under `<mipp/c/>` that include a single category, function, masking variant or LMUL. The two C++ APIs share theirs: `<mipp.hpp>` and the headers of `<mipp/cpp/>` declare the functions on `mipp::vd` (C++ Functional) and on `mipp::Vd` (C++ Object), with the operators of the classes. The header tree, the available granularities and their effect on compile time are described in [Headers & Compile Time](headers_and_compile_time.md).
 
 ---
 
@@ -111,7 +111,7 @@ At compile time, `mipp::DEFAULT_ISA` automatically resolves to the highest hardw
 - **Scalar**: Configured as `DEFAULT_ISA` when compiling with `-DMIPP_SCALAR`. By default, scalar registers match the bitwidth of the highest detected host ISA (e.g. 256 bits on an AVX host, 128 bits on NEON/SSE). The bitwidth can be explicitly overridden at compile time via `-DMIPP_SCALAR_SIZE=[bits]` (e.g. `-DMIPP_SCALAR_SIZE=256`); the value must be a power of two greater than or equal to 128, so that the half-vectors (`d2`) of 64-bit types hold at least one element.
 
 ### 3.4. Explicit Architecture Selection
-The third template parameter `ISA_TYPE` defaults to `mipp::DEFAULT_ISA`, which is the only value that should be used in portable code. The C API encodes the ISA in the function and type names instead (see [section 2.4](#24-explicit-architecture-selection)); the C++ Object API has the same parameter on its classes (see [section 4](#4-c-object-api-mipp_objhpp)).
+The third template parameter `ISA_TYPE` defaults to `mipp::DEFAULT_ISA`, which is the only value that should be used in portable code. The C API encodes the ISA in the function and type names instead (see [section 2.4](#24-explicit-architecture-selection)); the C++ Object API has the same parameter on its classes (see [section 4](#4-c-object-api-mipphpp)).
 
 !!! warning "Portability Scope of `ISA_TYPE`"
     Explicitly hardcoding a specific hardware instruction set (such as `mipp::ISA::SSE`, `mipp::ISA::AVX`, `mipp::ISA::NEON`, or `mipp::ISA::RVV`) is **non-portable by design**: the code will only compile on toolchains and targets that provide that specific ISA's intrinsics and register sets. Always rely on the default `mipp::DEFAULT_ISA` in application code.
@@ -163,14 +163,14 @@ The four variants, their semantics and the syntax in each API are described in [
 
 ---
 
-## 4. C++ Object API (`<mipp_obj.hpp>`)
+## 4. C++ Object API (`<mipp.hpp>`)
 
 The Object API encapsulates raw SIMD registers and predicates inside high-level C++ classes:
 
 - `mipp::Vd<T, LMUL, ISA_TYPE>` for numeric data vectors.
 - `mipp::Vm<T, LMUL, ISA_TYPE>` for boolean mask vectors.
 
-`LMUL` defaults to `1` and `ISA_TYPE` to `mipp::DEFAULT_ISA`, as in the C++ Functional API: portable code writes `mipp::Vd<float>`. The registers of another ISA are distinct types (`mipp::Vd<float, 1, mipp::ISA::SCALAR>`), with the restrictions and the headers of [section 3.4](#34-explicit-architecture-selection): their functions come from `<mipp/obj/[isa]/...>`, for instance `<mipp/obj/scalar/fun/add.hpp>`. The initializers without a register argument take the ISA as their last template argument: `mipp::loadu_obj<float, 1, mipp::ISA::SCALAR>(p)`. Two translation units compiled for different targets can be linked together: `mipp::Vd<float>` is a different type in each of them, and the utilities (`mipp::malloc`, `mipp::is_aligned`, `mipp::required_alignment`, `mipp::vector`, `mipp::info`...) take the ISA as a template parameter too, the target by default (`mipp::required_alignment<mipp::ISA::SCALAR>()`), so that each translation unit keeps its own.
+`LMUL` defaults to `1` and `ISA_TYPE` to `mipp::DEFAULT_ISA`, as in the C++ Functional API: portable code writes `mipp::Vd<float>`. The registers of another ISA are distinct types (`mipp::Vd<float, 1, mipp::ISA::SCALAR>`), with the restrictions and the headers of [section 3.4](#34-explicit-architecture-selection): their functions come from `<mipp/cpp/[isa]/...>`, for instance `<mipp/cpp/scalar/fun/add.hpp>`, the headers of the C++ Functional API. The initializers without a register argument take the ISA as their last template argument: `mipp::loadu_obj<float, 1, mipp::ISA::SCALAR>(p)`. Two translation units compiled for different targets can be linked together: `mipp::Vd<float>` is a different type in each of them, and the utilities (`mipp::malloc`, `mipp::is_aligned`, `mipp::required_alignment`, `mipp::vector`, `mipp::info`...) take the ISA as a template parameter too, the target by default (`mipp::required_alignment<mipp::ISA::SCALAR>()`), so that each translation unit keeps its own.
 
 ```cpp
 --8<-- "examples/doc/programming_model/obj.cpp:scalar_isa_includes"

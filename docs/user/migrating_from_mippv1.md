@@ -69,7 +69,7 @@ void leaky_relu(std::size_t n, float alpha, const float* x, float* y)
 
 What changed:
 
-- **The header.** `"mipp.h"` becomes `<mipp_obj.hpp>`.
+- **The header.** `"mipp.h"` becomes `<mipp.hpp>`.
 - **The types.** `mipp::Reg<T>` becomes `mipp::Vd<T>`, and `mipp::Msk<N>` becomes `mipp::Vm<T>`: a mask is written with the element type of the registers it goes with.
 - **`blend` is `select`**, with the mask first: `blend(a, b, m)` becomes `select(m, a, b)`. Both take `a` where the mask is set.
 - **No member functions.** `r.store(p)`, `a.add(b)` or `r.sqrt()` become the free functions `mipp::storeu(p, v)`, `mipp::add(a, b)` and `mipp::sqrt(v)`. Only `N()`, `operator[]`, `lo()`, `hi()` and `combine()` are members.
@@ -77,7 +77,7 @@ What changed:
 - **Scalar operands.** A scalar can be on both sides of an operator (`0.75f * v`), and the named functions accept scalars too (`mipp::max(v, 2.f)`, see [Scalar Forms](scalar_forms.md)). The scalar must have the element type exactly: `v + 1` does not compile for a `Vd<float>`, write `v + 1.f`.
 
 !!! warning "`<mipp.h>` still exists, and it is the C API"
-    A MIPPv1 program that keeps `#include "mipp.h"` finds the header of MIPPv2 and fails on every `mipp::` name. The C++ headers are `<mipp_obj.hpp>` (objects) and `<mipp.hpp>` (functions).
+    A MIPPv1 program that keeps `#include "mipp.h"` finds the header of MIPPv2 and fails on every `mipp::` name. The C++ header is `<mipp.hpp>`, for both C++ APIs (objects and functions).
 
 ### 2.2. With Raw Registers
 

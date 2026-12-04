@@ -72,7 +72,7 @@ hide:
       <h3 class="mipp-home-card-title">Zero-Overhead & Header-Only</h3>
     </div>
     <p class="mipp-home-card-desc">
-      <b>No compilation</b>, <b>no external dependencies</b>, and <b>no linking</b> required. Simply add <code>include/</code> to your include path and include <code>&lt;mipp.h&gt;</code>, <code>&lt;mipp.hpp&gt;</code>, or <code>&lt;mipp_obj.hpp&gt;</code>: code inlines directly into bare-metal assembly with <b>zero runtime penalty</b>.
+      <b>No compilation</b>, <b>no external dependencies</b>, and <b>no linking</b> required. Simply add <code>include/</code> to your include path and include <code>&lt;mipp.h&gt;</code> (C) or <code>&lt;mipp.hpp&gt;</code> (C++): code inlines directly into bare-metal assembly with <b>zero runtime penalty</b>.
     </p>
   </div>
 </div>

@@ -32,7 +32,7 @@ Three complementary interfaces mapping to the same inlined instructions:
 
 - **C API (`<mipp.h>`, C11)**: Explicit type-suffixed functions (`mipp_add_float32`) for pure C codebases and embedded targets.
 - **C++ Functional API (`<mipp.hpp>`, C++11)**: Overloaded functions under namespace `mipp::` (`mipp::add(a, b)`), with datatype and LMUL deduced from the register types.
-- **C++ Object API (`<mipp_obj.hpp>`, C++11)**: Register classes (`mipp::Vd`, `mipp::Vm`) with complete operator overloading.
+- **C++ Object API (`<mipp.hpp>`, C++11)**: Register classes (`mipp::Vd`, `mipp::Vm`) with complete operator overloading.
 
 ### 2.2. Deterministic 4-Level Fallback Hierarchy
 Every function compiles on every target, for all its data types, and uses the best available level: **Level 0 (Native Hardware)**, **Level 1 (Dedicated Emulation)**, **Level 2 (Generic Emulation)** or **Level 3 (Scalar Fallback)**. A few functions are not implemented yet in two configurations (ARMv7 NEON, RVV without 64-bit elements): they compile but stop at run time. See [Implementation Levels](user/implementation_levels.md) and its [known limitations](user/implementation_levels.md#known-limitations).
@@ -114,7 +114,7 @@ Choosing the right SIMD library depends on language requirements, compilation co
 4. **Pragmatic Fixed-Width Design (RVV & SVE)**: Targeting compile-time vector widths (`-mrvv-vector-bits` / `-msve-vector-bits`) preserves compile-time constants (`MIPP_N_FLOAT32`, ...) and straightforward struct layouts. The price is one binary per vector width ([below](#when-highway-is-a-better-fit)).
 5. **Predictable Assembly vs. Auto-Vectorization**: Compiler auto-vectorization (`-O3`) is fragile and can silently de-vectorize loops upon subtle code changes. MIPP guarantees explicit, deterministic SIMD instructions.
 6. **Automated Offline Code Generation**: Shifting metaprogramming offline into a Python engine (`generator/`) yields three major engineering benefits:
-    - **Fine-Grained Modular Headers**: Programmatic synthesis enables headers restricted to one function, one masking variant and one LMUL (e.g. `<mipp/obj/fun/m/m2/add.hpp>`). Including only what is needed makes compilation 2× to 4× faster than with the umbrella header (see [Headers & Compile Time](user/headers_and_compile_time.md)).
+    - **Fine-Grained Modular Headers**: Programmatic synthesis enables headers restricted to one function, one masking variant and one LMUL (e.g. `<mipp/cpp/fun/m/m2/add.hpp>`). Including only what is needed makes compilation 2× to 4× faster than with the umbrella header (see [Headers & Compile Time](user/headers_and_compile_time.md)).
     - **Declarative Single Source of Truth**: Opcode mappings, fallbacks, unit tests, and documentation are generated from central JSON registries, enabling rapid maintenance and eliminating documentation drift.
     - **Fast Builds with Zero Indirection**: Replaces deep C++ template instantiations and macro bloat with flat, strongly typed inlines where IDEs jump directly to native intrinsics.
 

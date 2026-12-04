@@ -73,16 +73,16 @@ The Hardware Matrix says which features of the ISA a level needs (`(req. AVX-512
 
 #### Data
 
-`helpers_docs/algo_sources.py` (called by `gen_mipp_docs.py --only explorer`, after `gen_mipp_headers.py`) splits the C headers of each ISA (`include/mipp/internal/simd_ext/<isa>/c/`) into top-level symbols (macros, types, functions) and writes `assets/data/algo/<isa>.json`:
+`helpers_docs/algo_sources.py` (called by `gen_mipp_docs.py --only explorer`, after `gen_mipp_headers.py`) splits the C headers of each ISA (`include/mipp/internal/simd_ext/<isa>/c/`, `include/mipp/c/scalar/` for the scalar ISA) into top-level symbols (macros, types, functions) and writes `assets/data/algo/<isa>.json`:
 
 | Key | Content |
 | :--- | :--- |
 | `symbols` | For each name, its definitions: `kind`, exact `code` (with its `// Level N` comment), `cond` (the `#if` conditions under which it is defined) and `deps` (the other symbols it uses). |
-| `imports` | The tables it uses: `scalar` (fallbacks), the parent ISA (`sse` for the AVX half-vectors), `interface` (the shared macros of `interfaces/c/common.h`, such as `MIPP_LMUL_STRIDE`). |
+| `imports` | The tables it uses: `scalar` (fallbacks), the parent ISA (`sse` for the AVX half-vectors), `interface` (the shared macros of `mipp/c/common.h`, such as `MIPP_LMUL_STRIDE`). |
 | `includes` | The system headers of the ISA (`<immintrin.h>`, ...). |
-| `cpp` | For each C function, the call of the C++ Functional API that wraps it (`mipp_avx_add_float32_maskm_m1` -> `add<M, float32_t, 1>`), read from the generated C++ wrappers. |
+| `cpp` | For each C function, the call of the C++ Functional API that wraps it (`mipp_avx_add_float32_maskm_m1` -> `add<M, float32_t, 1>`), read from the generated C++ wrappers (`simd_ext/<isa>/cpp/`, `mipp/cpp/scalar/`). |
 
-`index.json` also holds the ISA selection logic of `interfaces/c/common.h` (`MIPP_AVX`, `MIPP_BW`, ...). A table weighs 17 to 35 MB (0.9 to 1.6 MB with gzip); the modal loads the tables of an ISA when it shows this ISA, all at once, with a progress bar. The size of each table is in `index.json`: the bar counts the bytes once decoded (`algoLoadProgress()`), so it is exact even when the server compresses them.
+`index.json` also holds the ISA selection logic of `mipp/c/common.h` (`MIPP_AVX`, `MIPP_BW`, ...). A table weighs 17 to 35 MB (0.9 to 1.6 MB with gzip); the modal loads the tables of an ISA when it shows this ISA, all at once, with a progress bar. The size of each table is in `index.json`: the bar counts the bytes once decoded (`algoLoadProgress()`), so it is exact even when the server compresses them.
 
 #### Assembly
 

@@ -9,7 +9,7 @@ This page describes how `gen_mipp_tests.py` turns the function registry and the 
 Every generated test compares the API under test with the **scalar reference** on the same random inputs:
 
 1. fill the input arrays with random values, in the domain given by `tests_specs.json`;
-2. load them into the registers of the selected ISA, and into the registers of the scalar ISA (`mipp_scalar_*` in C, `mipp::ISA::SCALAR` in C++), whose functions come from its public headers (`mipp/{c,cpp,obj}/scalar/fun/...`);
+2. load them into the registers of the selected ISA, and into the registers of the scalar ISA (`mipp_scalar_*` in C, `mipp::ISA::SCALAR` in C++), whose functions come from its public headers (`mipp/{c,cpp}/scalar/fun/...`);
 3. call the function on both;
 4. compare the results lane by lane: exactly, or within a tolerance for the floating-point functions.
 
@@ -27,7 +27,7 @@ The input and output arrays are aligned on 64 bytes, the size of the largest reg
 | :--- | :--- | :--- |
 | C | `c/<category>/<m0\|m1\|m2\|m4\|m8\|d2>/<unmasked\|maskm\|maskz\|masks>/<function>.cpp` | One file per function, LMUL and mask variant; one test function per datatype. `m0` is LMUL 0, which calls the names without suffix (`mipp_add_float32`), and `m1` calls the `_m1` names. |
 | C++ Functional | `cpp/<category>/<function>.cpp` | One file per function: one template test (`<VARIANT, T, LMUL>`), instantiated in nested `SECTION`s for each mask variant, datatype and LMUL. |
-| C++ Object | `obj/<category>/<function>.cpp` | Same structure, with `mipp::Vd` and `mipp::Vm`. The reference is the Object API itself, on the classes of the scalar ISA (`mipp::Vd<T, LMUL, mipp::ISA::SCALAR>`): its calls are written as the tested ones (`mipp::permute<mipp::M>(sm, sa, si)`), the type, the LMUL and the ISA being deduced from the classes, so every function is also tested on an ISA that is not the target. Where the tested call is an operator, the reference calls the named function. An error common to the Object functions of every ISA is on both sides, so these tests do not see it. |
+| C++ Object | `obj/<category>/<function>.cpp` | Same structure, with `mipp::Vd` and `mipp::Vm`, and the same headers (`mipp/cpp/...`), which give both C++ APIs. The reference is the Object API itself, on the classes of the scalar ISA (`mipp::Vd<T, LMUL, mipp::ISA::SCALAR>`): its calls are written as the tested ones (`mipp::permute<mipp::M>(sm, sa, si)`), the type, the LMUL and the ISA being deduced from the classes, so every function is also tested on an ISA that is not the target. Where the tested call is an operator, the reference calls the named function. An error common to the Object functions of every ISA is on both sides, so these tests do not see it. |
 
 `--lmul`, `--ldiv` and `--mask-kind` restrict the generated combinations; a function is only tested for the mask variants of its `variants`. `tests/CMakeLists.txt` compiles every `.cpp` found under `tests/src/`, with the helpers of `tests/src/utils/` (random generators, overflow checks, `abs_diff`).
 
@@ -37,7 +37,7 @@ The input and output arrays are aligned on 64 bytes, the size of the largest reg
 | :--- | :--- |
 | `complex.cpp` | Special values of the complex functions (a zero or an infinite part), that the random inputs do not draw. |
 | `forms.cpp` | The [scalar forms](../../user/scalar_forms.md) not covered by the generated tests: the C aliases of the base form `vv`, and the C++ overloads of the base function. |
-| `isa_headers.cpp` | The public headers of an ISA that is not the target (`mipp/{c,cpp,obj}/<isa>/...`): the scalar ISA on every target, NEON on SVE, and on AVX-512 and AVX the ISA below, whose registers are the half-vectors of the target (same functions; `combine`, `wcvt` and `gather` give a register of the target). The tests of the ISAs other than the scalar one are compiled when `MIPP_MULTI_ISA_HEADERS` is defined (headers generated with `--multi-isa-headers`). |
+| `isa_headers.cpp` | The public headers of an ISA that is not the target (`mipp/{c,cpp}/<isa>/...`), in the three APIs: the scalar ISA on every target, NEON on SVE, and on AVX-512 and AVX the ISA below, whose registers are the half-vectors of the target (same functions; `combine`, `wcvt` and `gather` give a register of the target). The tests of the ISAs other than the scalar one are compiled when `MIPP_MULTI_ISA_HEADERS` is defined (headers generated with `--multi-isa-headers`). |
 | `immediates.cpp` | The immediate versions (`codegen/imm.py`): for every value of the integer argument, the call with a constant, the C++ templates `f<S>(...)` and the call with a variable give the same lanes. |
 | `members.cpp` | The members of `Vd` and `Vm` that call a function (`lo()`, `hi()`, `combine()`, `operator[]`, the constructors and assignments from a pointer, a scalar or an array of `bool`): the generated tests of the Object API call the free functions. |
 | `patterns.cpp` | The compile-time permutations `permute<P>` and `permute2<P>` (C++17, `mipp/cpp/patterns.hpp`). |

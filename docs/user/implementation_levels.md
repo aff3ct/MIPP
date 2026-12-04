@@ -47,7 +47,7 @@ Because all MIPP functions are inline (`static inline` in C, `inline` in C++), t
 Users can inspect the implementation level of any function through two mechanisms:
 
 ### 2.1. Header Comments
-Every generated implementation in `include/mipp/internal/simd_ext/<isa>/c/functions/<category>/...` contains an explicit comment declaring its level (the short names without the `_m1` suffix are aliases of these functions):
+Every generated implementation in `include/mipp/internal/simd_ext/<isa>/c/functions/<category>/...` (`include/mipp/c/scalar/fun/...` for the scalar ISA) contains an explicit comment declaring its level (the short names without the `_m1` suffix are aliases of these functions):
 
 <!-- not-compiled: example of generated code (include/mipp/internal/), not user code -->
 

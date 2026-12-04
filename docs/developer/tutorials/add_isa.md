@@ -78,7 +78,7 @@ The `...` stands for the nine other datatypes: the descriptor must have an entry
 | Field | Use |
 | :--- | :--- |
 | `name` | ISA name, equal to the directory name. |
-| `define` | Compiler condition that selects the ISA, written in `include/mipp/internal/interfaces/c/common.h`. |
+| `define` | Compiler condition that selects the ISA, written in `include/mipp/c/common.h`. |
 | `datatypes` | One entry per datatype, for all 10 datatypes: register type `reg`, mask type `msk`, intrinsic suffixes `data_ext*`, pointer type `to_ptr`. A datatype without native instructions still needs an entry (its register type); its functions are then generated at <span class="mipp-isa-badge lvl-2">L2</span> or <span class="mipp-isa-badge lvl-3">L3</span>. The templates read these fields as `isa_dt_par.*`. |
 | `prefix` | Intrinsic prefix, read by the templates as `isa.prefix`. |
 | `size` | Register width in bits. |
@@ -102,14 +102,14 @@ The other fields (hardware masks, scalable layouts, ...) are described in [ISA D
 `--simd-ext` restricts the generation to the listed ISAs, plus their `sub_isa` chain and the scalar target. The generator derives from the new directory:
 
 - the `myisa` layer and the `--layers myisa` value;
-- the detection block in `common.h`:
+- the detection block in `mipp/c/common.h`:
   ```c
   #elif defined(__MY_ISA__)
   #define MIPP_MYISA
   ```
   followed by the `mipp_definitions`;
 - the `ISA::MYISA` value of the C++ `mipp::ISA` enum, and `DEFAULT_ISA == ISA::MYISA` when the ISA is selected;
-- the C++ Functional and C++ Object functions of the ISA (`simd_ext/myisa/cpp/`, `simd_ext/myisa/obj/`), and, with `--multi-isa-headers`, its public headers `mipp/{c,cpp,obj}/myisa/...` ([Headers & Dependencies](../internals/header_layout.md)): they can be included when the target is `myisa`, or an ISA whose `sub_isa` chain contains it;
+- the C++ Functional and C++ Object functions of the ISA (`mipp/internal/simd_ext/myisa/cpp/`, the Object functions after the C++ Functional ones in each header), and, with `--multi-isa-headers`, its public headers `mipp/{c,cpp}/myisa/...` ([Headers & Dependencies](../internals/header_layout.md)): they can be included when the target is `myisa`, or an ISA whose `sub_isa` chain contains it;
 - the `mipp_info()` report (`My ISA`).
 
 The `mipp::ISA` enum lists every directory of `simd_ext/`, whatever the `--simd-ext` value.

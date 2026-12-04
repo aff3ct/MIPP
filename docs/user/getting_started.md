@@ -34,15 +34,15 @@ The generated `include/` directory at the root of the repository is then ready t
 
 ### Which Header to Include
 
-Each API has a single umbrella header that brings every MIPP function into scope:
+One umbrella header brings every MIPP function into scope, `<mipp.h>` for the C API and `<mipp.hpp>` for the two C++ APIs:
 
 | Header File | API | Description |
 | :--- | :--- | :--- |
 | `<mipp.h>` | **C API** | C11 function prototypes with explicit type suffixes (e.g., `mipp_add_float32(vd0, vd1)`). |
 | `<mipp.hpp>` | **C++ Functional API** | Overloaded functions under namespace `mipp::` (e.g., `mipp::add(vd0, vd1)`). |
-| `<mipp_obj.hpp>` | **C++ Object API** | Expressive `mipp::Vd<T, LMUL>` and `mipp::Vm<T, LMUL>` classes with operator overloading (`+`, `-`, `*`, `==`, ...) and free functions. |
+| `<mipp.hpp>` | **C++ Object API** | Expressive `mipp::Vd<T, LMUL>` and `mipp::Vm<T, LMUL>` classes with operator overloading (`+`, `-`, `*`, `==`, ...) and free functions. |
 
-This is the simplest way to start. For larger projects, you can include only the functions you use (`<mipp/obj/fun/add.hpp>`), or even a single masking variant and LMUL (`<mipp/obj/fun/m/m2/add.hpp>`), which makes compilation 2× to 4× faster: see [Headers & Compile Time](headers_and_compile_time.md).
+This is the simplest way to start. For larger projects, you can include only the functions you use (`<mipp/cpp/fun/add.hpp>`), or even a single masking variant and LMUL (`<mipp/cpp/fun/m/m2/add.hpp>`), which makes compilation 2× to 4× faster: see [Headers & Compile Time](headers_and_compile_time.md).
 
 Every public name starts with `mipp` (`mipp_add_float32`, `mipp::add`, `MIPP_N_FLOAT32`), except the C register types (`vd_float32_t`, `vm_float32_t`) and the C typedefs `float32_t` and `float64_t`. In C++, a shorter prefix is a namespace alias in your own code: with `namespace mi = mipp;`, write `mi::add(a, b)` or `mi::Vd<float>`. MIPP does not shorten its prefix itself, since a two-letter prefix would collide with other libraries in C (`mi_` is the one of mimalloc): see [Naming Conventions](../developer/reference/naming.md).
 
@@ -129,7 +129,7 @@ The three programs are also in the repository (`examples/doc/getting_started/c.c
 
 ## 4. Architecture Introspection (`mipp_info`)
 
-You can call `mipp_info()` at runtime to print the detected OS, compiler, active SIMD extension, and vector register bitwidth to `stdout` (`mipp::info()` in the C++ APIs, from `mipp.hpp` or `mipp_obj.hpp`):
+You can call `mipp_info()` at runtime to print the detected OS, compiler, active SIMD extension, and vector register bitwidth to `stdout` (`mipp::info()` in the C++ APIs, from `mipp.hpp`):
 
 ```c
 --8<-- "examples/doc/getting_started/c_info.c"

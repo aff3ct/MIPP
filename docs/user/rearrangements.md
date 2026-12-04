@@ -261,7 +261,7 @@ In C, there is a function per datatype and LMUL: `mipp_transpose_float32(t)`, `m
 
 Both are log2(K) steps of K / 2 `ziplo` / `ziphi` (`_b128` for `transpose_b128`), K log2(K) rearrangements: the usual transpositions of SSE, NEON, SVE and AVX-512 (8 `unpcklps` / `zip1`... for 4 × 4 `float32`). On AVX, where `ziplo` crosses the two blocks of 128 bits, `transpose` applies `transpose_b128` to each half of the rows, then exchanges the halves of the registers (`lo`, `hi`, `combine`): 24 rearrangements for 8 × 8 `float32` with AVX2 and Clang (`unpcklps`, `unpckhps`, `vperm2f128`, `vinsertf128`), as MIPPv1, against 48 with `ziplo` and `ziphi`. The arrays grow with the number of lanes: from 32 registers or so (`int8` on AVX2, `int16` on AVX-512), they do not fit in the register file and live in memory.
 
-The transpositions are written once, on top of the generated functions: they are in `mipp/c/transpose.h`, `mipp/cpp/transpose.hpp` and `mipp/obj/transpose.hpp`, included by `mipp.h`, `mipp.hpp` and `mipp_obj.hpp` but not by the [per-function headers](headers_and_compile_time.md).
+The transpositions are written once, on top of the generated functions: they are in `mipp/c/transpose.h` and `mipp/cpp/transpose.hpp` (both C++ APIs), included by `mipp.h` and `mipp.hpp` but not by the [per-function headers](headers_and_compile_time.md).
 
 ---
 
@@ -272,7 +272,7 @@ With C++17, `mipp::permute<P>(a)` and `mipp::permute2<P>(a, b)` take the indices
 - a pattern of a named rearrangement is replaced by its function: `reverse`, `rotate`, `bcast`, `slideup`, `slidedown`, `swap2`, `dupeven`, `dupodd` for one register; `slide`, `ziplo`, `ziphi`, `unziplo`, `unziphi` for two registers (and `permute` when all the indices of `permute2` are in one register);
 - the other patterns are a `permute` / `permute2` with a constant table of indices, then a `select` for the zeros; with 8-bit elements and more than 256 lanes (or 128 for `permute2`), through memory.
 
-An index out of `[-1, n)` (`[-1, 2n)` for `permute2`) is a compilation error. The patterns are an option of C++17: the C++11 API has the functions with indices in a register ([§5](#5-permutations)). They are in `mipp/cpp/patterns.hpp` and `mipp/obj/patterns.hpp`, included by `mipp.hpp` and `mipp_obj.hpp` but not by the [per-function headers](headers_and_compile_time.md): they pull about twenty functions, fifteen of them rearrangements.
+An index out of `[-1, n)` (`[-1, 2n)` for `permute2`) is a compilation error. The patterns are an option of C++17: the C++11 API has the functions with indices in a register ([§5](#5-permutations)). They are in `mipp/cpp/patterns.hpp` (both C++ APIs), included by `mipp.hpp` but not by the [per-function headers](headers_and_compile_time.md): they pull about twenty functions, fifteen of them rearrangements.
 
 === "C++ Functional API"
 
