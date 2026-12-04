@@ -48,8 +48,8 @@ All the commands of this guide assume that you are in `generator/` with this env
 ### 3.1. Headers
 
 ```bash
-./gen_mipp_headers.py                        # all ISAs, fine-grained headers
-./gen_mipp_headers.py --multi-isa-headers    # with the public headers of each ISA (as in the CI)
+./gen_mipp_headers.py                        # all ISAs, fine-grained headers (as in the CI)
+./gen_mipp_headers.py --multi-isa-headers    # with the public headers of each ISA
 ./gen_mipp_headers.py --granularity coarse   # only the coarse headers
 ./gen_mipp_headers.py --simd-ext neon        # only NEON (plus the scalar fallback)
 ```

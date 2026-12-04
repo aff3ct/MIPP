@@ -12,7 +12,7 @@ Every push runs the whole pipeline.
 
 | Stage | Job | What it does |
 | :--- | :--- | :--- |
-| `generation` | `generation-headers` | `./gen_mipp_headers.py --simd-ext sse avx avx512 rvv neon scalar sve --granularity fine --multi-isa-headers` (the granularity comes from the `MIPP_GRANULARITY` variable), then `tar -czf include.tar.gz include`: the artifact is this archive, that the jobs which need the headers extract in their `before_script`. GitLab zips the artifacts file by file, and the tree of small headers is then too large to upload. |
+| `generation` | `generation-headers` | `./gen_mipp_headers.py --simd-ext sse avx avx512 rvv neon scalar sve --granularity fine` (the granularity comes from the `MIPP_GRANULARITY` variable), then `tar -czf include.tar.gz include`: the artifact is this archive, that the jobs which need the headers extract in their `before_script`. GitLab zips the artifacts file by file, and the tree of small headers is then too large to upload. |
 | | `generation-tests` | `./gen_mipp_tests.py obj --lmul 0 8 --ldiv 2 --mask-kind unmasked maskm maskz masks`: the C++ Object tests, for the base registers, LMUL 8 and the half-vectors. |
 | | `generation-docs` | `./gen_mipp_headers.py --granularity fine`, then `./gen_mipp_docs.py` (the headers are read by the Algorithm modal of the API Explorer), with a wasi-sdk (cached, in `WASI_SDK_PATH`) for the scalar simulator of the API Explorer. |
 | `analysis` | `analysis-cppcheck` | `ci/analysis-cppcheck.sh` on the generated headers, each one checked alone (no `-I`), except the public headers of each ISA (`mipp/{c,cpp,obj}/<isa>/`, only `#include` lines). `missingInclude` is suppressed (cppcheck does not end with one such message per include of hundreds of thousands of headers), as the `#error` of the guards `require_<isa>.h`; the job fails beyond 6 errors. |
@@ -52,7 +52,7 @@ The workflow runs on pushes and pull requests to `develop`, on `v*` tags, and ma
 
 | Job | When | What it does |
 | :--- | :--- | :--- |
-| `generation` | always | Same generation as GitLab: headers (`--simd-ext sse avx avx512 rvv neon scalar sve --granularity fine --multi-isa-headers`), C++ Object tests and documentation pages (with a cached wasi-sdk for the scalar simulator), with Python 3.14. The outputs are uploaded as artifacts (`mipp-headers`, `mipp-tests`, `mipp-docs`), kept 7 days. |
+| `generation` | always | Same generation as GitLab: headers (`--simd-ext sse avx avx512 rvv neon scalar sve --granularity fine`), C++ Object tests and documentation pages (with a cached wasi-sdk for the scalar simulator), with Python 3.14. The outputs are uploaded as artifacts (`mipp-headers`, `mipp-tests`, `mipp-docs`), kept 7 days. |
 | `deploy-docs` | `v*` tags | Downloads `mipp-docs`, runs `mkdocs build --clean --strict` and deploys the site to GitHub Pages. |
 | `release` | `v*` tags | Downloads `mipp-headers`, packs `include/` into `mipp-<tag>-headers.zip` and `.tar.gz`, and creates the GitHub release ([Release](release.md)). |
 
