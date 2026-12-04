@@ -562,9 +562,9 @@ def build_arg_parser():
         ),
     )
     set_examples(parser, [
-        ("./gen_mipp_headers.py", "every ISA, fine granularity"),
+        ("./gen_mipp_headers.py", "every ISA, fine granularity (as in the CI)"),
         ("./gen_mipp_headers.py --granularity coarse", "every ISA, coarse granularity"),
-        ("./gen_mipp_headers.py --multi-isa-headers", "with the public headers of each ISA (as in the CI)"),
+        ("./gen_mipp_headers.py --multi-isa-headers", "with the public headers of each ISA"),
         ("./gen_mipp_headers.py --simd-ext neon --audit none", "NEON and scalar only, no audit"),
         ("./gen_mipp_headers.py --layers neon --no-clean", "regenerate the NEON layer in place"),
     ])

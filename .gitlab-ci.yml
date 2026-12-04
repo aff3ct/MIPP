@@ -45,7 +45,7 @@ generation-headers:
     - python3 -m venv .venv
     - source .venv/bin/activate
     - pip3 install -r requirements.txt
-    - ./gen_mipp_headers.py --simd-ext sse avx avx512 rvv neon scalar sve --granularity ${MIPP_GRANULARITY:-fine} --multi-isa-headers
+    - ./gen_mipp_headers.py --simd-ext sse avx avx512 rvv neon scalar sve --granularity ${MIPP_GRANULARITY:-fine}
     # one compressed archive instead of the 'include/' tree: GitLab zips the artifacts file by file, and the hundreds of
     # thousands of small headers are then too large to upload (413 Request Entity Too Large); the jobs that need the
     # headers extract it ('tar -xzf include.tar.gz' in their 'before_script')
