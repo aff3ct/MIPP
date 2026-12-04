@@ -109,7 +109,7 @@ The other fields (hardware masks, scalable layouts, ...) are described in [ISA D
   ```
   followed by the `mipp_definitions`;
 - the `ISA::MYISA` value of the C++ `mipp::ISA` enum, and `DEFAULT_ISA == ISA::MYISA` when the ISA is selected;
-- the C++ Functional and C++ Object functions of the ISA (`mipp/internal/simd_ext/myisa/cpp/`, the Object functions after the C++ Functional ones in each header), and, with `--multi-isa-headers`, its public headers `mipp/{c,cpp}/myisa/...` ([Headers & Dependencies](../internals/header_layout.md)): they can be included when the target is `myisa`, or an ISA whose `sub_isa` chain contains it;
+- the C++ Functional and C++ Object functions of the ISA, written in `mipp/internal/simd_ext/myisa/cpp/` (the Object functions after the C++ Functional ones in each header), then pasted in the `myisa` blocks of `mipp/cpp/fun/...` ([Header Layout](../internals/header_layout.md#5-isa-dispatch)), and, with `--multi-isa-headers`, its public headers `mipp/{c,cpp}/myisa/...` ([Headers & Dependencies](../internals/header_layout.md)): they can be included when the target is `myisa`, or an ISA whose `sub_isa` chain contains it;
 - the `mipp_info()` report (`My ISA`).
 
 The `mipp::ISA` enum lists every directory of `simd_ext/`, whatever the `--simd-ext` value.
