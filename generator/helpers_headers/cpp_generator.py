@@ -109,7 +109,7 @@ namespace mipp
     # sizes: each ISA specializes them in its common.hpp; the primary templates are only instantiated when the ISA has
     # no such register, or when its headers are not included (another ISA than the target: mipp/cpp/<isa>/...)
     missing = ("the headers of this ISA are not included: the target includes its own ones, another ISA needs its "
-               "public headers (<mipp/cpp/<isa>/...>, <mipp/obj/<isa>/...>)")
+               "public headers (<mipp/cpp/<isa>/...>)")
     print("template<typename T, int LMUL=1, ISA ISA_TYPE=DEFAULT_ISA> constexpr uint32_t N()"
           "{ static_assert(details::no_register<T, LMUL, ISA_TYPE>::value, \"MIPP: mipp::N<T, LMUL, ISA>(): no register "
           f"of this datatype and LMUL on this ISA, or {missing}\"); return 0; }}", file=file_common_enum)

@@ -1,6 +1,6 @@
 #pragma once
 // MIPP transpositions of the C++ Object API: `transpose(t)` and `transpose_b128(t)` on an array of Vd registers,
-// after the ones on the vd registers in mipp/cpp/transpose.hpp (gen_mipp_headers.py appends this part). T and LMUL
+// after the ones on the vd registers in mipp/cpp/transpose.hpp (utils_generator.py appends this part). T and LMUL
 // are deduced from the array.
 // Generated from generator/helpers_headers/templates/mipp_obj_transpose.tpl.hpp (utils_generator.py).
 

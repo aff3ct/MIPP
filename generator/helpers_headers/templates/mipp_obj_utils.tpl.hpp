@@ -1,7 +1,7 @@
 #pragma once
 // MIPP utilities of the C++ Object API: printing (operator<<) and generic reductions of
 // a register or of an array with any associative operation (MIPPv1 `Reduction<T, OP>`), after the utilities of the
-// C++ Functional API in mipp/cpp/utils.hpp (gen_mipp_headers.py appends this part).
+// C++ Functional API in mipp/cpp/utils.hpp (utils_generator.py appends this part).
 // Generated from generator/helpers_headers/templates/mipp_obj_utils.tpl.hpp (utils_generator.py).
 
 #include <cstddef>
