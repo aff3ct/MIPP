@@ -25,7 +25,7 @@
           "template <ISA ISA_TYPE = DEFAULT_ISA> bool is_aligned(const void* p);"
         ]
       },
-      "headers": {"c99": "mipp/c/utils.h", "cpp": "mipp/cpp/utils.hpp", "obj": "mipp/obj/utils.hpp"},
+      "headers": {"c99": "mipp/c/utils.h", "cpp": "mipp/cpp/utils.hpp", "obj": "mipp/cpp/utils.hpp"},
       "doc": "user/memory_and_alignment.md#12-allocating-aligned-memory"
     },
     {
@@ -43,7 +43,7 @@
           "template <typename T, ISA ISA_TYPE = DEFAULT_ISA> using vector = std::vector<T, allocator<T, ISA_TYPE>>;"
         ]
       },
-      "headers": {"cpp": "mipp/cpp/utils.hpp", "obj": "mipp/obj/utils.hpp"},
+      "headers": {"cpp": "mipp/cpp/utils.hpp", "obj": "mipp/cpp/utils.hpp"},
       "doc": "user/memory_and_alignment.md#12-allocating-aligned-memory"
     },
     {
@@ -64,7 +64,7 @@
           "template <ISA ISA_TYPE = DEFAULT_ISA> void prefetchw(const void* p);"
         ]
       },
-      "headers": {"c99": "mipp/c/utils.h", "cpp": "mipp/cpp/utils.hpp", "obj": "mipp/obj/utils.hpp"},
+      "headers": {"c99": "mipp/c/utils.h", "cpp": "mipp/cpp/utils.hpp", "obj": "mipp/cpp/utils.hpp"},
       "doc": "user/memory_and_alignment.md#23-non-temporal-stores-prefetch"
     },
     {
@@ -82,7 +82,7 @@
           "template <ISA ISA_TYPE = DEFAULT_ISA> void storent_fence();"
         ]
       },
-      "headers": {"c99": "mipp/c/utils.h", "cpp": "mipp/cpp/utils.hpp", "obj": "mipp/obj/utils.hpp"},
+      "headers": {"c99": "mipp/c/utils.h", "cpp": "mipp/cpp/utils.hpp", "obj": "mipp/cpp/utils.hpp"},
       "doc": "user/memory_and_alignment.md#23-non-temporal-stores-prefetch"
     },
     {
@@ -105,7 +105,7 @@
           "template <typename T, int LMUL, ISA ISA_TYPE> std::ostream& operator<<(std::ostream& os, const Vm<T, LMUL, ISA_TYPE>& m);"
         ]
       },
-      "headers": {"c99": "mipp/c/utils.h", "cpp": "mipp/cpp/utils.hpp", "obj": "mipp/obj/utils.hpp"},
+      "headers": {"c99": "mipp/c/utils.h", "cpp": "mipp/cpp/utils.hpp", "obj": "mipp/cpp/utils.hpp"},
       "doc": "user/programming_model.md#45-printing-and-generic-reductions"
     },
     {
@@ -121,7 +121,7 @@
           "struct op::add; // and mul, min, max, andb, orb, xorb"
         ]
       },
-      "headers": {"obj": "mipp/obj/utils.hpp"},
+      "headers": {"obj": "mipp/cpp/utils.hpp"},
       "doc": "user/programming_model.md#45-printing-and-generic-reductions"
     },
     {
@@ -139,7 +139,7 @@
           "template <typename T, int LMUL> void transpose(Vd<T, LMUL> (&t)[Vd<T, LMUL>::N()]);"
         ]
       },
-      "headers": {"c99": "mipp/c/transpose.h", "cpp": "mipp/cpp/transpose.hpp", "obj": "mipp/obj/transpose.hpp"},
+      "headers": {"c99": "mipp/c/transpose.h", "cpp": "mipp/cpp/transpose.hpp", "obj": "mipp/cpp/transpose.hpp"},
       "doc": "user/rearrangements.md#7-transpositions"
     },
     {
@@ -157,7 +157,7 @@
           "template <typename T, int LMUL> void transpose_b128(Vd<T, LMUL> (&t)[16 / sizeof(T)]);"
         ]
       },
-      "headers": {"c99": "mipp/c/transpose.h", "cpp": "mipp/cpp/transpose.hpp", "obj": "mipp/obj/transpose.hpp"},
+      "headers": {"c99": "mipp/c/transpose.h", "cpp": "mipp/cpp/transpose.hpp", "obj": "mipp/cpp/transpose.hpp"},
       "doc": "user/rearrangements.md#7-transpositions"
     },
     {
@@ -175,7 +175,7 @@
           "template <typename P, typename T, int LMUL> Vd<T, LMUL> permute2(const Vd<T, LMUL>& vd0, const Vd<T, LMUL>& vd1);"
         ]
       },
-      "headers": {"cpp": "mipp/cpp/patterns.hpp", "obj": "mipp/obj/patterns.hpp"},
+      "headers": {"cpp": "mipp/cpp/patterns.hpp", "obj": "mipp/cpp/patterns.hpp"},
       "doc": "user/rearrangements.md#8-patterns-known-at-compile-time-c17"
     },
     {
@@ -187,7 +187,7 @@
         "cpp": ["template <ISA ISA_TYPE = DEFAULT_ISA> void info();"],
         "obj": ["template <ISA ISA_TYPE = DEFAULT_ISA> void info();"]
       },
-      "headers": {"c99": "mipp.h", "cpp": "mipp.hpp", "obj": "mipp_obj.hpp"},
+      "headers": {"c99": "mipp.h", "cpp": "mipp.hpp", "obj": "mipp.hpp"},
       "doc": "user/getting_started.md#4-architecture-introspection-mipp_info"
     }
   ]

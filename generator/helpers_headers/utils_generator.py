@@ -16,8 +16,11 @@ Utilities of the three APIs, written by hand in `templates/` and rendered here:
   in place on an array of registers (steps of ziplo/ziphi), one C function per datatype and LMUL. Only the global
   headers include them.
 
+The three headers of the C++ Object API are appended to the C++ ones by `publish_headers()` (gen_mipp_headers.py):
+the published tree has `mipp/cpp/{utils, patterns, transpose}.hpp` for both C++ APIs, and no `mipp/obj/`.
+
 These functions are not in the registry: they are not implemented per ISA, they are written once on top of the
-generated functions (storeu, tovd, combine, ziplo, ...). `mipp.h`, `mipp.hpp` and `mipp_obj.hpp` include them.
+generated functions (storeu, tovd, combine, ziplo, ...). `mipp.h` and `mipp.hpp` include them.
 The API Explorer lists them in the category `utilities` from `registry_utilities.json`: a new utility gets an
 entry there (signatures in the three APIs, header, section of the user documentation).
 """

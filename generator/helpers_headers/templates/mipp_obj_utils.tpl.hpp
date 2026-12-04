@@ -1,6 +1,7 @@
 #pragma once
 // MIPP utilities of the C++ Object API: printing (operator<<) and generic reductions of
-// a register or of an array with any associative operation (MIPPv1 `Reduction<T, OP>`).
+// a register or of an array with any associative operation (MIPPv1 `Reduction<T, OP>`), after the utilities of the
+// C++ Functional API in mipp/cpp/utils.hpp (gen_mipp_headers.py appends this part).
 // Generated from generator/helpers_headers/templates/mipp_obj_utils.tpl.hpp (utils_generator.py).
 
 #include <cstddef>
@@ -9,13 +10,13 @@
 
 #include "mipp/cpp/utils.hpp"
 #include "mipp/internal/interfaces/obj/common.hpp"
-#include "mipp/obj/fun/add.hpp"
-#include "mipp/obj/fun/mul.hpp"
-#include "mipp/obj/fun/min.hpp"
-#include "mipp/obj/fun/max.hpp"
-#include "mipp/obj/fun/andb.hpp"
-#include "mipp/obj/fun/orb.hpp"
-#include "mipp/obj/fun/xorb.hpp"
+#include "mipp/cpp/fun/add.hpp"
+#include "mipp/cpp/fun/mul.hpp"
+#include "mipp/cpp/fun/min.hpp"
+#include "mipp/cpp/fun/max.hpp"
+#include "mipp/cpp/fun/andb.hpp"
+#include "mipp/cpp/fun/orb.hpp"
+#include "mipp/cpp/fun/xorb.hpp"
 
 namespace mipp
 {
@@ -45,7 +46,7 @@ inline std::ostream& operator<<(std::ostream& os, const Vm<T, LMUL, ISA_TYPE>& m
 // ---------------------------------------------------------------------------------------------------------
 
 // The calls are unqualified: the argument-dependent lookup also finds, when the template is instantiated, the
-// functions of the registers of another ISA, whose headers are included after this one (mipp/obj/<isa>/...).
+// functions of the registers of another ISA, whose headers are included after this one (mipp/cpp/<isa>/...).
 namespace details
 {
 template <typename R> R op_add (const R& a, const R& b) { return add(a, b); }

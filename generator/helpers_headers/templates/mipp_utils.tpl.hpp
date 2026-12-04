@@ -136,7 +136,7 @@ inline void print_lanes(std::ostream& os, const T* p, const std::size_t n, const
 } // namespace details
 
 // The datatype and the LMUL of a register of the Functional API cannot be deduced: give them,
-// e.g. mipp::dump<float, 2>(r). The Object API has operator<< (mipp/obj/utils.hpp).
+// e.g. mipp::dump<float, 2>(r). The Object API has operator<< (mipp/cpp/utils.hpp).
 template <typename T, int LMUL = 1, ISA ISA_TYPE = DEFAULT_ISA>
 inline std::ostream& dump(const vd<T, LMUL, ISA_TYPE>& r, std::ostream& os = std::cout)
 {

@@ -1,6 +1,6 @@
 #pragma once
 // MIPP compile-time permutations of the C++ Object API (C++17): `permute<P>(r)` and `permute2<P>(a, b)` on the Vd
-// registers, see mipp/cpp/patterns.hpp. Included by mipp_obj.hpp, not by mipp/obj/utils.hpp.
+// registers, after the ones on the vd registers in mipp/cpp/patterns.hpp (gen_mipp_headers.py appends this part).
 // Generated from generator/helpers_headers/templates/mipp_obj_patterns.tpl.hpp (utils_generator.py).
 
 #if __cplusplus >= 201703L

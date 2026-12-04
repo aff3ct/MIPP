@@ -4,16 +4,14 @@ Generator of the C++ Object API (`Vd<T, LMUL, ISA_TYPE>` and `Vm<T, LMUL, ISA_TY
 1. `include/mipp/internal/interfaces/obj/common.hpp`: the `Vd` and `Vm` classes, the same for every ISA;
 2. `include/mipp/internal/simd_ext/<isa>/obj/functions/<cat>/<func>.hpp`: the free functions and the operators of
    each function on the registers of one ISA (namespace `mipp`), and in fine granularity the atoms
-   `functions/<cat>/<variant>/<lmul>/<func>.hpp` with their umbrella headers;
-3. `include/mipp/internal/interfaces/obj/functions/...`: the same headers for the target, which include the ones of
-   the target ISA;
-4. `include/mipp_obj.hpp`: the header of the whole API.
+   `functions/<cat>/<variant>/<lmul>/<func>.hpp` with their umbrella headers.
 
 The functions of an ISA include the C++ Functional header of that ISA that they call, first: their calls are
 qualified (`mipp::add(a.vd, b.vd)`), so they are bound to the overloads already declared.
 
-The public headers `include/mipp/obj/[<isa>/]{cat, fun}/...` are written by `generate_public_headers()` and
-`generate_isa_public_headers()` (gen_mipp_headers.py).
+These headers are not published as such: `publish_headers()` (gen_mipp_headers.py) appends each one to the C++
+Functional header of the same path and the `Vd` / `Vm` classes to `mipp/cpp/common.hpp`, so that the C++ headers
+(`mipp/cpp/...`, `mipp.hpp`) give both C++ APIs.
 """
 import os
 from dataclasses import dataclass
@@ -704,8 +702,8 @@ def generate_obj(include_manager, isa_list, output_dir="../include"):
     1. Generates interfaces/obj/common.hpp
     2. Generates the functions of each ISA, simd_ext/<isa>/obj/functions/<cat>/<func>.hpp (and, in fine granularity,
        their atoms and umbrellas)
-    3. Generates the functions of the target, interfaces/obj/functions/...: the ones of the target ISA
-    4. Generates mipp_obj.hpp including all modular components
+    The headers of each ISA are merged into the C++ Functional ones by gen_mipp_headers.publish_headers(): the
+    public headers mipp/cpp/... give both APIs.
 
     isa_list: configurations of the generated ISAs. The C++ Functional layer is generated before (generate_cpp).
     """
@@ -727,20 +725,6 @@ def generate_obj(include_manager, isa_list, output_dir="../include"):
             include_manager.generate_umbrella_headers(f"{isa_name}_obj")
         include_manager.close_layer_fds(f"{isa_name}_obj")
 
-    gen_isa_dispatch_headers(isas, include_manager, interfaces, "obj")
-    include_manager.close_layer_fds("obj")
-
-    # Generate top-level mipp_obj.hpp
-    obj_hpp_path = os.path.join(output_dir, "mipp_obj.hpp")
-    with open(obj_hpp_path, "w", encoding="utf-8") as f:
-        f.write("#pragma once\n\n")
-        f.write('#include "mipp.hpp"\n')
-        f.write('#include "mipp/internal/interfaces/obj/common.hpp"\n\n')
-        for cat in sorted(categories.keys()):
-            f.write(f'#include "mipp/obj/cat/{cat}.hpp"\n')
-        # hand-written utilities (operator<<, reduce): utils_generator.py
-        f.write('#include "mipp/obj/utils.hpp"\n')
-        # compile-time permutations of the Vd registers (C++17): utils_generator.py
-        f.write('#include "mipp/obj/patterns.hpp"\n')
-        # transpositions of an array of Vd registers: utils_generator.py
-        f.write('#include "mipp/obj/transpose.hpp"\n')
+    # No dispatch layer and no global header for the Object API: gen_mipp_headers.publish_headers() merges each
+    # header of simd_ext/<isa>/obj/ into the C++ Functional header of the same path, so that the public headers
+    # mipp/cpp/... (and mipp.hpp) give both APIs

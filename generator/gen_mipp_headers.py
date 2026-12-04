@@ -249,8 +249,6 @@ def generate_public_headers(output_dir="../include", granularity="coarse"):
     - include/mipp/c/fun/<func>.h
     - include/mipp/cpp/cat/<cat>.hpp
     - include/mipp/cpp/fun/<func>.hpp
-    - include/mipp/obj/cat/<cat>.hpp
-    - include/mipp/obj/fun/<func>.hpp
 
     In fine mode, additionally generates:
     - include/mipp/<wrapper>/cat/<v>/<l>/<cat>
@@ -265,10 +263,10 @@ def generate_public_headers(output_dir="../include", granularity="coarse"):
     def _get_supported_variants(f_name):
         return interfaces[f_name]["variants"].variants()
 
+    # the C++ Object API is in the C++ headers (publish_headers() merges its layers into the C++ Functional ones)
     wrappers_meta = [
         ("c", "h"),
         ("cpp", "hpp"),
-        ("obj", "hpp"),
     ]
 
     def _lmuls_of(f_name):
@@ -345,26 +343,9 @@ def generate_public_headers(output_dir="../include", granularity="coarse"):
         with open(os.path.join(func_cpp_dir, f"{fn}.hpp"), "w", encoding="utf-8") as f:
             f.write(f"#pragma once\n#include \"mipp/internal/interfaces/cpp/functions/{cat}/{fn}.hpp\"\n")
 
-        # mipp/obj/fun/<fn>.hpp
-        func_obj_dir = os.path.join(mipp_dir, "obj", "fun")
-        os.makedirs(func_obj_dir, exist_ok=True)
-        with open(os.path.join(func_obj_dir, f"{fn}.hpp"), "w", encoding="utf-8") as f:
-            if granularity == "fine":
-                # the obj body does not include the cpp umbrella in fine mode
-                f.write(f"#pragma once\n#include \"mipp/internal/interfaces/cpp/functions/{cat}/{fn}.hpp\"\n")
-                f.write(f"#include \"mipp/internal/interfaces/obj/functions/{cat}/{fn}.hpp\"\n")
-            else:
-                f.write(f"#pragma once\n#include \"mipp/internal/interfaces/obj/functions/{cat}/{fn}.hpp\"\n")
-
         if granularity == "fine":
             func_variants = _get_supported_variants(fn)
             func_lmuls = _lmuls_of(fn)
-
-            wrappers_meta = [
-                ("c", "h"),
-                ("cpp", "hpp"),
-                ("obj", "hpp"),
-            ]
 
             for w_name, ext in wrappers_meta:
                 # 2a. Atomic: fun/<v>/<l>/<fn>
@@ -429,25 +410,25 @@ def generate_isa_public_headers(isas, output_dir="../include", every_isa=False):
         # Guard: the ISA is the target, or the target is built on it (the scalar ISA is always allowed)
         require = f"mipp/c/require_{name}.h"
         if not every_isa and not isa.get("is_scalar", False):
-            for api in ("c", "cpp", "obj"):
+            for api in ("c", "cpp"):
                 shutil.rmtree(os.path.join(mipp_dir, api, name), ignore_errors=True)
             if os.path.exists(os.path.join(output_dir, require)):
                 os.remove(os.path.join(output_dir, require))
             continue
         targets = [name] + sorted(other for other, cfg in by_name.items() if name in built_on(cfg))
         guard = ("#pragma once\n"
-                 f"// Included by the public headers of {name.upper()} (<mipp/{{c,cpp,obj}}/{name}/...>).\n\n"
+                 f"// Included by the public headers of {name.upper()} (<mipp/{{c,cpp}}/{name}/...>).\n\n"
                  '#include "mipp/internal/interfaces/c/common.h"\n')
         if not isa.get("is_scalar", False):
             condition = " || ".join(f"defined(MIPP_{t.upper()})" for t in targets)
             guard += (f"\n#if !({condition})\n"
-                      f'#error "MIPP: the headers of <mipp/{{c,cpp,obj}}/{name}/...> need a target that has '
+                      f'#error "MIPP: the headers of <mipp/{{c,cpp}}/{name}/...> need a target that has '
                       f'{name.upper()}: {", ".join(t.upper() for t in targets)}."\n'
                       "#endif\n")
         with open(os.path.join(output_dir, require), "w", encoding="utf-8") as f:
             f.write(guard)
 
-        for api, ext in (("c", "h"), ("cpp", "hpp"), ("obj", "hpp")):
+        for api, ext in (("c", "h"), ("cpp", "hpp")):
             internal = f"mipp/internal/simd_ext/{name}/{api}/functions"
             root = os.path.join(output_dir, internal)
             # headers written by the layer of the ISA: "<category>/[<variant>/][<lmul>/]<function>.<ext>"
@@ -484,48 +465,99 @@ def generate_isa_public_headers(isas, output_dir="../include", every_isa=False):
                         write(os.path.join(mipp_dir, api, name, "cat", shape, f"{cat}.{ext}"), [require] + includes)
 
 
+def _merge_object_layer(output_dir, include_re):
+    """
+    The C++ Object API is in the C++ headers: each header of the Object layer of an ISA
+    (`mipp/internal/simd_ext/<isa>/obj/functions/...`) is appended to the C++ Functional header of the same path
+    (its own includes first, without the one of that header); the headers that only include other headers (the
+    umbrellas) are dropped, as their C++ twins include the same functions. The common header of the Object API (the
+    Vd and Vm classes) is appended to the one of the C++ Functional API, and the Object utilities to the C++ ones
+    (`mipp/obj/{utils, patterns, transpose}.hpp` to `mipp/cpp/...`). `mipp/obj/` and `mipp_obj.hpp` are removed.
+    """
+    def append(src, dst):
+        """Appends `src` to `dst` (or moves it when `dst` does not exist), without its `#pragma once` and without the
+        include of `dst`; nothing for a header that only includes other headers."""
+        dst_inc = os.path.relpath(dst, output_dir).replace(os.sep, "/")
+        with open(src, encoding="utf-8") as f:
+            lines = f.read().split("\n")
+        code = [l for l in lines if l.strip() and not l.strip().startswith(("#pragma once", "#include", "//"))]
+        if code:
+            keep = [l for l in lines if l.strip() != "#pragma once"
+                    and not ((m := include_re.match(l)) and m.group(1).replace("/obj/", "/cpp/") == dst_inc)]
+            if os.path.exists(dst):
+                with open(dst, encoding="utf-8") as f:
+                    text = f.read()
+                text = text.rstrip("\n") + "\n\n// C++ Object API\n" + "\n".join(keep).strip("\n") + "\n"
+            else:
+                text = "#pragma once\n" + "\n".join(keep)
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            with open(dst, "w", encoding="utf-8", newline="") as f:
+                f.write(text)
+        os.remove(src)
+
+    simd_ext = os.path.join(output_dir, "mipp", "internal", "simd_ext")
+    for isa in sorted(os.listdir(simd_ext)) if os.path.isdir(simd_ext) else []:
+        obj_root = os.path.join(simd_ext, isa, "obj")
+        for dirpath, _, files in os.walk(obj_root):
+            for file in files:
+                src = os.path.join(dirpath, file)
+                append(src, os.path.join(simd_ext, isa, "cpp", os.path.relpath(src, obj_root)))
+        shutil.rmtree(obj_root, ignore_errors=True)
+    interfaces = os.path.join(output_dir, "mipp", "internal", "interfaces")
+    if os.path.exists(os.path.join(interfaces, "obj", "common.hpp")):
+        append(os.path.join(interfaces, "obj", "common.hpp"), os.path.join(interfaces, "cpp", "common.hpp"))
+    shutil.rmtree(os.path.join(interfaces, "obj"), ignore_errors=True)
+    for util in ("utils", "patterns", "transpose"):
+        src = os.path.join(output_dir, "mipp", "obj", f"{util}.hpp")
+        if os.path.exists(src):
+            append(src, os.path.join(output_dir, "mipp", "cpp", f"{util}.hpp"))
+    shutil.rmtree(os.path.join(output_dir, "mipp", "obj"), ignore_errors=True)
+    if os.path.exists(os.path.join(output_dir, "mipp_obj.hpp")):
+        os.remove(os.path.join(output_dir, "mipp_obj.hpp"))
+
+
 def publish_headers(output_dir="../include"):
     """
     Final layout of the generated tree, once every header is written (also by a partial generation with
-    `--no-clean`): the headers that the generators write in `mipp/internal/` but that are public, or that have a
-    shorter path, are moved, without forwarding header, and the includes of the whole tree follow.
+    `--no-clean`): the layers of the C++ Object API are merged into the C++ ones (`_merge_object_layer()`), the
+    headers that the generators write in `mipp/internal/` but that are public, or that have a shorter path, are
+    moved, without forwarding header, and the includes of the whole tree follow.
 
-    - The interface headers: `mipp/internal/interfaces/{c, cpp, obj}/functions/<category>/<rest>` become
-      `mipp/{c, cpp, obj}/fun/<rest>` (the dispatch to the target; `<rest>`: `[<variant>/][<lmul>/]<function>`), and
-      their common headers `mipp/{c, cpp, obj}/common.h(pp)`.
-    - The headers of the functions of the scalar ISA: `mipp/internal/simd_ext/scalar/{c, cpp, obj}/functions/<category>/<rest>`
-      become `mipp/{c, cpp, obj}/scalar/fun/<rest>`, with the guard `mipp/c/require_scalar.h` (the ISA detection of
-      the common header), and the other headers of these layers (`common.h(pp)`, the glue header `mipp_scalar.h`)
-      `mipp/{c, cpp, obj}/scalar/`: `mipp/internal/simd_ext/` only has the layers of the other ISAs.
+    - The interface headers: `mipp/internal/interfaces/{c, cpp}/functions/<category>/<rest>` become
+      `mipp/{c, cpp}/fun/<rest>` (the dispatch to the target; `<rest>`: `[<variant>/][<lmul>/]<function>`), and
+      their common headers `mipp/{c, cpp}/common.h(pp)`.
+    - The headers of the functions of the scalar ISA: `mipp/internal/simd_ext/scalar/{c, cpp}/functions/<category>/<rest>`
+      become `mipp/{c, cpp}/scalar/fun/<rest>`, with the guard `mipp/c/require_scalar.h` (the ISA detection of the
+      common header), and the other headers of these layers (`common.h(pp)`, the glue header `mipp_scalar.h`)
+      `mipp/{c, cpp}/scalar/`: `mipp/internal/simd_ext/` only has the layers of the other ISAs.
     - The declarations of the C++ templates: `mipp/internal/templates/cpp/functions/<category>/<function>.hpp`
       become `mipp/internal/tpl/functions/<category>/<function>.hpp`, and their common header
       `mipp/internal/tpl/common.hpp`.
 
-    The other includes of a forwarding header that a moved header replaces are kept (`mipp/obj/fun/<function>.hpp`
-    also includes the C++ function).
+    The other includes of a forwarding header that a moved header replaces are kept. In the whole tree, an include
+    of a header of the Object API becomes the one of the C++ header that has its content, and an include of the file
+    itself is removed.
     """
-    mipp_dir = os.path.join(output_dir, "mipp")
+    include_re = re.compile(r'^\s*#\s*include\s*"([^"]+)"\s*$')
+    _merge_object_layer(output_dir, include_re)
     # (source directory, destination directory, guard, the first level (<category>) is removed)
     moves = [("mipp/internal/templates/cpp/functions", "mipp/internal/tpl/functions", None, False)]
     file_moves = [("mipp/internal/templates/cpp/common.hpp", "mipp/internal/tpl/common.hpp")]
-    for api, ext in (("c", "h"), ("cpp", "hpp"), ("obj", "hpp")):
+    for api, ext in (("c", "h"), ("cpp", "hpp")):
         moves.append((f"mipp/internal/interfaces/{api}/functions", f"mipp/{api}/fun", None, True))
         moves.append((f"mipp/internal/simd_ext/scalar/{api}/functions", f"mipp/{api}/scalar/fun",
                       "mipp/c/require_scalar.h", True))
         moves.append((f"mipp/internal/simd_ext/scalar/{api}", f"mipp/{api}/scalar", None, False))
         file_moves.append((f"mipp/internal/interfaces/{api}/common.{ext}", f"mipp/{api}/common.{ext}"))
-    include_re = re.compile(r'^\s*#\s*include\s*"([^"]+)"\s*$')
     # relative includes of the glue headers next to a moved directory of functions (mipp_scalar.h:
     # '"functions/<category>/'), made absolute
     relative = {os.path.normpath(os.path.join(output_dir, os.path.dirname(src_rel))): dst_rel
                 for src_rel, dst_rel, _, strip in moves if strip}
     relative_re = re.compile(r'(#include\s*)"functions/[^/"]+/')
-    moved = 0
     for src_rel, dst_rel in file_moves:
         if os.path.exists(os.path.join(output_dir, src_rel)):
             os.makedirs(os.path.dirname(os.path.join(output_dir, dst_rel)), exist_ok=True)
             os.replace(os.path.join(output_dir, src_rel), os.path.join(output_dir, dst_rel))
-            moved += 1
     for src_rel, dst_rel, guard, strip in moves:
         root = os.path.join(output_dir, src_rel)
         for dirpath, _, files in os.walk(root, topdown=False):
@@ -556,32 +588,39 @@ def publish_headers(output_dir="../include"):
                 with open(dst, "w", encoding="utf-8", newline="") as f:
                     f.write(text)
                 os.remove(src)
-                moved += 1
             if os.path.isdir(dirpath) and not os.listdir(dirpath):
                 os.rmdir(dirpath)
         if os.path.isdir(root) and not os.listdir(root):
             os.rmdir(root)
-    for empty in ("mipp/internal/interfaces/c", "mipp/internal/interfaces/cpp", "mipp/internal/interfaces/obj",
-                  "mipp/internal/interfaces", "mipp/internal/templates/cpp", "mipp/internal/templates",
-                  "mipp/internal/simd_ext/scalar"):
+    for empty in ("mipp/internal/interfaces/c", "mipp/internal/interfaces/cpp", "mipp/internal/interfaces",
+                  "mipp/internal/templates/cpp", "mipp/internal/templates", "mipp/internal/simd_ext/scalar"):
         path = os.path.join(output_dir, empty)
         if os.path.isdir(path) and not os.listdir(path):
             os.rmdir(path)
-    if not moved:
-        return
-    # '"<source>/[<category>/]' -> '"<destination>/' (the directories of functions before their parent directory)
-    absolute = [(re.compile(rf'"{re.escape(src_rel)}/' + (r'[^/"]+/' if strip else "")), f'"{dst_rel}/')
-                for src_rel, dst_rel, _, strip in moves]
-    absolute += [(re.compile(rf'"{re.escape(src_rel)}"'), f'"{dst_rel}"') for src_rel, dst_rel in file_moves]
-    for dirpath, _, files in os.walk(output_dir):  # mipp/ and the global headers mipp.h, mipp.hpp, mipp_obj.hpp
+
+    # Includes: the Object API first (its headers are in the C++ ones), then '"<source>/[<category>/]' ->
+    # '"<destination>/' (the directories of functions before their parent directory) and the moved files
+    rules = [(re.compile(r'"mipp/internal/simd_ext/(\w+)/obj/'), r'"mipp/internal/simd_ext/\1/cpp/'),
+             (re.compile(r'"mipp/internal/interfaces/obj/'), '"mipp/internal/interfaces/cpp/'),
+             (re.compile(r'"mipp/obj/'), '"mipp/cpp/'),
+             (re.compile(r'"mipp_obj\.hpp"'), '"mipp.hpp"')]
+    rules += [(re.compile(rf'"{re.escape(src_rel)}/' + (r'[^/"]+/' if strip else "")), f'"{dst_rel}/')
+              for src_rel, dst_rel, _, strip in moves]
+    rules += [(re.compile(rf'"{re.escape(src_rel)}"'), f'"{dst_rel}"') for src_rel, dst_rel in file_moves]
+    for dirpath, _, files in os.walk(output_dir):  # mipp/ and the global headers mipp.h, mipp.hpp
         for file in files:
             path = os.path.join(dirpath, file)
             with open(path, encoding="utf-8") as f:
                 text = f.read()
             new = text
-            if "mipp/internal/" in new:
-                for pattern, repl in absolute:
+            if "mipp/internal/" in new or "mipp/obj/" in new or "mipp_obj.hpp" in new:
+                for pattern, repl in rules:
                     new = pattern.sub(repl, new)
+                # an include of the file itself (an Object header that included its C++ twin); the repeated
+                # includes are kept: they can be in different branches of an #if
+                own = os.path.relpath(path, output_dir).replace(os.sep, "/")
+                new = "\n".join(line for line in new.split("\n")
+                                 if not ((m := include_re.match(line)) and m.group(1) == own))
             if new != text:
                 with open(path, "w", encoding="utf-8", newline="") as f:
                     f.write(new)
@@ -833,9 +872,9 @@ def main(argv=None):
     # Print summary table at the end
     print_summary_table(include_gen_path, sorted_names)
 
-    # The interface headers and the headers of the scalar layers become the public headers mipp/{c,cpp,obj}/fun/
-    # and mipp/{c,cpp,obj}/scalar/fun/ (after the summary table, which reads the C headers of every layer in
-    # mipp/internal/simd_ext/)
+    # The layers of the C++ Object API are merged into the C++ ones, the interface headers and the headers of the
+    # scalar layers become the public headers mipp/{c,cpp}/fun/ and mipp/{c,cpp}/scalar/ (after the summary table,
+    # which reads the C headers of every layer in mipp/internal/simd_ext/)
     publish_headers(include_gen_path)
 
 def print_summary_table(include_dir, sorted_names=None):

@@ -14,7 +14,7 @@
 //     mipp::vd<float> r = mipp::permute<reversed>(a); // mipp::reverse(a)
 //
 // The C++11 API keeps the functions with indices in a register (permute, permute2), which do not need C++17.
-// Included by mipp.hpp (and mipp_obj.hpp), not by mipp/cpp/utils.hpp: it pulls about 20 rearrangement functions.
+// Included by mipp.hpp, not by mipp/cpp/utils.hpp: it pulls about 20 rearrangement functions.
 
 #if __cplusplus >= 201703L
 

@@ -11,10 +11,10 @@
 // declared here and are specialised by the obj header of the function, for its ISA{% if fine %} and its LMUL{% endif %}:
 //
 {% for op in member_ops %}
-//   {{ "%-20s"|format(op.member) }} -> mipp/obj/fun/{% if fine %}u/m<LMUL>/{% endif %}{{ op.fn }}.hpp
+//   {{ "%-20s"|format(op.member) }} -> mipp/cpp/fun/{% if fine %}u/m<LMUL>/{% endif %}{{ op.fn }}.hpp
 {% endfor %}
 //
-// (mipp/obj/<isa>/fun/... for another ISA than the target). Member functions of class templates are instantiated on
+// (mipp/cpp/<isa>/fun/... for another ISA than the target). Member functions of class templates are instantiated on
 // use only: a translation unit pays for exactly the operations it uses. The traits are looked up when a member is
 // instantiated, so there is no dependency on include order beyond "include the header before using the member".
 {% if not fine %}
@@ -25,7 +25,7 @@ namespace mipp
 {
 
 // A register (Vd) and a mask (Vm) of the ISA `ISA_TYPE`: the target by default. The registers of another ISA are
-// distinct types, with their own functions (mipp/obj/<isa>/...).
+// distinct types, with their own functions (mipp/cpp/<isa>/...).
 template <typename T, int LMUL = 1, ISA ISA_TYPE = DEFAULT_ISA> struct Vd;
 template <typename T, int LMUL = 1, ISA ISA_TYPE = DEFAULT_ISA> struct Vm;
 
@@ -33,7 +33,7 @@ namespace details
 {
 {% for op in member_ops %}
 template <typename T, int LMUL, ISA ISA_TYPE> struct {{ op.trait }}
-{ static_assert(sizeof(T) == 0, "{{ op.member }}: include <mipp/obj/fun/{% if fine %}u/m<LMUL>/{% endif %}{{ op.fn }}.hpp> (obj header of {{ op.fn }}{% if fine %} for this LMUL{% endif %}; <mipp/obj/<isa>/fun/...> for another ISA than the target)"); };
+{ static_assert(sizeof(T) == 0, "{{ op.member }}: include <mipp/cpp/fun/{% if fine %}u/m<LMUL>/{% endif %}{{ op.fn }}.hpp> (header of {{ op.fn }}{% if fine %} for this LMUL{% endif %}; <mipp/cpp/<isa>/fun/...> for another ISA than the target)"); };
 {% endfor %}
 
 // lo / hi / combine: the LMUL of the result is the one below / above the LMUL of the argument(s)
