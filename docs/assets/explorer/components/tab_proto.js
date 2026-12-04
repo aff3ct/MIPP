@@ -61,11 +61,8 @@ export function renderTabProto(entry) {
     flavorDir = "c";
     ext = "h";
     monoHeader = "mipp.h";
-  } else if (state.flavor === "obj") {
-    flavorDir = "obj";
-    ext = "hpp";
-    monoHeader = "mipp_obj.hpp";
   }
+  // the C++ Object API is in the C++ headers (mipp/cpp/..., mipp.hpp), as the C++ Functional API
 
   const cat = entry.category;
   const pad = (s, width = 52) => (s.length < width ? s + " ".repeat(width - s.length) : s + " ");

@@ -69,7 +69,7 @@ export function renderTabContent(entry, activeTab) {
 }
 
 const API_TITLES = { c99: "C API", cpp: "C++ Functional API", obj: "C++ Object API" };
-const MONO_HEADERS = { c99: "mipp.h", cpp: "mipp.hpp", obj: "mipp_obj.hpp" };
+const MONO_HEADERS = { c99: "mipp.h", cpp: "mipp.hpp", obj: "mipp.hpp" };
 
 /**
  * Prototypes tab of a utility (category "utilities", written by hand outside the registry): its
