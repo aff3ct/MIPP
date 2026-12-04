@@ -664,7 +664,8 @@ def main(argv=None):
 
 
     # CREATE INCLUDE MANAGER
-    include_manager = IncludeManager(sorted_names, mode=args.header_type, granularity=args.granularity)
+    include_manager = IncludeManager(sorted_names, mode=args.header_type, granularity=args.granularity,
+                                     multi_isa_headers=args.multi_isa_headers)
     include_manager.set_isa_configs(isas_dict)
 
     # ISA generators

@@ -686,11 +686,14 @@ class IncludeLayer:
 
 class IncludeManager:
     # all the include layers
-    def __init__(self, isa_list, base_dir="../include", mode="function_header", granularity="coarse"):
+    def __init__(self, isa_list, base_dir="../include", mode="function_header", granularity="coarse",
+                 multi_isa_headers=False):
         self.layers = {} #key is layer name, value is IncludeLayer object
         self.base_dir = base_dir
         self.mode = mode
         self.granularity = granularity
+        # gen_mipp_headers.py --multi-isa-headers: the public headers of each ISA include the umbrellas of its layers
+        self.multi_isa_headers = multi_isa_headers
         self.isa_list = isa_list
         self.atomic_files = {} # (layer_name, func, variant, lmul) -> dict
         self.emitted_atomics = {} # layer_name -> dict(func -> set((variant, lmul)))
@@ -1151,12 +1154,24 @@ class IncludeManager:
         item["file"] = None
         item["_is_prefixed"] = True
 
+    def _isa_umbrellas_unused(self, layer_name):
+        """True for a layer of an ISA other than the scalar one, in fine granularity, without --multi-isa-headers:
+        its umbrella headers (function, variant, LMUL) and its glue header mipp_<isa>.h are included by nobody (the
+        interface headers include the atomic headers of the target, and only the public headers of the scalar ISA
+        include the umbrellas of its layers), so they are not written."""
+        if self.granularity != "fine" or self.multi_isa_headers:
+            return False
+        isa = layer_name[:-4] if layer_name.endswith(("_cpp", "_obj")) else layer_name
+        return isa in self.isa_list and isa != "scalar"
+
     def generate_umbrella_headers(self, layer_name):
         for item in list(self.atomic_files.values()):
             if (item["layer"] == layer_name and not item.get("_is_prefixed", False) and not item.get("forward")
                     and item.get("file") is not None and hasattr(item["file"], "getvalue")
                     and self._is_empty_atomic(item["file"].getvalue())):
                 self._drop_empty_atomic(item)
+        if self._isa_umbrellas_unused(layer_name):
+            return
         target_dir = self._get_layer_dir(layer_name)
         ext = ".hpp" if (layer_name in ("cpp", "obj", "templates") or layer_name.endswith(("_cpp", "_obj"))) else ".h"
         funcs_map = self.emitted_atomics.get(layer_name, {})
@@ -1254,6 +1269,8 @@ class IncludeManager:
 
 
     def create_glue_file(self, layer_name, file_path):
+        if self._isa_umbrellas_unused(layer_name):
+            return
         target_dir = self._get_layer_dir(layer_name)
         target_path = f"{target_dir}/{os.path.basename(file_path)}"
         os.makedirs(target_dir, exist_ok=True)
