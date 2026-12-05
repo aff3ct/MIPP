@@ -2667,7 +2667,7 @@
             "%vd<tp>% frac = %abs<tp>%(%sub<tp>%(vd0, t));",
             "%vd<tp>% one = %orb<tp>%(%andb<tp>%(vd0, %set1<tp>%(-0.0)), %set1<tp>%(1.0));",
             "%vm<tp>% up = %cmpge<tp>%(frac, %set1<tp>%(0.5));",
-            "return %add<tp>%(t, %andb<tp>%(%tovd<tp>%(up), one));"
+            "return %select<tp>%(up, %add<tp>%(t, one), t); // t kept as it is otherwise: round(-0.3) = -0"
         ]
     },
     "round_int": {
