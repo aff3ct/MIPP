@@ -22,7 +22,7 @@ Every push runs the whole pipeline.
 | | `test-examples` | Runs the examples and the code examples of the documentation (`--run-only`) on each target. |
 | `deploy` | `deploy-docs-html` | `mkdocs build` (without `--strict`); the site is kept as an artifact. |
 
-**Matrix.** The `build` and `test` jobs run for two compilers (`gcc-14`, `clang-20`) and the 18 targets of [§1.1](#11-targets-and-flags). Each job runs in the image `registry.gitlab.com/aff3ct/aff3ct/mipp_linux:<compiler>_<target>`, on a runner tagged with the target name, except the `build` jobs of the cross-compiled targets ([§1.2](#12-cross-compilation)).
+**Matrix.** The `build` and `test` jobs run for two compilers (`gcc-14`, `clang-20`) and the 18 targets of [§1.1](#11-targets-and-flags): the 13 targets of `.matrix-linux-common` in the jobs above, the 5 cross-compiled ones of `.matrix-linux-cross` in the `-cross` jobs ([§1.2](#12-cross-compilation)). Each job runs in the image `registry.gitlab.com/aff3ct/aff3ct/mipp_linux:<compiler>_<target>`, on a runner tagged with the target name, except the `build-test-examples-cross` and `build-test-unit-cross` jobs.
 
 **Threads.** The `before_script` of `.build-common` prints the memory and the disk of the runner, then sets `THREADS` (the parallel compilers of the build) to the number of threads, capped by one compiler per `MEM_PER_COMPILER_GIB` of the smallest of the available memory of the machine and of the memory limit of the container: 7 GiB with unity build (a unity batch of the Object tests takes up to 6.5 GB with clang-20, and make builds the 7 heaviest of the 33 batches at the same time), 3 GiB without unity build (`armv9-sve`, `armv9-sve2`, `riscv64-rvv1.0`). A `THREADS` variable of the job takes precedence over the computation.
 
@@ -49,7 +49,7 @@ The matrix is the `ARCH` list of `.matrix-linux-common`; the flags of each targe
 
 ### 1.2. Cross Compilation
 
-The boards of the ARM and RISC-V targets are slow (and the SVE and RVV ones stopped responding while compiling): the `build` jobs of `armv7-neon`, `armv7-neon-fma`, `armv9-sve`, `armv9-sve2` and `riscv64-rvv1.0` run on the x86_64 runners (`BUILD_TAG: x86_64`), in a cross-compilation image (`BUILD_IMAGE`, set by the rules of `.build-common`), and the `test` jobs only run the binaries on the boards, in the usual image of the target.
+The boards of the ARM and RISC-V targets are slow (and the SVE and RVV ones stopped responding while compiling): `armv7-neon`, `armv7-neon-fma`, `armv9-sve`, `armv9-sve2` and `riscv64-rvv1.0` have their own matrix, `.matrix-linux-cross`, with the image of the build in the matrix (`CROSS_IMAGE`). The `build-test-examples-cross` and `build-test-unit-cross` jobs (`.build-cross`: same `before_script` as `.build-common`) run on the x86_64 runners (tags `linux`, `x86_64`, `docker`), in the image `mipp_linux:${CROSS_IMAGE}`, and the `test-unit-cross` and `test-examples-cross` jobs only run the binaries on the boards, in the usual image of the target. The scripts of the jobs are shared (`.build-test-examples`, `.build-test-unit`, `.test-unit`, `.test-examples`). The tags of a job cannot come from a variable set by its `rules` (GitLab does not expand it there), hence the separate jobs.
 
 | Image (`registry.gitlab.com/aff3ct/aff3ct/mipp_linux:...`) | Dockerfile (`ci/docker/linux/x86_64/`) | Compilers | Jobs |
 | :--- | :--- | :--- | :--- |

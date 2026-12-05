@@ -21,7 +21,27 @@ before_script:
         COMPILER: ["gcc-14", "clang-20"]
         # ARCH: [sse2, sse3, ssse3, sse4.1, sse4.2, avx, avx2, avx2-fma, avx512f, avx512bw, avx512dq, armv7-neon, armv7-neon-fma, armv8-neon, armv9-sve, armv9-sve2, riscv64-rvv1.0, x86-scalar]
         # ARCH: [sse2, sse3, ssse3, sse4.1, sse4.2, avx, avx2, avx2-fma, avx512f, avx512bw, avx512dq, armv8-neon, riscv64-rvv1.0, x86-scalar]
-        ARCH: [sse2, sse3, ssse3, sse4.1, sse4.2, avx, avx2, avx2-fma, avx512f, avx512bw, avx512dq, armv7-neon, armv7-neon-fma, armv8-neon, armv9-sve, armv9-sve2, riscv64-rvv1.0, x86-scalar]
+        ARCH: [sse2, sse3, ssse3, sse4.1, sse4.2, avx, avx2, avx2-fma, avx512f, avx512bw, avx512dq, armv8-neon, x86-scalar]
+
+# The targets of the slow boards, cross-compiled on the x86_64 runners (CROSS_IMAGE: images ci/docker/linux/x86_64/
+# cross_*), whose binaries are only run on the boards. SVE + gcc-14: internal compiler error in
+# 'gimple_expand_vec_cond_expr' (gimple-isel.cc:326), fixed in GCC 15: the cross_gcc-15 image (the job name / artifacts
+# / build folder keep COMPILER=gcc-14, only the executables change)
+.matrix-linux-cross:
+  parallel:
+    matrix:
+      - OS: [linux]
+        COMPILER: ["gcc-14", "clang-20"]
+        ARCH: [armv7-neon, armv7-neon-fma, riscv64-rvv1.0]
+        CROSS_IMAGE: [cross_gcc-14_clang-20]
+      - OS: [linux]
+        COMPILER: ["clang-20"]
+        ARCH: [armv9-sve, armv9-sve2]
+        CROSS_IMAGE: [cross_gcc-14_clang-20]
+      - OS: [linux]
+        COMPILER: ["gcc-14"]
+        ARCH: [armv9-sve, armv9-sve2]
+        CROSS_IMAGE: [cross_gcc-15]
 # GENERATION ----------------------------------------------------------------------------------------------------------
 
 generation-headers:
@@ -154,18 +174,13 @@ analysis-cppcheck:
 
 # BUILDS --------------------------------------------------------------------------------------------------------------
 
-# The targets of the slow boards (ARMv7, SVE, RVV) are cross-compiled on the x86_64 runners (BUILD_TAG, BUILD_IMAGE:
-# images ci/docker/linux/x86_64/cross_*), and their binaries are only run on the boards (test-unit, test-examples)
 .build-common:
   extends: .matrix-linux-common
-  variables:
-    BUILD_IMAGE: registry.gitlab.com/aff3ct/aff3ct/mipp_${OS}:${COMPILER}_${ARCH}
-    BUILD_TAG: $ARCH
-  image: $BUILD_IMAGE
+  image: registry.gitlab.com/aff3ct/aff3ct/mipp_${OS}:${COMPILER}_${ARCH}
   stage: build
   tags:
     - $OS
-    - $BUILD_TAG
+    - $ARCH
     - docker
   rules:
     - if: '$ARCH == "sse2"'
@@ -204,43 +219,21 @@ analysis-cppcheck:
     - if: '$ARCH == "armv7-neon"'
       variables:
         SIMD_EXT: "-march=armv7-a -mfpu=neon"
-        BUILD_TAG: x86_64
-        BUILD_IMAGE: registry.gitlab.com/aff3ct/aff3ct/mipp_linux:cross_gcc-14_clang-20
     - if: '$ARCH == "armv7-neon-fma"'
       variables:
         SIMD_EXT: "-march=armv7-a -mfpu=neon-vfpv4"
-        BUILD_TAG: x86_64
-        BUILD_IMAGE: registry.gitlab.com/aff3ct/aff3ct/mipp_linux:cross_gcc-14_clang-20
     - if: '$ARCH == "armv8-neon"'
       variables:
         SIMD_EXT: "-march=armv8.1-a+simd"
-    # SVE + gcc-14: internal compiler error in 'gimple_expand_vec_cond_expr' (gimple-isel.cc:326), fixed in GCC 15: the
-    # cross_gcc-15 image (the job name / artifacts / build folder keep COMPILER=gcc-14, only the executables change)
-    - if: '$ARCH == "armv9-sve" && $COMPILER == "gcc-14"'
-      variables:
-        SIMD_EXT: "-march=armv9-a+sve -msve-vector-bits=128"
-        BUILD_TAG: x86_64
-        BUILD_IMAGE: registry.gitlab.com/aff3ct/aff3ct/mipp_linux:cross_gcc-15
     - if: '$ARCH == "armv9-sve"'
       variables:
         SIMD_EXT: "-march=armv9-a+sve -msve-vector-bits=128"
-        BUILD_TAG: x86_64
-        BUILD_IMAGE: registry.gitlab.com/aff3ct/aff3ct/mipp_linux:cross_gcc-14_clang-20
-    - if: '$ARCH == "armv9-sve2" && $COMPILER == "gcc-14"'
-      variables:
-        SIMD_EXT: "-march=armv9-a+sve2 -msve-vector-bits=128"
-        BUILD_TAG: x86_64
-        BUILD_IMAGE: registry.gitlab.com/aff3ct/aff3ct/mipp_linux:cross_gcc-15
     - if: '$ARCH == "armv9-sve2"'
       variables:
         SIMD_EXT: "-march=armv9-a+sve2 -msve-vector-bits=128"
-        BUILD_TAG: x86_64
-        BUILD_IMAGE: registry.gitlab.com/aff3ct/aff3ct/mipp_linux:cross_gcc-14_clang-20
     - if: '$ARCH == "riscv64-rvv1.0"'
       variables:
         SIMD_EXT: "-march=rv64gv1_zve32f_zvl256b -mrvv-vector-bits=zvl"
-        BUILD_TAG: x86_64
-        BUILD_IMAGE: registry.gitlab.com/aff3ct/aff3ct/mipp_linux:cross_gcc-14_clang-20
     - if: '$ARCH == "x86-scalar"'
       variables:
         SIMD_EXT: "-DMIPP_SCALAR -DMIPP_SCALAR_SIZE=1024"
@@ -363,8 +356,16 @@ analysis-cppcheck:
     fi
   - echo "THREADS=$THREADS"
 
-build-test-examples:
-  extends: .build-common
+# cross compilation (ARMv7, SVE, RVV) on the x86_64 runners: same before_script (it sets the cross compilers from ARCH)
+.build-cross:
+  extends: [.build-common, .matrix-linux-cross]
+  image: registry.gitlab.com/aff3ct/aff3ct/mipp_linux:${CROSS_IMAGE}
+  tags:
+    - linux
+    - x86_64
+    - docker
+
+.build-test-examples:
   needs:
     - job: generation-headers
       artifacts: true
@@ -424,8 +425,7 @@ build-test-examples:
     # documentation snippets (examples/doc/ and README.md), run in test-examples
     - CC="$COMPILER_C" CXX="$COMPILER_CPP" LDFLAGS="$EXTRA_LDFLAGS" C_LDFLAGS="$EXTRA_C_LDFLAGS" SKIP_C=${SKIP_C_EXAMPLES:-false} ../scripts/check_doc_snippets.sh --build-only
 
-build-test-unit:
-  extends: .build-common
+.build-test-unit:
   needs:
     - job: generation-headers
       artifacts: true
@@ -449,10 +449,21 @@ build-test-unit:
     - cmake -S . -B build_${OS}_${COMPILER}_${ARCH} $TEST_CMAKE_FLAGS -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_FLAGS="-Wall -Wno-unused-function -Werror -funroll-loops -finline-functions $SIMD_EXT" -DCMAKE_EXE_LINKER_FLAGS="$TEST_LDFLAGS" -DCMAKE_UNITY_BUILD=ON $EXTRA_CMAKE_FLAGS
     - cmake --build build_${OS}_${COMPILER}_${ARCH} -j $THREADS
 
+build-test-examples:
+  extends: [.build-common, .build-test-examples]
+
+build-test-examples-cross:
+  extends: [.build-cross, .build-test-examples]
+
+build-test-unit:
+  extends: [.build-common, .build-test-unit]
+
+build-test-unit-cross:
+  extends: [.build-cross, .build-test-unit]
+
 # TESTS ---------------------------------------------------------------------------------------------------------------
 
-test-unit:
-  extends: .matrix-linux-common
+.test-unit:
   image: registry.gitlab.com/aff3ct/aff3ct/mipp_${OS}:${COMPILER}_${ARCH}
   stage: test
   allow_failure: false
@@ -462,14 +473,6 @@ test-unit:
     - $OS
     - $ARCH
     - docker
-  needs:
-    - job: build-test-unit
-      artifacts: true
-      parallel:
-        matrix:
-          - OS: ['$[[ matrix.OS ]]']
-            COMPILER: ['$[[ matrix.COMPILER ]]']
-            ARCH: ['$[[ matrix.ARCH ]]']
   script:
     - echo "Debug -- Job=$CI_NODE_INDEX/$CI_NODE_TOTAL"
     - echo "Debug -- OS=$OS"
@@ -477,8 +480,7 @@ test-unit:
     - echo "Debug -- ARCH=$ARCH"
     - ./tests/build_${OS}_${COMPILER}_${ARCH}/bin/run-tests
 
-test-examples:
-  extends: .matrix-linux-common
+.test-examples:
   image: registry.gitlab.com/aff3ct/aff3ct/mipp_${OS}:${COMPILER}_${ARCH}
   stage: test
   allow_failure: false
@@ -486,14 +488,6 @@ test-examples:
     - $OS
     - $ARCH
     - docker
-  needs:
-    - job: build-test-examples
-      artifacts: true
-      parallel:
-        matrix:
-          - OS: ['$[[ matrix.OS ]]']
-            COMPILER: ['$[[ matrix.COMPILER ]]']
-            ARCH: ['$[[ matrix.ARCH ]]']
   before_script:
   # C codes cannot compile on RVV for now :-(
   - |
@@ -529,6 +523,52 @@ test-examples:
         echo "Skipping 'mipp_fine_grained' example (MIPP_GRANULARITY=${MIPP_GRANULARITY})"
       fi
     - ./scripts/check_doc_snippets.sh --run-only
+
+test-unit:
+  extends: [.matrix-linux-common, .test-unit]
+  needs:
+    - job: build-test-unit
+      artifacts: true
+      parallel:
+        matrix:
+          - OS: ['$[[ matrix.OS ]]']
+            COMPILER: ['$[[ matrix.COMPILER ]]']
+            ARCH: ['$[[ matrix.ARCH ]]']
+
+test-unit-cross:
+  extends: [.matrix-linux-cross, .test-unit]
+  needs:
+    - job: build-test-unit-cross
+      artifacts: true
+      parallel:
+        matrix:
+          - OS: ['$[[ matrix.OS ]]']
+            COMPILER: ['$[[ matrix.COMPILER ]]']
+            ARCH: ['$[[ matrix.ARCH ]]']
+            CROSS_IMAGE: ['$[[ matrix.CROSS_IMAGE ]]']
+
+test-examples:
+  extends: [.matrix-linux-common, .test-examples]
+  needs:
+    - job: build-test-examples
+      artifacts: true
+      parallel:
+        matrix:
+          - OS: ['$[[ matrix.OS ]]']
+            COMPILER: ['$[[ matrix.COMPILER ]]']
+            ARCH: ['$[[ matrix.ARCH ]]']
+
+test-examples-cross:
+  extends: [.matrix-linux-cross, .test-examples]
+  needs:
+    - job: build-test-examples-cross
+      artifacts: true
+      parallel:
+        matrix:
+          - OS: ['$[[ matrix.OS ]]']
+            COMPILER: ['$[[ matrix.COMPILER ]]']
+            ARCH: ['$[[ matrix.ARCH ]]']
+            CROSS_IMAGE: ['$[[ matrix.CROSS_IMAGE ]]']
 
 # DEPLOY --------------------------------------------------------------------------------------------------------------
 
