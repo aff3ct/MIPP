@@ -2,6 +2,7 @@
 // recognized among the named rearrangements, and the fallbacks (table of indices, zeros, memory), compared with the
 // lanes given by the pattern itself. Not generated: tests/src/manual/ is kept by gen_mipp_tests.py.
 #include <cstdint>
+#include <type_traits>
 
 #include <mipp.hpp>
 
@@ -100,6 +101,11 @@ TEMPLATE_TEST_CASE("patterns - permute<P> and permute2<P>", "[patterns]", float,
 	check_all<TestType, 2>();
 	check_all<TestType, 8>();
 #if defined(MIPP_LDIV_2)
+#if defined(MIPP_NEON) && !defined(__aarch64__)
+	// ARMv7 has no float64 register: its float64 half-vectors are not implemented (mipp_neon_loadu_float64_d2 stops
+	// the program with "unimplemented")
+	if (!std::is_same<TestType, double>::value)
+#endif
 	check_all<TestType, -2>();
 #endif
 }
