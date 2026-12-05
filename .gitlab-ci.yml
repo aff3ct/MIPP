@@ -21,7 +21,7 @@ before_script:
         COMPILER: ["gcc-14", "clang-20"]
         # ARCH: [sse2, sse3, ssse3, sse4.1, sse4.2, avx, avx2, avx2-fma, avx512f, avx512bw, avx512dq, armv7-neon, armv7-neon-fma, armv8-neon, armv9-sve, armv9-sve2, riscv64-rvv1.0, x86-scalar]
         # ARCH: [sse2, sse3, ssse3, sse4.1, sse4.2, avx, avx2, avx2-fma, avx512f, avx512bw, avx512dq, armv8-neon, riscv64-rvv1.0, x86-scalar]
-        ARCH: [sse2, sse3, ssse3, sse4.1, sse4.2, avx, avx2, avx2-fma, avx512f, avx512bw, avx512dq, armv8-neon, armv9-sve, armv9-sve2, riscv64-rvv1.0, x86-scalar]
+        ARCH: [sse2, sse3, ssse3, sse4.1, sse4.2, avx, avx2, avx2-fma, avx512f, avx512bw, avx512dq, armv7-neon, armv7-neon-fma, armv8-neon, armv9-sve, armv9-sve2, riscv64-rvv1.0, x86-scalar]
 # GENERATION ----------------------------------------------------------------------------------------------------------
 
 generation-headers:
@@ -154,13 +154,18 @@ analysis-cppcheck:
 
 # BUILDS --------------------------------------------------------------------------------------------------------------
 
+# The targets of the slow boards (ARMv7, SVE, RVV) are cross-compiled on the x86_64 runners (BUILD_TAG, BUILD_IMAGE:
+# images ci/docker/linux/x86_64/cross_*), and their binaries are only run on the boards (test-unit, test-examples)
 .build-common:
   extends: .matrix-linux-common
-  image: registry.gitlab.com/aff3ct/aff3ct/mipp_${OS}:${COMPILER}_${ARCH}
+  variables:
+    BUILD_IMAGE: registry.gitlab.com/aff3ct/aff3ct/mipp_${OS}:${COMPILER}_${ARCH}
+    BUILD_TAG: $ARCH
+  image: $BUILD_IMAGE
   stage: build
   tags:
     - $OS
-    - $ARCH
+    - $BUILD_TAG
     - docker
   rules:
     - if: '$ARCH == "sse2"'
@@ -199,21 +204,43 @@ analysis-cppcheck:
     - if: '$ARCH == "armv7-neon"'
       variables:
         SIMD_EXT: "-march=armv7-a -mfpu=neon"
+        BUILD_TAG: x86_64
+        BUILD_IMAGE: registry.gitlab.com/aff3ct/aff3ct/mipp_linux:cross_gcc-14_clang-20
     - if: '$ARCH == "armv7-neon-fma"'
       variables:
         SIMD_EXT: "-march=armv7-a -mfpu=neon-vfpv4"
+        BUILD_TAG: x86_64
+        BUILD_IMAGE: registry.gitlab.com/aff3ct/aff3ct/mipp_linux:cross_gcc-14_clang-20
     - if: '$ARCH == "armv8-neon"'
       variables:
         SIMD_EXT: "-march=armv8.1-a+simd"
+    # SVE + gcc-14: internal compiler error in 'gimple_expand_vec_cond_expr' (gimple-isel.cc:326), fixed in GCC 15: the
+    # cross_gcc-15 image (the job name / artifacts / build folder keep COMPILER=gcc-14, only the executables change)
+    - if: '$ARCH == "armv9-sve" && $COMPILER == "gcc-14"'
+      variables:
+        SIMD_EXT: "-march=armv9-a+sve -msve-vector-bits=128"
+        BUILD_TAG: x86_64
+        BUILD_IMAGE: registry.gitlab.com/aff3ct/aff3ct/mipp_linux:cross_gcc-15
     - if: '$ARCH == "armv9-sve"'
       variables:
         SIMD_EXT: "-march=armv9-a+sve -msve-vector-bits=128"
+        BUILD_TAG: x86_64
+        BUILD_IMAGE: registry.gitlab.com/aff3ct/aff3ct/mipp_linux:cross_gcc-14_clang-20
+    - if: '$ARCH == "armv9-sve2" && $COMPILER == "gcc-14"'
+      variables:
+        SIMD_EXT: "-march=armv9-a+sve2 -msve-vector-bits=128"
+        BUILD_TAG: x86_64
+        BUILD_IMAGE: registry.gitlab.com/aff3ct/aff3ct/mipp_linux:cross_gcc-15
     - if: '$ARCH == "armv9-sve2"'
       variables:
         SIMD_EXT: "-march=armv9-a+sve2 -msve-vector-bits=128"
+        BUILD_TAG: x86_64
+        BUILD_IMAGE: registry.gitlab.com/aff3ct/aff3ct/mipp_linux:cross_gcc-14_clang-20
     - if: '$ARCH == "riscv64-rvv1.0"'
       variables:
         SIMD_EXT: "-march=rv64gv1_zve32f_zvl256b -mrvv-vector-bits=zvl"
+        BUILD_TAG: x86_64
+        BUILD_IMAGE: registry.gitlab.com/aff3ct/aff3ct/mipp_linux:cross_gcc-14_clang-20
     - if: '$ARCH == "x86-scalar"'
       variables:
         SIMD_EXT: "-DMIPP_SCALAR -DMIPP_SCALAR_SIZE=1024"
@@ -224,12 +251,28 @@ analysis-cppcheck:
   - grep -E '^(MemTotal|MemAvailable|SwapTotal):' /proc/meminfo || true
   - cat /sys/fs/cgroup/memory.max 2>/dev/null || true
   - df -h . || true
-  # find the number of threads on the computer, capped by the available memory: compiling a unity batch of the tests
-  # takes up to 2.5 GiB (gcc-14, -funroll-loops), and more with clang-20 since the Object API has one class per ISA
-  # (4 GiB are counted per compiler). Some runners have 24 threads but only 21 GB of memory, others 12 threads and
-  # 30 GB: the compilers are then killed by the OOM killer (exit code 137), or the whole runner stops responding. The
-  # memory is the smallest of the available memory of the machine (/proc/meminfo, the whole machine in a container)
-  # and of the memory limit of the container (cgroup v2 or v1), when there is one
+  # C codes cannot compile on RVV for now :-( ; the unit tests of SVE and RVV are built without unity build and
+  # precompiled headers. Memory of one compiler (MEM_PER_COMPILER_GIB, for THREADS below): a unity batch of the Object
+  # tests takes up to 6.5 GB with clang-20 (7 of the 33 batches, built at the same time by make), one test file
+  # without unity build much less
+  - |
+    export MEM_PER_COMPILER_GIB=7
+    case "$ARCH" in
+      riscv64-rvv1.0)
+        export SKIP_C_EXAMPLES="true"
+        export EXTRA_CMAKE_FLAGS="-DCMAKE_UNITY_BUILD=OFF -DMIPP_PRECOMPILED_HEADERS=OFF"
+        export MEM_PER_COMPILER_GIB=3
+        ;;
+      armv9-sve|armv9-sve2)
+        export EXTRA_CMAKE_FLAGS="-DCMAKE_UNITY_BUILD=OFF -DMIPP_PRECOMPILED_HEADERS=OFF"
+        export MEM_PER_COMPILER_GIB=3
+        ;;
+    esac
+  # find the number of threads on the computer, capped by the available memory (MEM_PER_COMPILER_GIB per compiler):
+  # some runners have 24 threads but only 21 GB of memory, others 12 threads and 32 GB: with too many compilers, they
+  # are killed by the OOM killer (exit code 137), or the whole runner stops responding. The memory is the smallest of
+  # the available memory of the machine (/proc/meminfo, the whole machine in a container) and of the memory limit of
+  # the container (cgroup v2 or v1), when there is one
   - |
     if [ -z "$THREADS" ]; then
       if command -v nproc >/dev/null 2>&1; then
@@ -257,7 +300,7 @@ analysis-cppcheck:
           ;;
       esac
       if [ -n "$MEM_KB" ]; then
-        MEM_THREADS=$(( MEM_KB / (4 * 1024 * 1024) ))
+        MEM_THREADS=$(( MEM_KB / (MEM_PER_COMPILER_GIB * 1024 * 1024) ))
         if [ "$MEM_THREADS" -lt "$THREADS" ]; then
           THREADS=$(( MEM_THREADS > 0 ? MEM_THREADS : 1 ))
         fi
@@ -280,38 +323,44 @@ analysis-cppcheck:
         exit 1
         ;;
     esac
-  # SVE + gcc-14: internal compiler error in 'gimple_expand_vec_cond_expr' (gimple-isel.cc:326), fixed in gcc-15
-  # (not available in Ubuntu 24.04: installed from the toolchain PPA, only for the SVE jobs, the Docker image is unchanged).
-  # The job name / artifacts / build folder keep COMPILER=gcc-14, only the executables change.
-  - |
-    if [ "$COMPILER" = "gcc-14" ] && { [ "$ARCH" = "armv9-sve" ] || [ "$ARCH" = "armv9-sve2" ]; }; then
-      export DEBIAN_FRONTEND=noninteractive
-      apt-get update -qq
-      apt-get install -y -qq software-properties-common
-      add-apt-repository -y ppa:ubuntu-toolchain-r/test
-      apt-get update -qq
-      apt-get install -y -qq gcc-15 g++-15
-      export COMPILER_C="gcc-15"
-      export COMPILER_CPP="g++-15"
-      # the examples are run in another job, with the libstdc++ of the original image (older than the one of gcc-15)
-      export EXTRA_LDFLAGS="-static-libstdc++ -static-libgcc"
-      $COMPILER_CPP --version | head -n 1
-    fi
-  # C codes cannot compile on RVV or SVE for now :-(
+  # cross compilation (ARMv7, SVE, RVV): compilers of the cross_* images, Catch2 of the target, link flags of the binaries
+  # run on the boards. ARMv7 links the glibc dynamically (the images of the board and of the build are both Ubuntu
+  # 24.04): a fully static link of the test suite hangs at startup (GNU ld writes the IRELATIVE target of memcpy without
+  # the Thumb bit); the other targets link statically (the cross_gcc-15 image has a newer glibc than the boards)
   - |
     case "$ARCH" in
-      riscv64-rvv1.0)
-        export THREADS=8
-        export SKIP_C_EXAMPLES="true"
-        export EXTRA_CMAKE_FLAGS="-DCMAKE_UNITY_BUILD=OFF -DMIPP_PRECOMPILED_HEADERS=OFF"
-        ;;
-      armv9-sve|armv9-sve2)
-        # at most 6 compilers: the SVE runner (12 threads, 31 GB) stopped responding with about 9 compilers ("Kill
-        # task failed", then "Not responding" in Slurm), and the memory formula above still gives about 7
-        if [ "$THREADS" -gt 6 ]; then export THREADS=6; fi
-        export EXTRA_CMAKE_FLAGS="-DCMAKE_UNITY_BUILD=OFF -DMIPP_PRECOMPILED_HEADERS=OFF"
-        ;;
+      armv7-neon|armv7-neon-fma) CROSS_TRIPLE="arm-linux-gnueabihf"; CROSS_PROCESSOR="arm" ;;
+      armv9-sve|armv9-sve2)      CROSS_TRIPLE="aarch64-linux-gnu";   CROSS_PROCESSOR="aarch64" ;;
+      riscv64-rvv1.0)            CROSS_TRIPLE="riscv64-linux-gnu";   CROSS_PROCESSOR="riscv64" ;;
+      *)                         CROSS_TRIPLE="" ;;
     esac
+    if [ -n "$CROSS_TRIPLE" ]; then
+      case "$COMPILER" in
+        gcc-14)
+          GCC_VERSION=14
+          case "$ARCH" in armv9-sve*) GCC_VERSION=15 ;; esac
+          export COMPILER_C="$CROSS_TRIPLE-gcc-$GCC_VERSION"
+          export COMPILER_CPP="$CROSS_TRIPLE-g++-$GCC_VERSION"
+          CMAKE_COMPILER="-DCMAKE_CXX_COMPILER=$COMPILER_CPP"
+          ;;
+        clang-20)
+          export COMPILER_C="clang-20 --target=$CROSS_TRIPLE"
+          export COMPILER_CPP="clang++-20 --target=$CROSS_TRIPLE"
+          CMAKE_COMPILER="-DCMAKE_CXX_COMPILER=clang++-20 -DCMAKE_CXX_COMPILER_TARGET=$CROSS_TRIPLE"
+          ;;
+      esac
+      # EXTRA_C_LDFLAGS: the C programs (clang refuses -static-libstdc++ for a C file)
+      case "$ARCH" in
+        armv7-*) export EXTRA_LDFLAGS="-static-libstdc++ -static-libgcc"; export EXTRA_C_LDFLAGS="" ;;
+        *)       export EXTRA_LDFLAGS="-static"; export EXTRA_C_LDFLAGS="-static" ;;
+      esac
+      export TEST_LDFLAGS="$EXTRA_LDFLAGS"
+      export TEST_CMAKE_FLAGS="$CMAKE_COMPILER -DCMAKE_SYSTEM_NAME=Linux -DCMAKE_SYSTEM_PROCESSOR=$CROSS_PROCESSOR -DCMAKE_PREFIX_PATH=/opt/catch2/$CROSS_TRIPLE"
+      $COMPILER_CPP --version | head -n 1
+    else
+      export TEST_LDFLAGS="-static -static-libgcc -static-libstdc++"
+      export TEST_CMAKE_FLAGS="-DCMAKE_CXX_COMPILER=$COMPILER_CPP"
+    fi
   - echo "THREADS=$THREADS"
 
 build-test-examples:
@@ -345,13 +394,13 @@ build-test-examples:
       if [ "$SKIP_C_EXAMPLES" = "true" ]; then
         echo "Skipping 'dumb.c' C example"
       else
-        $COMPILER_C -std=c11 -Wall -Wextra -Wpedantic -Wno-unused-parameter -Wno-strict-prototypes -Werror -O3 -funroll-loops $SIMD_EXT -DMIPP_PRINT_INFO -I../include -o dumb dumb.c
+        $COMPILER_C -std=c11 -Wall -Wextra -Wpedantic -Wno-unused-parameter -Wno-strict-prototypes -Werror -O3 -funroll-loops $SIMD_EXT $EXTRA_C_LDFLAGS -DMIPP_PRINT_INFO -I../include -o dumb dumb.c
       fi
     - |
       if [ "$SKIP_C_EXAMPLES" = "true" ]; then
         echo "Skipping 'mipp.c' C example"
       else
-        $COMPILER_C -std=c11 -Wall -Wextra -Wpedantic -Wno-unused-parameter -Wno-strict-prototypes -Werror -O3 -funroll-loops $SIMD_EXT -DMIPP_PRINT_INFO -I../include -o mipp_c mipp.c
+        $COMPILER_C -std=c11 -Wall -Wextra -Wpedantic -Wno-unused-parameter -Wno-strict-prototypes -Werror -O3 -funroll-loops $SIMD_EXT $EXTRA_C_LDFLAGS -DMIPP_PRINT_INFO -I../include -o mipp_c mipp.c
       fi
     - $COMPILER_CPP -std=c++11 -Wall -Wextra -Wpedantic -Wno-unused-parameter -Werror -O3 -funroll-loops $SIMD_EXT $EXTRA_LDFLAGS -DMIPP_PRINT_INFO -I../include -o mipp_cpp mipp.cpp
     - $COMPILER_CPP -std=c++11 -Wall -Wextra -Wpedantic -Wno-unused-parameter -Werror -O3 -funroll-loops $SIMD_EXT $EXTRA_LDFLAGS -DMIPP_PRINT_INFO -I../include -o mipp_object_cpp mipp_object.cpp
@@ -371,9 +420,9 @@ build-test-examples:
     # each public header per function compiles when it is included alone (a generated header includes what it calls)
     - |
       if [ "$SKIP_C_EXAMPLES" = "true" ]; then STANDALONE_APIS="cpp"; else STANDALONE_APIS="c,cpp"; fi
-      CC=$COMPILER_C CXX=$COMPILER_CPP ../scripts/check_standalone_headers.sh --apis "$STANDALONE_APIS" --jobs "${THREADS:-1}"
+      CC="$COMPILER_C" CXX="$COMPILER_CPP" ../scripts/check_standalone_headers.sh --apis "$STANDALONE_APIS" --jobs "${THREADS:-1}"
     # documentation snippets (examples/doc/ and README.md), run in test-examples
-    - CC=$COMPILER_C CXX=$COMPILER_CPP SKIP_C=${SKIP_C_EXAMPLES:-false} ../scripts/check_doc_snippets.sh --build-only
+    - CC="$COMPILER_C" CXX="$COMPILER_CPP" LDFLAGS="$EXTRA_LDFLAGS" C_LDFLAGS="$EXTRA_C_LDFLAGS" SKIP_C=${SKIP_C_EXAMPLES:-false} ../scripts/check_doc_snippets.sh --build-only
 
 build-test-unit:
   extends: .build-common
@@ -397,7 +446,7 @@ build-test-unit:
     - echo "Debug -- SIMD_EXT=$SIMD_EXT"
     - echo "Debug -- THREADS=$THREADS"
     - cd tests
-    - cmake -S . -B build_${OS}_${COMPILER}_${ARCH} -DCMAKE_CXX_COMPILER=$COMPILER_CPP -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_FLAGS="-Wall -Wno-unused-function -Werror -funroll-loops -finline-functions $SIMD_EXT" -DCMAKE_EXE_LINKER_FLAGS="-static -static-libgcc -static-libstdc++" -DCMAKE_UNITY_BUILD=ON $EXTRA_CMAKE_FLAGS
+    - cmake -S . -B build_${OS}_${COMPILER}_${ARCH} $TEST_CMAKE_FLAGS -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_FLAGS="-Wall -Wno-unused-function -Werror -funroll-loops -finline-functions $SIMD_EXT" -DCMAKE_EXE_LINKER_FLAGS="$TEST_LDFLAGS" -DCMAKE_UNITY_BUILD=ON $EXTRA_CMAKE_FLAGS
     - cmake --build build_${OS}_${COMPILER}_${ARCH} -j $THREADS
 
 # TESTS ---------------------------------------------------------------------------------------------------------------

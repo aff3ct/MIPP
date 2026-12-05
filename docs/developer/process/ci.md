@@ -17,14 +17,14 @@ Every push runs the whole pipeline.
 | | `generation-docs` | `./gen_mipp_headers.py --granularity fine`, then `./gen_mipp_docs.py` (the headers are read by the Algorithm modal of the API Explorer), with a wasi-sdk (cached, in `WASI_SDK_PATH`) for the scalar simulator of the API Explorer. |
 | `analysis` | `analysis-cppcheck` | `ci/analysis-cppcheck.sh` on the generated headers, each one checked alone (no `-I`), except the public headers of the ISAs other than the scalar one (`mipp/{c,cpp}/<isa>/`, only `#include` lines, written with `--multi-isa-headers` only). `missingInclude` is suppressed (cppcheck does not end with one such message per include of hundreds of thousands of headers), as the `#error` of the guards `require_<isa>.h`; the job fails beyond 6 errors. |
 | `build` | `build-test-examples` | Compiles the programs of `examples/` with `-Werror`, for each target of the matrix. In fine granularity, also checks that `mipp_fine_grained.cpp` includes atomic headers only. Checks that each public header per function compiles when it is included alone (`scripts/check_standalone_headers.sh`, see [Headers Included Alone](../setup.md#43-headers-included-alone)). Then compiles the code examples of the documentation (`scripts/check_doc_snippets.sh --build-only`, see [Code Examples of the User Guide](../setup.md#61-code-examples-of-the-user-guide)). |
-| | `build-test-unit` | Configures and builds the unit tests (`tests/`) for each target of the matrix, with `-Wall -Wno-unused-function -Werror -funroll-loops -finline-functions` and the flags of the target, linked with `-static -static-libgcc -static-libstdc++`. |
+| | `build-test-unit` | Configures and builds the unit tests (`tests/`) for each target of the matrix, with `-Wall -Wno-unused-function -Werror -funroll-loops -finline-functions` and the flags of the target, linked with `-static -static-libgcc -static-libstdc++` (the cross-compiled targets: [§1.2](#12-cross-compilation)). |
 | `test` | `test-unit` | Runs `run-tests` on each target. |
 | | `test-examples` | Runs the examples and the code examples of the documentation (`--run-only`) on each target. |
 | `deploy` | `deploy-docs-html` | `mkdocs build` (without `--strict`); the site is kept as an artifact. |
 
-**Matrix.** The `build` and `test` jobs run for two compilers (`gcc-14`, `clang-20`) and the 16 targets of [§1.1](#11-targets-and-flags). Each job runs in the image `registry.gitlab.com/aff3ct/aff3ct/mipp_linux:<compiler>_<target>`, on a runner tagged with the target name. The ARMv7 targets (`armv7-neon`, `armv7-neon-fma`) have flags in `.build-common` but are not in the matrix.
+**Matrix.** The `build` and `test` jobs run for two compilers (`gcc-14`, `clang-20`) and the 18 targets of [§1.1](#11-targets-and-flags). Each job runs in the image `registry.gitlab.com/aff3ct/aff3ct/mipp_linux:<compiler>_<target>`, on a runner tagged with the target name, except the `build` jobs of the cross-compiled targets ([§1.2](#12-cross-compilation)).
 
-**Threads.** The `before_script` of `.build-common` prints the memory and the disk of the runner, then sets `THREADS` (the parallel compilers of the build) to the number of threads, capped by one compiler per 4 GiB of the smallest of the available memory of the machine and of the memory limit of the container. It is set to 8 on `riscv64-rvv1.0` and capped to 6 on `armv9-sve` and `armv9-sve2`. A `THREADS` variable of the job takes precedence over the computation.
+**Threads.** The `before_script` of `.build-common` prints the memory and the disk of the runner, then sets `THREADS` (the parallel compilers of the build) to the number of threads, capped by one compiler per `MEM_PER_COMPILER_GIB` of the smallest of the available memory of the machine and of the memory limit of the container: 7 GiB with unity build (a unity batch of the Object tests takes up to 6.5 GB with clang-20, and make builds the 7 heaviest of the 33 batches at the same time), 3 GiB without unity build (`armv9-sve`, `armv9-sve2`, `riscv64-rvv1.0`). A `THREADS` variable of the job takes precedence over the computation.
 
 ### 1.1. Targets and Flags
 
@@ -35,6 +35,7 @@ The matrix is the `ARCH` list of `.matrix-linux-common`; the flags of each targe
 | `sse2`, `sse3`, `ssse3`, `sse4.1`, `sse4.2` | `-msse2`, `-msse3`, `-mssse3`, `-msse4.1`, `-msse4.2` |
 | `avx`, `avx2`, `avx2-fma` | `-mavx`, `-mavx2`, `-mavx2 -mfma` |
 | `avx512f`, `avx512bw`, `avx512dq` | `-mavx512f`, then `-mavx512bw`, then `-mavx512dq`, cumulatively |
+| `armv7-neon`, `armv7-neon-fma` | `-march=armv7-a -mfpu=neon`, `-march=armv7-a -mfpu=neon-vfpv4` |
 | `armv8-neon` | `-march=armv8.1-a+simd` |
 | `armv9-sve`, `armv9-sve2` | `-march=armv9-a+sve -msve-vector-bits=128`, `-march=armv9-a+sve2 -msve-vector-bits=128` |
 | `riscv64-rvv1.0` | `-march=rv64gv1_zve32f_zvl256b -mrvv-vector-bits=zvl` |
@@ -42,7 +43,25 @@ The matrix is the `ARCH` list of `.matrix-linux-common`; the flags of each targe
 
 **RVV.** The C examples (the C code examples of the documentation, and the C headers of the check of the headers included alone) are skipped on `riscv64-rvv1.0`, and the unit tests are built without unity build and precompiled headers (`-DCMAKE_UNITY_BUILD=OFF -DMIPP_PRECOMPILED_HEADERS=OFF`).
 
-**SVE.** On `armv9-sve` and `armv9-sve2`, the unit tests are also built without unity build and precompiled headers. GCC 14 stops with an internal compiler error on the SVE code, so the `gcc-14` jobs of these two targets install GCC 15 from the Ubuntu toolchain PPA and build with it (the job names keep `gcc-14`; the Docker image is unchanged). The C++ programs of `examples/` are then linked with `-static-libstdc++ -static-libgcc`, because they run in another job, with the older `libstdc++` of the image. The code examples of the documentation are linked dynamically (`check_doc_snippets.sh` takes no linker flags).
+**SVE.** On `armv9-sve` and `armv9-sve2`, the unit tests are also built without unity build and precompiled headers. GCC 14 stops with an internal compiler error on the SVE code, so the `gcc-14` jobs of these two targets are built with GCC 15 (the job names keep `gcc-14`), in the image `cross_gcc-15` ([§1.2](#12-cross-compilation)).
+
+**ARMv7.** The test `patterns - permute<P> and permute2<P>` (`tests/src/manual/patterns.cpp`) skips the `float64` half-vectors on ARMv7, which has no `float64` register (`mipp_neon_loadu_float64_d2` is not implemented).
+
+### 1.2. Cross Compilation
+
+The boards of the ARM and RISC-V targets are slow (and the SVE and RVV ones stopped responding while compiling): the `build` jobs of `armv7-neon`, `armv7-neon-fma`, `armv9-sve`, `armv9-sve2` and `riscv64-rvv1.0` run on the x86_64 runners (`BUILD_TAG: x86_64`), in a cross-compilation image (`BUILD_IMAGE`, set by the rules of `.build-common`), and the `test` jobs only run the binaries on the boards, in the usual image of the target.
+
+| Image (`registry.gitlab.com/aff3ct/aff3ct/mipp_linux:...`) | Dockerfile (`ci/docker/linux/x86_64/`) | Compilers | Jobs |
+| :--- | :--- | :--- | :--- |
+| `cross_gcc-14_clang-20` | `cross_gcc-14_clang-20/` (Ubuntu 24.04) | `<triple>-g++-14` for `aarch64-linux-gnu`, `riscv64-linux-gnu`, `arm-linux-gnueabihf`; `clang++-20 --target=<triple>` | ARMv7, RVV, and the `clang-20` jobs of SVE |
+| `cross_gcc-15` | `cross_gcc-15/` (Ubuntu 26.04: the GCC 15.2 of Ubuntu 25.10 also stops with the internal compiler error) | `aarch64-linux-gnu-g++-15` | the `gcc-14` jobs of SVE |
+
+Both images have Catch2 built for each target in `/opt/catch2/<triple>`. The `before_script` of `.build-common` sets the compilers (`COMPILER_C`, `COMPILER_CPP`), the CMake options of the unit tests (`TEST_CMAKE_FLAGS`: compiler, `CMAKE_SYSTEM_NAME`, `CMAKE_SYSTEM_PROCESSOR`, `CMAKE_PREFIX_PATH` of Catch2) and the link flags (`TEST_LDFLAGS`, `EXTRA_LDFLAGS` and `EXTRA_C_LDFLAGS` for the C++ and C examples and code examples of the documentation, through the `LDFLAGS` and `C_LDFLAGS` of `check_doc_snippets.sh`):
+
+- AArch64 and RISC-V: `-static` (the glibc of `cross_gcc-15` is newer than the one of the boards);
+- ARMv7: `-static-libstdc++ -static-libgcc` for the C++ programs (nothing for the C ones), the glibc linked dynamically (`cross_gcc-14_clang-20` and the image of the board are both Ubuntu 24.04): a fully static link of the test suite hangs at startup, because GNU ld writes the `IRELATIVE` target of `memcpy` without the Thumb bit.
+
+The check of the headers included alone only compiles (`-fsyntax-only`): it also runs on the x86_64 runner.
 
 ---
 

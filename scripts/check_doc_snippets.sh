@@ -22,6 +22,8 @@
 # Environment:
 #   CC, CXX     compilers, possibly with options (default: cc, c++)
 #   SIMD_EXT    target flags (e.g. "-mavx2 -mfma"; default: none)
+#   LDFLAGS     link flags of the C++ programs (e.g. "-static" for programs built by a cross compiler; default: none)
+#   C_LDFLAGS   link flags of the C programs (default: none)
 #   SKIP_C      "true" to skip the C programs (the C API does not compile on RVV yet)
 #   INCLUDE_DIR generated headers (default: include/ at the root of the repository)
 
@@ -190,13 +192,13 @@ build_one() {
             flags="$C_FLAGS"
             [ -n "$std_override" ] && flags="$flags -std=$std_override"
             # shellcheck disable=SC2086
-            $CC $flags $SIMD_EXT -I"$INCLUDE_DIR" -I"$ROOT/examples/doc" "$src" -o "$bin" -lm
+            $CC $flags $SIMD_EXT -I"$INCLUDE_DIR" -I"$ROOT/examples/doc" "$src" -o "$bin" -lm ${C_LDFLAGS:-}
             ;;
         *)
             flags="$CXX_FLAGS"
             [ -n "$std_override" ] && flags="$flags -std=$std_override"
             # shellcheck disable=SC2086
-            $CXX $flags $SIMD_EXT -I"$INCLUDE_DIR" -I"$ROOT/examples/doc" "$src" -o "$bin"
+            $CXX $flags $SIMD_EXT -I"$INCLUDE_DIR" -I"$ROOT/examples/doc" "$src" -o "$bin" ${LDFLAGS:-}
             ;;
     esac
 }

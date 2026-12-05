@@ -1,6 +1,11 @@
 # Docker Images Generation
 
-The images contain GCC 14 and Clang 20. GCC 14 stops with an internal compiler error on the SVE code: the `gcc-14` jobs of the `armv9-sve` and `armv9-sve2` targets install GCC 15 from the Ubuntu toolchain PPA at run time (`.build-common` in `.gitlab-ci.yml`), the arm64 image itself is unchanged. Adding GCC 15 to `linux/arm64/gcc-14_clang-20/Dockerfile` would remove this step from the jobs.
+The images of the targets contain GCC 14 and Clang 20. The ARM and RISC-V targets (ARMv7, SVE, RVV) are cross-compiled on the x86_64 runners, in two more x86_64 images, and only run on the boards, in the image of their target:
+
+- `linux/x86_64/cross_gcc-14_clang-20` (Ubuntu 24.04): the GCC 14 cross compilers for `aarch64-linux-gnu`, `riscv64-linux-gnu` and `arm-linux-gnueabihf`, Clang 20, and Catch2 built for each target (`/opt/catch2/<triple>`);
+- `linux/x86_64/cross_gcc-15` (Ubuntu 26.04): the GCC 15 cross compiler for `aarch64-linux-gnu` and its Catch2, for the `gcc-14` jobs of SVE (GCC 14 stops with an internal compiler error on the SVE code).
+
+See [Continuous Integration](../../docs/developer/process/ci.md#12-cross-compilation).
 
 Build images:
 ```bash
@@ -18,6 +23,14 @@ docker build --platform linux/arm64 -t linux_arm64_gcc-14_clang-20 .
 cd ../../..
 cd linux/riscv64/gcc-14_clang-20
 docker build --platform linux/riscv64 -t linux_riscv64_gcc-14_clang-20 .
+
+cd ../../..
+cd linux/x86_64/cross_gcc-14_clang-20
+docker build --platform linux/amd64 -t linux_x86_64_cross_gcc-14_clang-20 .
+
+cd ../../..
+cd linux/x86_64/cross_gcc-15
+docker build --platform linux/amd64 -t linux_x86_64_cross_gcc-15 .
 ```
 
 Create images aliases:
@@ -64,6 +77,9 @@ docker tag linux_arm64_gcc-14_clang-20 registry.gitlab.com/aff3ct/aff3ct/mipp_li
 
 docker tag linux_riscv64_gcc-14_clang-20 registry.gitlab.com/aff3ct/aff3ct/mipp_linux:gcc-14_riscv64-rvv1.0
 docker tag linux_riscv64_gcc-14_clang-20 registry.gitlab.com/aff3ct/aff3ct/mipp_linux:clang-20_riscv64-rvv1.0
+
+docker tag linux_x86_64_cross_gcc-14_clang-20 registry.gitlab.com/aff3ct/aff3ct/mipp_linux:cross_gcc-14_clang-20
+docker tag linux_x86_64_cross_gcc-15 registry.gitlab.com/aff3ct/aff3ct/mipp_linux:cross_gcc-15
 ```
 
 Login to Gitlab.com registry:
@@ -115,4 +131,7 @@ docker push registry.gitlab.com/aff3ct/aff3ct/mipp_linux:clang-20_armv9-sve2
 
 docker push registry.gitlab.com/aff3ct/aff3ct/mipp_linux:gcc-14_riscv64-rvv1.0
 docker push registry.gitlab.com/aff3ct/aff3ct/mipp_linux:clang-20_riscv64-rvv1.0
+
+docker push registry.gitlab.com/aff3ct/aff3ct/mipp_linux:cross_gcc-14_clang-20
+docker push registry.gitlab.com/aff3ct/aff3ct/mipp_linux:cross_gcc-15
 ```
