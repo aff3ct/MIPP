@@ -26,7 +26,7 @@ where this LMUL exists. The mask has the type and the LMUL of the data.
 """
 from typing import List, Optional
 
-from . import obj_isa
+from . import cpp_includes
 
 INDEXED_FUNCS = ("gather", "scatter")
 
@@ -35,7 +35,7 @@ _MK_LABEL = {"": "unmasked", "maskm": "Merge-Masked", "maskz": "Zero-Masked", "m
 _C_STD = ("#include <exception>", "#include <algorithm>", "#include <numeric>", "#include <random>",
           "#include <cstdio>", "#include <cmath>", "#include <cstdlib>", "#include <cstring>", "#include <vector>",
           "#ifndef N_ITER", "#define N_ITER {N_ITER}", "#endif", '#include "utils/random.hpp"')
-# scalar reference headers (first, as in the other tests: see TestsBuilderEngineCppBase._render_headers)
+# headers of the scalar reference of the C tests (first, as in the other tests)
 _SCALAR_FUNCS = ("load", "set_k", "gather", "store", "scatter", "get", "get_k", "tovd", "tovm")
 
 
@@ -69,8 +69,9 @@ def _c_sfx(lmul: int) -> str:
     return "" if lmul in (0, 1) else (f"_m{lmul}" if lmul > 0 else "_d2")
 
 
-def _scalar_includes(ext: str) -> List[str]:
-    return [f"#include <mipp/{'c' if ext == 'h' else 'cpp'}/scalar/fun/{fn}.{ext}>" for fn in _SCALAR_FUNCS]
+def _scalar_includes() -> List[str]:
+    """Headers of the scalar reference of the C test (the C++ tests: cpp_includes.py)."""
+    return [f"#include <mipp/c/scalar/fun/{fn}.h>" for fn in _SCALAR_FUNCS]
 
 
 def _table_size() -> List[str]:
@@ -178,7 +179,7 @@ def build_c(func: str, pairs: List[str], sfx: str, mkind: str, lmul: int, N: int
     """One test per pair "data,index" whose index LMUL exists for this LMUL (a d2 index needs MIPP_LDIV_2)."""
     pairs = [p for p in pairs if idx_lmul(*_pair(p), lmul) is not None]
     lines = [l.replace("{N_ITER}", str(N)) for l in _C_STD]
-    lines += _scalar_includes("h")
+    lines += _scalar_includes()
     lines += ["#include <mipp.h>", "", "#include <catch2/catch_test_macros.hpp>",
               "#include <catch2/catch_get_random_seed.hpp>", ""]
     if lmul < 0:
@@ -284,9 +285,7 @@ def build_cpp(dialect: str, func: str, pairs: List[str], mkinds: List[str],
     """One section per pair "data,index" and per LMUL where the index LMUL exists; `cpp_type` gives the C++
     name of a datatype (float64 -> double)."""
     lines = [l.replace("{N_ITER}", str(N)) for l in _C_STD]
-    if dialect == "cpp":
-        lines += _scalar_includes("hpp")
-    lines += obj_isa.object_includes_placeholder(dialect)
+    lines += cpp_includes.includes_placeholder()
     lines += ["#include <type_traits>", "", "#include <catch2/catch_test_macros.hpp>",
               "#include <catch2/catch_get_random_seed.hpp>", ""]
     lines += _cpp_test(func, dialect, mkinds)
@@ -322,4 +321,4 @@ def build_cpp(dialect: str, func: str, pairs: List[str], mkinds: List[str],
             lines.append("\t\t}")
         lines.append("\t}")
     lines.append("}")
-    return "\n".join(obj_isa.resolve_object_includes(lines))
+    return "\n".join(cpp_includes.resolve_includes(lines))

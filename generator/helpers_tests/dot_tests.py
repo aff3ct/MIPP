@@ -16,7 +16,7 @@ lane of the result): an inactive lane is acc_i (M), 0 (Z) or src_i (S).
 """
 from typing import List, Optional
 
-from . import obj_isa
+from . import cpp_includes
 
 DOT_FUNCS = ("dot2", "dot4", "dot4us", "wmul")
 
@@ -92,9 +92,9 @@ def _compare(nr: str) -> List[str]:
             "\tREQUIRE(res_s[i] == ref[i]);", "}"]
 
 
-def _scalar_includes(func: str, ext: str) -> List[str]:
-    api = "c" if ext == "h" else "cpp"
-    return [f"#include <mipp/{api}/scalar/fun/{fn}.{ext}>" for fn in ("load", "set_k", "store", func)]
+def _scalar_includes(func: str) -> List[str]:
+    """Headers of the scalar reference of the C test (the C++ tests: cpp_includes.py)."""
+    return [f"#include <mipp/c/scalar/fun/{fn}.h>" for fn in ("load", "set_k", "store", func)]
 
 
 # --------------------------------------------------------------------------------------------------
@@ -133,7 +133,7 @@ def _c_test(func: str, pair: str, sfx: str, lmul: int, mk: str = "") -> List[str
 
 def build_c(func: str, dts: List[str], sfx: str, mkind: str, lmul: int, N: int) -> str:
     lines = [l.replace("{N_ITER}", str(N)) for l in _C_STD]
-    lines += _scalar_includes(func, "h")
+    lines += _scalar_includes(func)
     lines += ["#include <mipp.h>", "", "#include <catch2/catch_test_macros.hpp>",
               "#include <catch2/catch_get_random_seed.hpp>", ""]
     mk = mkind or ""
@@ -214,9 +214,7 @@ def build_cpp(dialect: str, func: str, dts: List[str], lmul_list: Optional[List[
     """`mkinds`: the variants to test ("" for the unmasked one, "maskm", "maskz", "masks"); wmul: unmasked only."""
     mkinds = [""] if (mkinds is None or func == "wmul") else mkinds
     lines = [l.replace("{N_ITER}", str(N)) for l in _C_STD]
-    if dialect == "cpp":
-        lines += _scalar_includes(func, "hpp")
-    lines += obj_isa.object_includes_placeholder(dialect)
+    lines += cpp_includes.includes_placeholder()
     lines += ["", "#include <catch2/catch_test_macros.hpp>", "#include <catch2/catch_get_random_seed.hpp>", ""]
     for mk in mkinds:
         for pair in dts:
@@ -248,4 +246,4 @@ def build_cpp(dialect: str, func: str, dts: List[str], lmul_list: Optional[List[
             lines.append("\t\t}")
         lines.append("\t}")
     lines.append("}")
-    return "\n".join(obj_isa.resolve_object_includes(lines))
+    return "\n".join(cpp_includes.resolve_includes(lines))
