@@ -56,15 +56,18 @@ _C_LMULS = [
 
 
 def generate_utils(output_dir="../include"):
-    """Renders the utility headers of the three APIs in `output_dir/mipp/{c,cpp}/`: the ones of the C++ Object API at
-    the end of the C++ ones."""
+    """Renders the utility headers of the three APIs in `output_dir/mipp/{c,cpp}/`. The utilities of the C++ Object API
+    (`operator<<`, `reduce`) are a header of their own, `mipp/cpp/utils_obj.hpp`: they include whole functions (add,
+    mul, min, max, andb, orb, xorb, every variant and LMUL), which `mipp/cpp/utils.hpp` (allocation, N, dump) does not
+    need. The patterns and transpositions of the Object API are at the end of the C++ ones (only mipp.hpp includes
+    them)."""
     env = Environment(loader=FileSystemLoader(_TEMPLATES_DIR), undefined=StrictUndefined,
                       keep_trailing_newline=True, trim_blocks=False)
     # (template, header relative to output_dir, the template is the Object API part of the header)
     outputs = [
         ("mipp_utils.tpl.h", "mipp/c/utils.h", False),
         ("mipp_utils.tpl.hpp", "mipp/cpp/utils.hpp", False),
-        ("mipp_obj_utils.tpl.hpp", "mipp/cpp/utils.hpp", True),
+        ("mipp_obj_utils.tpl.hpp", "mipp/cpp/utils_obj.hpp", False),
         ("mipp_patterns.tpl.hpp", "mipp/cpp/patterns.hpp", False),
         ("mipp_obj_patterns.tpl.hpp", "mipp/cpp/patterns.hpp", True),
         ("mipp_transpose.tpl.h", "mipp/c/transpose.h", False),

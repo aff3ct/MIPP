@@ -105,7 +105,7 @@
           "template <typename T, int LMUL, ISA ISA_TYPE> std::ostream& operator<<(std::ostream& os, const Vm<T, LMUL, ISA_TYPE>& m);"
         ]
       },
-      "headers": {"c99": "mipp/c/utils.h", "cpp": "mipp/cpp/utils.hpp", "obj": "mipp/cpp/utils.hpp"},
+      "headers": {"c99": "mipp/c/utils.h", "cpp": "mipp/cpp/utils.hpp", "obj": "mipp/cpp/utils_obj.hpp"},
       "doc": "user/programming_model.md#45-printing-and-generic-reductions"
     },
     {
@@ -121,7 +121,7 @@
           "struct op::add; // and mul, min, max, andb, orb, xorb"
         ]
       },
-      "headers": {"obj": "mipp/cpp/utils.hpp"},
+      "headers": {"obj": "mipp/cpp/utils_obj.hpp"},
       "doc": "user/programming_model.md#45-printing-and-generic-reductions"
     },
     {

@@ -26,6 +26,8 @@ def _generate_mipp_hpp(include_manager=None):
         content += f'#include "{function_header("cpp", func)}"\n'
     # hand-written utilities (allocator, printing): utils_generator.py
     content += '#include "mipp/cpp/utils.hpp"\n'
+    # utilities of the Object API (operator<<, reduce): a header of their own, they pull whole functions
+    content += '#include "mipp/cpp/utils_obj.hpp"\n'
     # compile-time permutations (C++17), not included by utils.hpp: they pull 20 rearrangement functions
     content += '#include "mipp/cpp/patterns.hpp"\n'
     # transpositions of an array of registers (ziplo/ziphi steps), not included by utils.hpp either
