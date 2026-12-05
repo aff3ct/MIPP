@@ -149,7 +149,7 @@ ULP_MP1(abs, mpfr_abs) ULP_MP1(acos, mpfr_acos) ULP_MP1(acosh, mpfr_acosh) ULP_M
 ULP_MP1(asinh, mpfr_asinh) ULP_MP1(atan, mpfr_atan) ULP_MP1(atanh, mpfr_atanh) ULP_MP1(cbrt, mpfr_cbrt)
 ULP_MP1(cos, mpfr_cos) ULP_MP1(cosh, mpfr_cosh) ULP_MP1(erf, mpfr_erf) ULP_MP1(exp, mpfr_exp)
 ULP_MP1(expm1, mpfr_expm1) ULP_MP1(log, mpfr_log) ULP_MP1(log10, mpfr_log10) ULP_MP1(log1p, mpfr_log1p)
-ULP_MP1(log2, mpfr_log2) ULP_MP1(neg, mpfr_neg) ULP_MP1(pow2, mpfr_exp2) ULP_MP1(rsqrt, mpfr_rec_sqrt)
+ULP_MP1(log2, mpfr_log2) ULP_MP1(neg, mpfr_neg) ULP_MP1(pow2, mpfr_exp2)
 ULP_MP1(sin, mpfr_sin) ULP_MP1(sinh, mpfr_sinh) ULP_MP1(sqrt, mpfr_sqrt) ULP_MP1(tan, mpfr_tan)
 ULP_MP1(tanh, mpfr_tanh)
 #undef ULP_MP1
@@ -159,6 +159,10 @@ inline int round(mpfr_ptr r, mpfr_srcptr x)     { return mpfr_round(r, x); }
 inline int roundeven(mpfr_ptr r, mpfr_srcptr x) { return mpfr_rint(r, x, MPFR_RNDN); }
 inline int trunc(mpfr_ptr r, mpfr_srcptr x)     { return mpfr_trunc(r, x); }
 inline int rcp(mpfr_ptr r, mpfr_srcptr x)       { return mpfr_ui_div(r, 1, x, MPFR_RNDN); }
+inline int rsqrt(mpfr_ptr r, mpfr_srcptr x) { // IEEE 754: rSqrt(+-0) = +-inf (MPFR gives +inf for -0)
+    if (mpfr_zero_p(x)) { mpfr_set_inf(r, mpfr_signbit(x) ? -1 : 1); return 0; }
+    return mpfr_rec_sqrt(r, x, MPFR_RNDN);
+}
 inline int getexp(mpfr_ptr r, mpfr_srcptr x)    { return mpfr_set_d(r, std::logb(mpfr_get_d(x, MPFR_RNDN)), MPFR_RNDN); }
 inline int atan2(mpfr_ptr r, mpfr_srcptr y, mpfr_srcptr x)    { return mpfr_atan2(r, y, x, MPFR_RNDN); }
 inline int hypot(mpfr_ptr r, mpfr_srcptr x, mpfr_srcptr y)    { return mpfr_hypot(r, x, y, MPFR_RNDN); }
