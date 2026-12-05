@@ -52,6 +52,7 @@
 #include <mipp/cpp/fun/tanh.hpp>
 #include <mipp/cpp/fun/trunc.hpp>
 #include <mipp/cpp/fun/xorsign.hpp>
+#include <mipp/cpp/fun/mul.hpp>
 
 // float64 reference: MPFR when its header is found (or ULP_NO_MPFR is not defined), otherwise the long double functions
 // of the C library (64-bit significand on x86, 113 bits on AArch64 and RISC-V Linux; no float64 when long double is double)
@@ -73,6 +74,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <ctime>
+#include <limits>
 #include <mutex>
 #include <string>
 #include <thread>
@@ -302,11 +304,19 @@ struct Stats {
     double max_ulp = 0, max_ulp_normal = 0, sum_ulp = 0;
     uint64_t hist[5] = {}; // <= 0.5, <= 1, <= 2, <= 4, > 4
     uint64_t nan_mismatch = 0, inf_mismatch = 0, zero_sign = 0;
+    uint64_t subnormal_input = 0, subnormal_mismatch = 0; // inputs with a subnormal (flushed to zero by NEON of ARMv7)
     Example worst{0, 0, 0, 0, -1};
+    Example worst_normal{0, 0, 0, 0, -1};
     std::vector<Example> special; // first mismatches on NaN, infinity or the sign of zero
 
-    void add(const Err& e, double x, double x2, double got, double ref) {
+    // sub_in: an input is subnormal; its errors are left out of max_ulp_normal and its mismatches counted apart
+    void add(Err e, double x, double x2, double got, double ref, bool sub_in = false) {
         n++;
+        if (sub_in) {
+            subnormal_input++;
+            e.normal = false;
+            if (e.cls != Cls::OK) { subnormal_mismatch++; return; }
+        }
         switch (e.cls) {
             case Cls::NAN_MISMATCH: nan_mismatch++; break;
             case Cls::INF_MISMATCH: inf_mismatch++; break;
@@ -319,14 +329,15 @@ struct Stats {
         }
         sum_ulp += e.ulp;
         hist[e.ulp <= 0.5 ? 0 : e.ulp <= 1 ? 1 : e.ulp <= 2 ? 2 : e.ulp <= 4 ? 3 : 4]++;
-        if (e.normal && e.ulp > max_ulp_normal) max_ulp_normal = e.ulp;
+        if (e.normal && e.ulp > max_ulp_normal) { max_ulp_normal = e.ulp; worst_normal = {x, x2, got, ref, e.ulp}; }
         if (e.ulp > max_ulp) { max_ulp = e.ulp; worst = {x, x2, got, ref, e.ulp}; }
     }
     void merge(const Stats& o) {
         n += o.n; sum_ulp += o.sum_ulp;
         for (int i = 0; i < 5; i++) hist[i] += o.hist[i];
         nan_mismatch += o.nan_mismatch; inf_mismatch += o.inf_mismatch; zero_sign += o.zero_sign;
-        max_ulp_normal = std::max(max_ulp_normal, o.max_ulp_normal);
+        subnormal_input += o.subnormal_input; subnormal_mismatch += o.subnormal_mismatch;
+        if (o.max_ulp_normal > max_ulp_normal) { max_ulp_normal = o.max_ulp_normal; worst_normal = o.worst_normal; }
         if (o.max_ulp > max_ulp || worst.ulp < 0) { max_ulp = std::max(max_ulp, o.max_ulp); if (o.worst.ulp >= worst.ulp) worst = o.worst; }
         for (const auto& s : o.special) if ((int)special.size() < MAX_EXAMPLES) special.push_back(s);
     }
@@ -468,6 +479,8 @@ template <class W> void parallel(uint64_t chunks, unsigned threads, Stats& sm, S
     for (auto& th : pool) th.join();
 }
 
+template <class T> bool subnormal(T x) { return x != 0 && std::fabs(x) < std::numeric_limits<T>::min(); }
+
 // float32 references and errors for one chunk
 void check_f32(const Func& f, const Options& o, const float* x, const float* x2, const float* y, size_t n,
                Stats& sm, Stats& sl) {
@@ -477,8 +490,9 @@ void check_f32(const Func& f, const Options& o, const float* x, const float* x2,
         if (f.arity == 1) { r = f.libm1_64((double)x[i]); l = o.libm ? f.libm1_32(x[i]) : 0; }
         else              { r = f.libm2_64((double)x[i], (double)x2[i]); l = o.libm ? f.libm2_32(x[i], x2[i]) : 0; }
         const double a2 = f.arity == 2 ? (double)x2[i] : 0;
-        sm.add(err_f32(y[i], r), x[i], a2, y[i], r);
-        if (o.libm) sl.add(err_f32(l, r), x[i], a2, l, r);
+        const bool sub = subnormal(x[i]) || (f.arity == 2 && subnormal(x2[i]));
+        sm.add(err_f32(y[i], r), x[i], a2, y[i], r, sub);
+        if (o.libm) sl.add(err_f32(l, r), x[i], a2, l, r, sub);
     }
 }
 
@@ -560,10 +574,11 @@ Result run_f64(const Func& f, const Options& o) {
             else if (sign_only) mpfr_set_d(mr, f.libm2_64(x[i], x2[i]), MPFR_RNDN); // exact, keeps the sign of NaN
             else { mpfr_set_d(mx2, x2[i], MPFR_RNDN); f.mp2(mr, mx, mx2); }
             const double ref = mpfr_get_d(mr, MPFR_RNDN);
-            sm.add(err_f64(y[i], mr, md), x[i], x2[i], y[i], ref);
+            const bool sub = subnormal(x[i]) || (f.arity == 2 && subnormal(x2[i]));
+            sm.add(err_f64(y[i], mr, md), x[i], x2[i], y[i], ref, sub);
             if (o.libm) {
                 const double l = f.arity == 1 ? f.libm1_64(x[i]) : f.libm2_64(x[i], x2[i]);
-                sl.add(err_f64(l, mr, md), x[i], x2[i], l, ref);
+                sl.add(err_f64(l, mr, md), x[i], x2[i], l, ref, sub);
             }
         }
         mpfr_clears(mx, mx2, mr, md, (mpfr_ptr)nullptr);
@@ -573,10 +588,11 @@ Result run_f64(const Func& f, const Options& o) {
             if (f.arity == 1) r = f.ld1((long double)x[i]);
             else if (sign_only) r = (long double)f.libm2_64(x[i], x2[i]);
             else r = f.ld2((long double)x[i], (long double)x2[i]);
-            sm.add(err_f64_ld(y[i], r), x[i], x2[i], y[i], (double)r);
+            const bool sub = subnormal(x[i]) || (f.arity == 2 && subnormal(x2[i]));
+            sm.add(err_f64_ld(y[i], r), x[i], x2[i], y[i], (double)r, sub);
             if (o.libm) {
                 const double l = f.arity == 1 ? f.libm1_64(x[i]) : f.libm2_64(x[i], x2[i]);
-                sl.add(err_f64_ld(l, r), x[i], x2[i], l, (double)r);
+                sl.add(err_f64_ld(l, r), x[i], x2[i], l, (double)r, sub);
             }
         }
 #endif
@@ -627,6 +643,13 @@ template <class T> Result run_frexp(const Func& f, const Options& o) {
 // ------------------------------------------------------------------------------------------------------------------
 // Output
 // ------------------------------------------------------------------------------------------------------------------
+
+// True when the target flushes the subnormal numbers to zero (NEON of ARMv7): FLT_MIN * 0.5 gives 0
+bool flushes_subnormals() {
+    std::vector<float> a(mipp::N<float>(), FLT_MIN), b(mipp::N<float>(), 0.5f), r(mipp::N<float>());
+    mipp::storeu(r.data(), mipp::mul(mipp::loadu<float>(a.data()), mipp::loadu<float>(b.data())));
+    return r[0] == 0.f;
+}
 
 const char* isa_name() {
     switch (mipp::DEFAULT_ISA) {
@@ -682,12 +705,15 @@ std::string stats_json(const Stats& s, const Func& f) {
          ", \"gt_4\": " + std::to_string(s.hist[4]) + "}";
     j += ", \"mismatches\": {\"nan\": " + std::to_string(s.nan_mismatch) + ", \"inf\": " + std::to_string(s.inf_mismatch) +
          ", \"zero_sign\": " + std::to_string(s.zero_sign) + "}";
+    j += ", \"subnormal_input\": {\"tested\": " + std::to_string(s.subnormal_input) +
+         ", \"mismatches\": " + std::to_string(s.subnormal_mismatch) + "}";
     auto ex = [&](const Example& e) {
         std::string r = "{\"x\": " + json_num(e.x);
         if (f.arity == 2) r += ", \"y\": " + json_num(e.x2);
         return r + ", \"got\": " + json_num(e.got) + ", \"expected\": " + json_num(e.ref) + "}";
     };
     if (s.worst.ulp >= 0 && s.max_ulp > 0) j += ", \"worst\": " + ex(s.worst);
+    if (s.worst_normal.ulp >= 0 && s.max_ulp_normal > 0) j += ", \"worst_normal\": " + ex(s.worst_normal);
     j += ", \"mismatch_examples\": [";
     for (size_t i = 0; i < s.special.size(); i++) j += (i ? ", " : "") + ex(s.special[i]);
     return j + "]}";
@@ -704,7 +730,8 @@ void write_json(const std::string& path, const Options& o, const std::vector<Res
                  "false",
 #endif
                  json_str(compiler()).c_str(), json_str(ULP_FLAGS).c_str());
-    std::fprintf(fp, "             \"machine\": %s,\n", json_str(o.machine).c_str());
+    std::fprintf(fp, "             \"machine\": %s, \"ftz\": %s,\n", json_str(o.machine).c_str(),
+                 flushes_subnormals() ? "true" : "false");
     std::fprintf(fp, "             \"mipp_commit\": %s, \"date\": %s, \"f64_reference\": %s},\n", json_str(ULP_COMMIT).c_str(),
                  json_str(date).c_str(), json_str(f64_reference()).c_str());
     std::fprintf(fp, "  \"options\": {\"f32_stride\": %" PRIu64 ", \"f64_samples\": %" PRIu64 ", \"f2_samples\": %" PRIu64 "},\n",
@@ -781,6 +808,7 @@ int main(int argc, char** argv) {
                 compiler().c_str(), o.threads);
 
     std::printf("float64 reference: %s%s\n", f64_reference().c_str(), f64_available() ? "" : ": too short, float64 skipped");
+    if (flushes_subnormals()) std::printf("the target flushes the subnormal numbers to zero\n");
     std::vector<Result> results;
     for (const Func& f : FUNCS) {
         if (!wanted(f.name)) continue;
