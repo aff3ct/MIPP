@@ -9,8 +9,17 @@
 #include <algorithm>
 #include <numeric>
 
-#include <mipp.h>
-#include <mipp.hpp>
+#include <mipp/c/utils.h>
+#include <mipp/c/fun/loadu.h>
+#include <mipp/c/fun/set_k.h>
+#include <mipp/cpp/utils.hpp>
+#include <mipp/cpp/utils_obj.hpp>
+#include <mipp/cpp/fun/get.hpp>
+#include <mipp/cpp/fun/get_k.hpp>
+#include <mipp/cpp/fun/loadu.hpp>
+#include <mipp/cpp/fun/set1.hpp>
+#include <mipp/cpp/fun/set1_k.hpp>
+#include <mipp/cpp/fun/set_k.hpp>
 
 #include <catch2/catch_test_macros.hpp>
 

@@ -3,8 +3,20 @@
 // Not generated: tests/src/manual/ is kept by gen_mipp_tests.py.
 #include <cstdint>
 
-#include <mipp.h>
-#include <mipp.hpp>
+#include <mipp/c/fun/fmadd.h>
+#include <mipp/c/fun/loadu.h>
+#include <mipp/c/fun/storeu.h>
+#include <mipp/c/fun/sub.h>
+#include <mipp/cpp/fun/clamp_vss.hpp>
+#include <mipp/cpp/fun/cmpge_sv.hpp>
+#include <mipp/cpp/fun/fmadd_vvs.hpp>
+#include <mipp/cpp/fun/get.hpp>
+#include <mipp/cpp/fun/get_k.hpp>
+#include <mipp/cpp/fun/loadu.hpp>
+#include <mipp/cpp/fun/lshift.hpp>
+#include <mipp/cpp/fun/lshift_vs.hpp>
+#include <mipp/cpp/fun/storeu.hpp>
+#include <mipp/cpp/fun/sub_sv.hpp>
 
 #include <catch2/catch_test_macros.hpp>
 

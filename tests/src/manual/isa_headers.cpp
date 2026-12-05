@@ -9,7 +9,16 @@
 #include <type_traits>
 #include <vector>
 
-#include <mipp.hpp>
+#include <mipp/cpp/fun/add.hpp>
+#include <mipp/cpp/fun/combine.hpp>
+#include <mipp/cpp/fun/gather.hpp>
+#include <mipp/cpp/fun/get.hpp>
+#include <mipp/cpp/fun/hi.hpp>
+#include <mipp/cpp/fun/lo.hpp>
+#include <mipp/cpp/fun/loadu.hpp>
+#include <mipp/cpp/fun/set1.hpp>
+#include <mipp/cpp/fun/storeu.hpp>
+#include <mipp/cpp/fun/wcvt.hpp>
 
 // the scalar ISA, whatever the target
 #include <mipp/c/scalar/fun/add.h>

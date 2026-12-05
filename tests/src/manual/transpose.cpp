@@ -6,8 +6,12 @@
 #include <type_traits>
 #include <vector>
 
-#include <mipp.h>
-#include <mipp.hpp>
+#include <mipp/c/transpose.h>
+#include <mipp/c/fun/loadu.h>
+#include <mipp/c/fun/storeu.h>
+#include <mipp/cpp/transpose.hpp>
+#include <mipp/cpp/fun/loadu.hpp>
+#include <mipp/cpp/fun/storeu.hpp>
 
 #include <catch2/catch_template_test_macros.hpp>
 #include <catch2/catch_test_macros.hpp>

@@ -4,7 +4,9 @@
 #include <cmath>
 #include <limits>
 
-#include <mipp.hpp>
+#include <mipp/cpp/fun/cabs.hpp>
+#include <mipp/cpp/fun/loadu.hpp>
+#include <mipp/cpp/fun/storeu.hpp>
 
 #include <catch2/catch_template_test_macros.hpp>
 #include <catch2/catch_test_macros.hpp>

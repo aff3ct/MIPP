@@ -7,7 +7,18 @@
 #include <type_traits>
 #include <vector>
 
-#include <mipp.hpp>
+#include <mipp/cpp/fun/combine.hpp>
+#include <mipp/cpp/fun/combine_k.hpp>
+#include <mipp/cpp/fun/get.hpp>
+#include <mipp/cpp/fun/get_k.hpp>
+#include <mipp/cpp/fun/hi.hpp>
+#include <mipp/cpp/fun/hi_k.hpp>
+#include <mipp/cpp/fun/lo.hpp>
+#include <mipp/cpp/fun/lo_k.hpp>
+#include <mipp/cpp/fun/loadu.hpp>
+#include <mipp/cpp/fun/set1.hpp>
+#include <mipp/cpp/fun/set1_k.hpp>
+#include <mipp/cpp/fun/set_k.hpp>
 
 #include <catch2/catch_template_test_macros.hpp>
 

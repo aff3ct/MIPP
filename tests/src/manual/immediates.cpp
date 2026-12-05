@@ -8,7 +8,23 @@
 #include <string>
 #include <utility>
 
-#include <mipp.hpp>
+#include <mipp/cpp/fun/bcast.hpp>
+#include <mipp/cpp/fun/bcast_b128.hpp>
+#include <mipp/cpp/fun/get.hpp>
+#include <mipp/cpp/fun/insert.hpp>
+#include <mipp/cpp/fun/loadu.hpp>
+#include <mipp/cpp/fun/lshift_vs.hpp>
+#include <mipp/cpp/fun/rotate.hpp>
+#include <mipp/cpp/fun/rotate_b128.hpp>
+#include <mipp/cpp/fun/rshift_vs.hpp>
+#include <mipp/cpp/fun/rshiftl_vs.hpp>
+#include <mipp/cpp/fun/slide.hpp>
+#include <mipp/cpp/fun/slide_b128.hpp>
+#include <mipp/cpp/fun/slidedown.hpp>
+#include <mipp/cpp/fun/slidedown_b128.hpp>
+#include <mipp/cpp/fun/slideup.hpp>
+#include <mipp/cpp/fun/slideup_b128.hpp>
+#include <mipp/cpp/fun/storeu.hpp>
 
 #include <catch2/catch_template_test_macros.hpp>
 #include <catch2/catch_test_macros.hpp>
