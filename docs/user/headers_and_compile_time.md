@@ -27,7 +27,7 @@ The two C++ APIs share their headers: `mipp/cpp/fun/add.hpp` declares `mipp::add
 The umbrella headers also include `utils`, `utils_obj`, `transpose` and `patterns`, which the `cat/` and `fun/` headers do not include. With these headers, include them yourself when you use what they define:
 
 - `utils.h` / `utils.hpp`: `mipp_malloc`, `mipp_free`, `mipp_is_aligned`, `MIPP_REQUIRED_ALIGNMENT`, `mipp_prefetch`, `mipp_prefetchw`, `mipp_storent_fence` (the fence after the [non-temporal stores](memory_and_alignment.md#23-non-temporal-stores-prefetch)), `mipp::malloc`, `mipp::vector`, the C++ names of the same functions (`mipp::is_aligned`, `mipp::prefetch`, `mipp::storent_fence`...), the dump functions (`mipp_dump_*`, `mipp::dump`);
-- `utils_obj.hpp` (Object API): `operator<<` and `mipp::reduce`. It includes the whole functions `add`, `mul`, `min`, `max`, `andb`, `orb` and `xorb`, which is why it is not part of `utils.hpp`;
+- `utils_obj.hpp` (Object API): `operator<<` and `mipp::reduce`. It includes the whole functions `add`, `mul`, `min`, `max`, `andb`, `orb` and `xorb` (and the functions that `reduce` and `operator<<` call: `storeu`, `tovd`, `lo`, `hi`, `loadu`, `set1`, `get`), which is why it is not part of `utils.hpp`;
 - `transpose.h` / `transpose.hpp`: the transpositions (see [Rearrangements](rearrangements.md#7-transpositions));
 - `patterns.hpp` (C++17): `mipp::permute<P>` and `mipp::permute2<P>` with a compile-time pattern (see [Rearrangements](rearrangements.md#8-patterns-known-at-compile-time-c17)).
 
