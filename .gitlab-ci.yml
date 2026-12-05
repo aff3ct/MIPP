@@ -245,11 +245,11 @@ analysis-cppcheck:
   - cat /sys/fs/cgroup/memory.max 2>/dev/null || true
   - df -h . || true
   # C codes cannot compile on RVV for now :-( ; the unit tests of SVE and RVV are built without unity build and
-  # precompiled headers. Memory of one compiler (MEM_PER_COMPILER_GIB, for THREADS below): a unity batch of the Object
-  # tests takes up to 6.5 GB with clang-20 (7 of the 33 batches, built at the same time by make), one test file
-  # without unity build much less
+  # precompiled headers. Memory of one compiler (MEM_PER_COMPILER_GIB, for THREADS below): a unity batch takes up to
+  # 3.9 GB with gcc-14 (the batch of the manual tests, which include mipp.hpp; the others less than 2.3 GB), one test
+  # file without unity build up to 2.5 GB with clang-20
   - |
-    export MEM_PER_COMPILER_GIB=7
+    export MEM_PER_COMPILER_GIB=4
     case "$ARCH" in
       riscv64-rvv1.0)
         export SKIP_C_EXAMPLES="true"
