@@ -246,8 +246,8 @@ analysis-cppcheck:
   - df -h . || true
   # C codes cannot compile on RVV for now :-( ; the unit tests of SVE and RVV are built without unity build and
   # precompiled headers. Memory of one compiler (MEM_PER_COMPILER_GIB, for THREADS below): a unity batch takes up to
-  # 3.9 GB with gcc-14 (the batch of the manual tests, which include mipp.hpp; the others less than 2.3 GB), one test
-  # file without unity build up to 2.5 GB with clang-20
+  # 3.3 GB with gcc-14 (the batch of the manual tests; the others less than 2.3 GB), one test file without unity
+  # build up to 1 GB with clang-20 (immediates.cpp)
   - |
     export MEM_PER_COMPILER_GIB=4
     case "$ARCH" in
