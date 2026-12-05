@@ -1661,28 +1661,30 @@
         "format": "long",
         "code": [
             "/* m sqrt(1 + (n / m)^2) with m = max(|x|, |y|) and n = min(|x|, |y|): no overflow nor underflow in the",
-            "   squares; m when m is 0 or infinite */",
+            "   squares; m when m is 0 or infinite; +inf when x or y is infinite, even with a NaN */",
             "%vd<tp>% ax = %abs<tp>%(vd0);",
             "%vd<tp>% ay = %abs<tp>%(vd1);",
             "%vd<tp>% m = %max<tp>%(ax, ay);",
             "%vd<tp>% r = %div<tp>%(%min<tp>%(ax, ay), m);",
             "%vd<tp>% h = %mul<tp>%(m, %sqrt<tp>%(%fmadd<tp>%(r, r, %set1<tp>%(1.0f))));",
             "%vm<tp>% keep = %orb_k<tp>%(%cmpeq<tp>%(m, %set0<tp>%()), %isinf<tp>%(m));",
-            "return %select<tp>%(keep, m, h);"
+            "%vm<tp>% inf = %orb_k<tp>%(%isinf<tp>%(ax), %isinf<tp>%(ay));",
+            "return %select<tp>%(inf, %set1<tp>%(1.0f / 0.0f), %select<tp>%(keep, m, h));"
         ]
     },
     "hypot_f64": {
         "format": "long",
         "code": [
             "/* m sqrt(1 + (n / m)^2) with m = max(|x|, |y|) and n = min(|x|, |y|): no overflow nor underflow in the",
-            "   squares; m when m is 0 or infinite */",
+            "   squares; m when m is 0 or infinite; +inf when x or y is infinite, even with a NaN */",
             "%vd<tp>% ax = %abs<tp>%(vd0);",
             "%vd<tp>% ay = %abs<tp>%(vd1);",
             "%vd<tp>% m = %max<tp>%(ax, ay);",
             "%vd<tp>% r = %div<tp>%(%min<tp>%(ax, ay), m);",
             "%vd<tp>% h = %mul<tp>%(m, %sqrt<tp>%(%fmadd<tp>%(r, r, %set1<tp>%(1.0))));",
             "%vm<tp>% keep = %orb_k<tp>%(%cmpeq<tp>%(m, %set0<tp>%()), %isinf<tp>%(m));",
-            "return %select<tp>%(keep, m, h);"
+            "%vm<tp>% inf = %orb_k<tp>%(%isinf<tp>%(ax), %isinf<tp>%(ay));",
+            "return %select<tp>%(inf, %set1<tp>%(1.0 / 0.0), %select<tp>%(keep, m, h));"
         ]
     },
     "dot2": {
