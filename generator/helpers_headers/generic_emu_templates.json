@@ -1763,7 +1763,7 @@
         "format": "long",
         "code": [
             "/* m sqrt(1 + (n / m)^2) with m = max(|x|, |y|) and n = min(|x|, |y|): no overflow nor underflow in the",
-            "   squares; m when m is 0 or infinite; +inf when x or y is infinite, even with a NaN */",
+            "   squares; m when m is 0 or infinite; +inf when x or y is infinite, even with a NaN, NaN otherwise with a NaN */",
             "%vd<tp>% ax = %abs<tp>%(vd0);",
             "%vd<tp>% ay = %abs<tp>%(vd1);",
             "%vd<tp>% m = %max<tp>%(ax, ay);",
@@ -1771,14 +1771,14 @@
             "%vd<tp>% h = %mul<tp>%(m, %sqrt<tp>%(%fmadd<tp>%(r, r, %set1<tp>%(1.0f))));",
             "%vm<tp>% keep = %orb_k<tp>%(%cmpeq<tp>%(m, %set0<tp>%()), %isinf<tp>%(m));",
             "%vm<tp>% inf = %orb_k<tp>%(%isinf<tp>%(ax), %isinf<tp>%(ay));",
-            "return %select<tp>%(inf, %set1<tp>%(1.0f / 0.0f), %select<tp>%(keep, m, h));"
+            "return %select<tp>%(inf, %set1<tp>%(1.0f / 0.0f), %select<tp>%(%orb_k<tp>%(%isnan<tp>%(vd0), %isnan<tp>%(vd1)), %set1<tp>%(0.0f / 0.0f), %select<tp>%(keep, m, h)));"
         ]
     },
     "hypot_f64": {
         "format": "long",
         "code": [
             "/* m sqrt(1 + (n / m)^2) with m = max(|x|, |y|) and n = min(|x|, |y|): no overflow nor underflow in the",
-            "   squares; m when m is 0 or infinite; +inf when x or y is infinite, even with a NaN */",
+            "   squares; m when m is 0 or infinite; +inf when x or y is infinite, even with a NaN, NaN otherwise with a NaN */",
             "%vd<tp>% ax = %abs<tp>%(vd0);",
             "%vd<tp>% ay = %abs<tp>%(vd1);",
             "%vd<tp>% m = %max<tp>%(ax, ay);",
@@ -1786,7 +1786,7 @@
             "%vd<tp>% h = %mul<tp>%(m, %sqrt<tp>%(%fmadd<tp>%(r, r, %set1<tp>%(1.0))));",
             "%vm<tp>% keep = %orb_k<tp>%(%cmpeq<tp>%(m, %set0<tp>%()), %isinf<tp>%(m));",
             "%vm<tp>% inf = %orb_k<tp>%(%isinf<tp>%(ax), %isinf<tp>%(ay));",
-            "return %select<tp>%(inf, %set1<tp>%(1.0 / 0.0), %select<tp>%(keep, m, h));"
+            "return %select<tp>%(inf, %set1<tp>%(1.0 / 0.0), %select<tp>%(%orb_k<tp>%(%isnan<tp>%(vd0), %isnan<tp>%(vd1)), %set1<tp>%(0.0 / 0.0), %select<tp>%(keep, m, h)));"
         ]
     },
     "dot2": {
@@ -2883,6 +2883,7 @@
             "%vd<c:int|b:32>% sign = %lshift_vs<c:int|b:32>%(%andb<c:int|b:32>%(q, %set1<c:int|b:32>%(2)), 30);",
             "trig_res = %xorb<tp>%(trig_res, %cast<c:int|b:32,tp>%(sign));",
             "",
+            "trig_res = %select<tp>%(%cmpeq<tp>%(vd0, %set0<tp>%()), vd0, trig_res); /* sin(+-0) = +-0 */",
             "/* Huge, infinite and NaN inputs: the libm for these lanes */",
             "if (!%none<tp>%(%notb_k<tp>%(%cmple<tp>%(%abs<tp>%(vd0), %set1<tp>%(8192.0f))))) {",
             "\t%s<tp>% x_buf[%N<tp>%];",
@@ -3337,6 +3338,7 @@
             "%vd<tp>% tan_den = %select<tp>%(quadrant_odd_m, tan_x, tan_y);",
             "%vd<tp>% trig_res = %div<tp>%(tan_num, tan_den);",
             "",
+            "trig_res = %select<tp>%(%cmpeq<tp>%(vd0, %set0<tp>%()), vd0, trig_res); /* tan(+-0) = +-0 */",
             "/* Huge, infinite and NaN inputs: the reduction above is accurate up to 2^46 only (the 4-part reduction of SLEEF holds up to about 1e14), the libm for these lanes */",
             "if (!%none<tp>%(%notb_k<tp>%(%cmple<tp>%(%abs<tp>%(vd0), %set1<tp>%(70368744177664.0))))) {",
             "\t%s<tp>% x_buf[%N<tp>%];",
