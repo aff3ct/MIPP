@@ -123,7 +123,7 @@ generator/
 │   ├── dot_tests.py                 # Tests of the functions whose registers have different types (dot2, dot4,
 │   │                                # dot4us, wmul)
 │   ├── strided_tests.py             # Tests of loadu_strided and storeu_strided
-│   ├── obj_isa.py                   # Headers of the scalar ISA (the reference) in the Object tests
+│   ├── cpp_includes.py              # Headers of the C++ tests of the modules above (functions they call)
 │   ├── tests_specs.json             # Per-function test properties
 │   ├── tests_templates.json         # Test code templates
 │   └── schemas/                     # JSON Schemas of the two files above
