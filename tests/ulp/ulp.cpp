@@ -446,6 +446,7 @@ struct Options {
     std::vector<std::string> only;
     std::vector<std::string> types{"f32", "f64"};
     std::string json;
+    std::string machine = "unknown";
 };
 
 struct Result {
@@ -703,6 +704,7 @@ void write_json(const std::string& path, const Options& o, const std::vector<Res
                  "false",
 #endif
                  json_str(compiler()).c_str(), json_str(ULP_FLAGS).c_str());
+    std::fprintf(fp, "             \"machine\": %s,\n", json_str(o.machine).c_str());
     std::fprintf(fp, "             \"mipp_commit\": %s, \"date\": %s, \"f64_reference\": %s},\n", json_str(ULP_COMMIT).c_str(),
                  json_str(date).c_str(), json_str(f64_reference()).c_str());
     std::fprintf(fp, "  \"options\": {\"f32_stride\": %" PRIu64 ", \"f64_samples\": %" PRIu64 ", \"f2_samples\": %" PRIu64 "},\n",
@@ -744,7 +746,7 @@ std::vector<std::string> split(const std::string& s) {
 
 void usage(const char* p) {
     std::printf("Usage: %s [--functions f1,f2,...] [--types f32,f64] [--threads N] [--f32-stride S]\n"
-                "          [--f64-samples N] [--f2-samples N] [--no-libm] [--json FILE] [--list]\n", p);
+                "          [--f64-samples N] [--f2-samples N] [--no-libm] [--json FILE] [--machine NAME] [--list]\n", p);
 }
 
 } // namespace
@@ -762,6 +764,7 @@ int main(int argc, char** argv) {
         else if (a == "--f2-samples") o.f2_samples = std::stoull(val());
         else if (a == "--no-libm") o.libm = false;
         else if (a == "--json") o.json = val();
+        else if (a == "--machine") o.machine = val();
         else if (a == "--list") { for (const Func& f : FUNCS) std::printf("%s\n", f.name); std::printf("frexp\n"); return 0; }
         else { usage(argv[0]); return a == "--help" || a == "-h" ? EXIT_SUCCESS : EXIT_FAILURE; }
     }
