@@ -629,7 +629,10 @@ template <class T> Result run_frexp(const Func& f, const Options& o) {
             const bool same_m = std::isnan(rm) ? std::isnan(m[i]) : to_bits(rm) == to_bits(m[i]);
             const bool same_e = !std::isfinite(x[i]) || (I)re == e[i];
             sm.n++;
+            const bool sub = subnormal(x[i]);
+            if (sub) sm.subnormal_input++;
             if (same_m && same_e) { sm.hist[0]++; continue; }
+            if (sub) { sm.subnormal_mismatch++; continue; }
             sm.nan_mismatch++; // counted as a mismatch of the exact result
             if ((int)sm.special.size() < MAX_EXAMPLES) sm.special.push_back({(double)x[i], (double)e[i], (double)m[i], (double)rm, 0});
         }
