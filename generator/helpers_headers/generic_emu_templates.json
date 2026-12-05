@@ -1920,31 +1920,29 @@
     "log1p_f32": {
         "format": "long",
         "code": [
-            "/* |x| < 0.5: log(u) x / (u - 1) with u = 1 + x, the rounding error of u cancels (D. Goldberg, 1991);",
-            "   elsewhere log(u), and x itself when u rounds to 1 */",
+            "/* log1p(x) = log(u) + (x - (u - 1)) / u with u = 1 + x: the second term corrects the rounding of u (fdlibm,",
+            "   s_log1p.c), and gives x itself when u rounds to 1; log1p(+-0) = +-0, log1p(-1) = -inf, log1p(+inf) = +inf,",
+            "   NaN for x < -1 (from log) */",
             "%vd<tp>% one = %set1<tp>%(1.0f);",
             "%vd<tp>% u = %add<tp>%(one, vd0);",
-            "%vd<tp>% d = %sub<tp>%(u, one);",
             "%vd<tp>% lu = %log<tp>%(u);",
-            "%vd<tp>% r = %div<tp>%(%mul<tp>%(lu, vd0), d);",
-            "%vm<tp>% small = %cmplt<tp>%(%abs<tp>%(vd0), %set1<tp>%(0.5f));",
-            "%vm<tp>% tiny = %cmpeq<tp>%(d, %set0<tp>%());",
-            "return %select<tp>%(tiny, vd0, %select<tp>%(small, r, lu));"
+            "%vd<tp>% r = %add<tp>%(lu, %div<tp>%(%sub<tp>%(vd0, %sub<tp>%(u, one)), u));",
+            "r = %select<tp>%(%andb_k<tp>%(%isfinite<tp>%(u), %cmpneq<tp>%(u, %set0<tp>%())), r, lu);",
+            "return %select<tp>%(%cmpeq<tp>%(vd0, %set0<tp>%()), vd0, r);"
         ]
     },
     "log1p_f64": {
         "format": "long",
         "code": [
-            "/* |x| < 0.5: log(u) x / (u - 1) with u = 1 + x, the rounding error of u cancels (D. Goldberg, 1991);",
-            "   elsewhere log(u), and x itself when u rounds to 1 */",
+            "/* log1p(x) = log(u) + (x - (u - 1)) / u with u = 1 + x: the second term corrects the rounding of u (fdlibm,",
+            "   s_log1p.c), and gives x itself when u rounds to 1; log1p(+-0) = +-0, log1p(-1) = -inf, log1p(+inf) = +inf,",
+            "   NaN for x < -1 (from log) */",
             "%vd<tp>% one = %set1<tp>%(1.0);",
             "%vd<tp>% u = %add<tp>%(one, vd0);",
-            "%vd<tp>% d = %sub<tp>%(u, one);",
             "%vd<tp>% lu = %log<tp>%(u);",
-            "%vd<tp>% r = %div<tp>%(%mul<tp>%(lu, vd0), d);",
-            "%vm<tp>% small = %cmplt<tp>%(%abs<tp>%(vd0), %set1<tp>%(0.5));",
-            "%vm<tp>% tiny = %cmpeq<tp>%(d, %set0<tp>%());",
-            "return %select<tp>%(tiny, vd0, %select<tp>%(small, r, lu));"
+            "%vd<tp>% r = %add<tp>%(lu, %div<tp>%(%sub<tp>%(vd0, %sub<tp>%(u, one)), u));",
+            "r = %select<tp>%(%andb_k<tp>%(%isfinite<tp>%(u), %cmpneq<tp>%(u, %set0<tp>%())), r, lu);",
+            "return %select<tp>%(%cmpeq<tp>%(vd0, %set0<tp>%()), vd0, r);"
         ]
     },
     "log2_f32": {
