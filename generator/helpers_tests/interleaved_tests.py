@@ -161,9 +161,7 @@ def build_cpp(dialect: str, func: str, dts: List[str], lmul_list: Optional[List[
     lines = [l.replace("{N_ITER}", str(N)) for l in _C_STD]
     if dialect == "cpp":
         lines += _scalar_includes(func, "hpp")
-    lines += ["#include <mipp.hpp>"]
-    if dialect == "obj":
-        lines += obj_isa.scalar_object_includes()
+    lines += obj_isa.object_includes_placeholder(dialect)
     lines += ["", "#include <catch2/catch_test_macros.hpp>", "#include <catch2/catch_get_random_seed.hpp>", ""]
     lines += _cpp_test(func, dialect)
     lmuls = [1, 2, 4, 8]
@@ -189,4 +187,4 @@ def build_cpp(dialect: str, func: str, dts: List[str], lmul_list: Optional[List[
                 lines.append("#endif // MIPP_LDIV_2")
         lines.append("\t}")
     lines.append("}")
-    return "\n".join(lines)
+    return "\n".join(obj_isa.resolve_object_includes(lines))
