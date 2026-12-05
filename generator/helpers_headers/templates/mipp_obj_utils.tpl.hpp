@@ -17,6 +17,14 @@
 #include "mipp/cpp/fun/andb.hpp"
 #include "mipp/cpp/fun/orb.hpp"
 #include "mipp/cpp/fun/xorb.hpp"
+// the functions behind operator<< and reduce: storeu, tovd, lo, hi, Vd(const T*) (loadu), Vd(T) (set1), operator[] (get)
+#include "mipp/cpp/fun/get.hpp"
+#include "mipp/cpp/fun/hi.hpp"
+#include "mipp/cpp/fun/lo.hpp"
+#include "mipp/cpp/fun/loadu.hpp"
+#include "mipp/cpp/fun/set1.hpp"
+#include "mipp/cpp/fun/storeu.hpp"
+#include "mipp/cpp/fun/tovd.hpp"
 
 namespace mipp
 {
