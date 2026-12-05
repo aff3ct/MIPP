@@ -556,6 +556,7 @@
             "%vd<tp>% a = %abs<tp>%(vd0);",
             "%vd<tp>% t = %add<tp>%(a, a);",
             "%vd<tp>% r = %mul<tp>%(%log1p<tp>%(%fmadd<tp>%(t, %div<tp>%(a, %sub<tp>%(%set1<tp>%(1.0f), a)), t)), %set1<tp>%(0.5f));",
+            "r = %select<tp>%(%cmpgt<tp>%(a, %set1<tp>%(1.0f)), %set1<tp>%(0.0f / 0.0f), r);",
             "return %xorb<tp>%(r, %andb<tp>%(vd0, %set1<tp>%(-0.0f)));"
         ]
     },
@@ -567,6 +568,7 @@
             "%vd<tp>% a = %abs<tp>%(vd0);",
             "%vd<tp>% t = %add<tp>%(a, a);",
             "%vd<tp>% r = %mul<tp>%(%log1p<tp>%(%fmadd<tp>%(t, %div<tp>%(a, %sub<tp>%(%set1<tp>%(1.0), a)), t)), %set1<tp>%(0.5));",
+            "r = %select<tp>%(%cmpgt<tp>%(a, %set1<tp>%(1.0)), %set1<tp>%(0.0 / 0.0), r);",
             "return %xorb<tp>%(r, %andb<tp>%(vd0, %set1<tp>%(-0.0)));"
         ]
     },
