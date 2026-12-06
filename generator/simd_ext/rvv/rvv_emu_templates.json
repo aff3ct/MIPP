@@ -953,8 +953,8 @@
             "%vd<tp>% rf;",
             "rf.vd = {{ isa.prefix }}_vfcvt_f_x_v_{{ isa_dt_par.data_ext }}(tmp.vd, %N<tp>%);",
             "// |x| >= 2^p (and NaN, Inf) are already integers: kept",
-            "%vm<tp>% small = %cmplt<tp>%(%abs<tp>%(vd0), %set1<tp>%({{ '4503599627370496.0' if dt_par.n_bits == 64 else '8388608.0f' }}));",
-            "return %select<tp>%(small, rf, vd0);"
+            "// |x| >= 2^p (and NaN, Inf) are already integers: kept, and the sign of a zero result is restored",
+            "return %select<tp>%(small, %copysign<tp>%(rf, vd0), vd0);"
         ]
     },
     "round_float_rne": {

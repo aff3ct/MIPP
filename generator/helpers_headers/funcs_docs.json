@@ -12,7 +12,7 @@
     "latex": "\\text{res}_i = \\arccos(vd0_i)"
   },
   "acosh": {
-    "description": "Computes the inverse hyperbolic cosine of each floating-point element. On the SIMD targets (measured on SSE, AVX and NEON), it uses the formula of fdlibm, $\\operatorname{log1p}(t + \\sqrt{t (t + 2)})$ with $t = x - 1$, accurate near 1, and $\\ln x + \\ln 2$ from $x = 2^{24}$ in `float32` / $2^{53}$ in `float64`, where $x^2$ would overflow: the relative error is below 3e-7 in `float32` and 5e-16 in `float64`. The special values are the ones of the C library: $x < 1$ and NaN give NaN, and $+\\infty$ gives $+\\infty$. The scalar target calls the C library.",
+    "description": "Computes the inverse hyperbolic cosine of each floating-point element. On the SIMD targets, it uses the formula of fdlibm, $\\operatorname{log1p}(t + \\sqrt{t (t + 2)})$ with $t = x - 1$, accurate near 1, and $\\ln x + \\ln 2$ from $x = 2^{24}$ in `float32` / $2^{53}$ in `float64`, where $x^2$ would overflow: the largest error measured is 2.9 ulp in `float32` and 1.3 ulp in `float64` (see Math Accuracy in the User Guide). The special values are the ones of the C library: $x < 1$ and NaN give NaN, and $+\\infty$ gives $+\\infty$. The scalar target calls the C library.",
     "latex": "\\text{res}_i = \\operatorname{arcosh}(vd0_i)"
   },
   "add": {
@@ -66,7 +66,7 @@
     "latex": "\\text{res}_i = \\arcsin(vd0_i)"
   },
   "asinh": {
-    "description": "Computes the inverse hyperbolic sine of each floating-point element. On the SIMD targets (measured on SSE, AVX and NEON), it uses the formula of fdlibm, $\\operatorname{log1p}(a + a^2 / (1 + \\sqrt{1 + a^2}))$ with $a = |x|$, accurate near 0, and $\\ln a + \\ln 2$ from $a = 2^{24}$ in `float32` / $2^{53}$ in `float64`, where $a^2$ would overflow, then the sign of $x$: the relative error is below 3e-7 in `float32` and 5e-16 in `float64`, tiny $x$ included (the result is then $x$). The special values are the ones of the C library: $\\pm\\infty$ gives $\\pm\\infty$ and a NaN gives NaN. The scalar target calls the C library.",
+    "description": "Computes the inverse hyperbolic sine of each floating-point element. On the SIMD targets, it uses the formula of fdlibm, $\\operatorname{log1p}(a + a^2 / (1 + \\sqrt{1 + a^2}))$ with $a = |x|$, accurate near 0, and $\\ln a + \\ln 2$ from $a = 2^{24}$ in `float32` / $2^{53}$ in `float64`, where $a^2$ would overflow, then the sign of $x$: the largest error measured is 2.1 ulp in `float32` and 1.6 ulp in `float64` (see Math Accuracy in the User Guide). The special values are the ones of the C library: $\\pm\\infty$ gives $\\pm\\infty$ and a NaN gives NaN. The scalar target calls the C library.",
     "latex": "\\text{res}_i = \\operatorname{arsinh}(vd0_i)"
   },
   "atan": {
@@ -74,11 +74,11 @@
     "latex": "\\text{res}_i = \\arctan(vd0_i)"
   },
   "atan2": {
-    "description": "Computes the four-quadrant arc tangent of y and x floating-point vector elements. On the SIMD targets (measured on SSE, AVX and NEON), the relative error is below 3e-7 in `float32` and 4e-11 in `float64`, and `atan2(0, -0)` and `atan2(-0, -0)` give $\\pm 0$ instead of $\\pm\\pi$. The scalar target calls the C library.",
+    "description": "Computes the four-quadrant arc tangent of y and x floating-point vector elements. On the SIMD targets, the largest error measured is 2.4 ulp in `float32` (every input) (3.2 ulp on NEON of ARMv7, which has neither division nor FMA) and 1.6 ulp in `float64` (samples) (see Math Accuracy in the User Guide). The special values are the ones of the C library, the signed zeros included: `atan2(+-0, -0)` is $\\pm\\pi$ and `atan2(+-0, +0)` is $\\pm 0$. The scalar target calls the C library.",
     "latex": "\\text{res}_i = \\operatorname{atan2}(vd0_i, vd1_i)"
   },
   "atanh": {
-    "description": "Computes the inverse hyperbolic tangent of each floating-point element. On the SIMD targets (measured on SSE, AVX and NEON), it uses the formula of fdlibm, $\\operatorname{log1p}(2a + 2a \\cdot a / (1 - a)) / 2$ with $a = |x|$, accurate near 0, then the sign of $x$: the relative error is below 3e-7 in `float32` and 5e-16 in `float64`, tiny $x$ included (the result is then $x$). The special values are the ones of the C library: $\\pm 1$ gives $\\pm\\infty$, and $|x| > 1$ (the infinities included) and NaN give NaN. The scalar target calls the C library.",
+    "description": "Computes the inverse hyperbolic tangent of each floating-point element. On the SIMD targets, it uses the formula of fdlibm, $\\operatorname{log1p}(2a + 2a \\cdot a / (1 - a)) / 2$ with $a = |x|$, accurate near 0, then the sign of $x$: the largest error measured is 2.1 ulp in `float32` and 1.6 ulp in `float64` (see Math Accuracy in the User Guide), tiny $x$ included (the result is then $x$). The special values are the ones of the C library: $\\pm 1$ gives $\\pm\\infty$, and $|x| > 1$ (the infinities included) and NaN give NaN. The scalar target calls the C library.",
     "latex": "\\text{res}_i = \\operatorname{artanh}(vd0_i)"
   },
   "avg": {
@@ -190,11 +190,11 @@
     "latex": "\\text{res}_i = \\begin{cases} -|vd0_i| & \\text{if } \\operatorname{signbit}(vd1_i) \\\\ |vd0_i| & \\text{otherwise} \\end{cases}"
   },
   "cos": {
-    "description": "Computes the trigonometric cosine of each floating-point element in radians. On the SIMD targets (measured on SSE, AVX and NEON), the relative error is below 2e-7 in `float32` and 5e-16 in `float64`, for any argument: the lanes with $|x| > 8192$ (`float32`) or $|x| > 2^{50}$ (`float64`), the infinities and NaN are computed by the C library. The scalar target calls the C library.",
+    "description": "Computes the trigonometric cosine of each floating-point element in radians, reduced by $\\pi/2$ (Cody-Waite, exact products without FMA). On the SIMD targets, the largest error measured is 2.5 ulp in `float32` (every input) and 1.6 ulp in `float64` (samples) (see Math Accuracy in the User Guide). The lanes with $|x| > 8192$ (`float32`) or $|x| > 2^{50}$ (`float64`), the infinities and NaN are computed by the C library. The scalar target calls the C library.",
     "latex": "\\text{res}_i = \\cos(vd0_i)"
   },
   "cosh": {
-    "description": "Computes the hyperbolic cosine of each floating-point element. On the SIMD targets (measured on SSE, AVX and NEON), the relative error is below 4e-7 in `float32` and 5e-16 in `float64`. It is computed as $h \\cdot h/2 + 1/(4 \\, h \\cdot h/2)$ with $h = e^{|x|/2}$, so that it overflows to $+\\infty$ where the C library does ($|x| \\approx 89.42$ in `float32`, $710.48$ in `float64`), and not where $e^{|x|}$ does; $\\pm\\infty$ gives $+\\infty$ and a NaN gives NaN. The scalar target calls the C library.",
+    "description": "Computes the hyperbolic cosine of each floating-point element. On the SIMD targets, it uses the formulas of fdlibm with `expm1` and `exp`, and $e^{|x| - \\ln 2}$ in double-word arithmetic for the large $|x|$, so that it overflows to $+\\infty$ where the C library does ($|x| \\approx 89.42$ in `float32`, $710.48$ in `float64`), and not where $e^{|x|}$ does: the largest error measured is 1.5 ulp in `float32` and 1.4 ulp in `float64` (see Math Accuracy in the User Guide). $\\pm\\infty$ gives $+\\infty$ and a NaN gives NaN. The scalar target calls the C library.",
     "latex": "\\text{res}_i = \\cosh(vd0_i)"
   },
   "count": {
@@ -273,7 +273,7 @@
     "latex": "\\text{res}_{2k} = \\text{res}_{2k+1} = vd0_{2k+1}"
   },
   "erf": {
-    "description": "Computes the error function of each element: $\\operatorname{erf}(x) = \\frac{2}{\\sqrt{\\pi}} \\int_0^x e^{-t^2} \\, dt$, odd, from $-1$ to $1$ (the cumulative distribution of the normal law is $\\frac{1}{2}(1 + \\operatorname{erf}(x / \\sqrt{2}))$, the GELU activation $\\frac{x}{2}(1 + \\operatorname{erf}(x / \\sqrt{2}))$). Two polynomials, written in MIPP: $x \\, P(x^2)$ for $|x| \\le 1$ (`float32`) or $2$ (`float64`), $1 - e^{-x^2} Q(1/|x|)$ beyond, and $\\pm 1$ from $3.92$ / $5.93$, where the result rounds to 1. The maximum relative error measured against `erf` of the C library is about 2e-7 in `float32` and 1e-15 in `float64`. `erf(+-inf)` is `+-1`, `erf(NaN)` is a NaN. No target has an instruction for it.",
+    "description": "Computes the error function of each element: $\\operatorname{erf}(x) = \\frac{2}{\\sqrt{\\pi}} \\int_0^x e^{-t^2} \\, dt$, odd, from $-1$ to $1$ (the cumulative distribution of the normal law is $\\frac{1}{2}(1 + \\operatorname{erf}(x / \\sqrt{2}))$, the GELU activation $\\frac{x}{2}(1 + \\operatorname{erf}(x / \\sqrt{2}))$). Written in MIPP: $x \\, P(x^2)$ for $|x| \\le 1$ ($P$ the Taylor series of erf in `float64`), a Taylor series at 1.5 up to 2 in `float64`, $1 - e^{-x^2} Q(1/|x|)$ beyond, and $\\pm 1$ from $3.92$ / $5.93$, where the result rounds to 1. The largest error measured is 2.4 ulp in `float32` and 1.6 ulp in `float64` (see Math Accuracy in the User Guide). `erf(+-inf)` is `+-1`, `erf(NaN)` is a NaN. No target has an instruction for it.",
     "latex": "\\text{res}_i = \\frac{2}{\\sqrt{\\pi}} \\int_0^{vd0_i} e^{-t^2} \\, dt"
   },
   "exp": {
@@ -285,7 +285,7 @@
     "latex": "\\text{res}_i = vm0_i\\ ?\\ vd0_{\\#\\{j < i \\mid vm0_j\\}} : 0"
   },
   "expm1": {
-    "description": "Computes $e^x - 1$ for each floating-point element, without the loss of precision of `exp(x) - 1` near 0. On the SIMD targets (measured on SSE, AVX and NEON), it uses the identity $(u - 1)\\,x / \\ln u$ with $u = e^x$ for $|x| < 0.5$ (W. Kahan) and $u - 1$ elsewhere: the relative error is below 3e-7 in `float32` and 4e-16 in `float64`, tiny $x$ included (the result is then $x$). The special values follow `exp`: $+\\infty$ gives $+\\infty$, $-\\infty$ gives $-1$, and a NaN gives NaN. The scalar target calls the C library.",
+    "description": "Computes $e^x - 1$ for each floating-point element, without the loss of precision of `exp(x) - 1` near 0. On the SIMD targets, $x = n \\ln 2 + s$ as in `exp` (the rounding of the reduction kept as a correction), $e^s - 1$ by the polynomial of `exp` and $e^x - 1 = 2^n (e^s - 1) + (2^n - 1)$: the largest error measured is 1.6 ulp in `float32` and 1.3 ulp in `float64` (see Math Accuracy in the User Guide), tiny $x$ included (the result is then $x$). The special values follow `exp`: $+\\infty$ gives $+\\infty$, $-\\infty$ gives $-1$, and a NaN gives NaN. The scalar target calls the C library.",
     "latex": "\\text{res}_i = e^{vd0_i} - 1"
   },
   "findfirst": {
@@ -388,7 +388,7 @@
     }
   },
   "hypot": {
-    "description": "Computes $\\sqrt{x^2 + y^2}$ element-wise without overflow nor underflow in the squares: it is computed as $m \\sqrt{1 + (n / m)^2}$ with $m = \\max(|x|, |y|)$ and $n = \\min(|x|, |y|)$. On the SIMD targets (measured on SSE, AVX, AVX-512, NEON, SVE and RVV), the relative error is below 3e-7 in `float32` and 4e-16 in `float64`, from the subnormals to the largest values, and an infinite argument gives $+\\infty$. A NaN follows `min` and `max`: it gives NaN on NEON and SVE, and may give a number elsewhere (`hypot(NaN, 1)` is $\\sqrt{2}$ on SSE, AVX, AVX-512 and RVV). The scalar target calls the C library.",
+    "description": "Computes $\\sqrt{x^2 + y^2}$ element-wise without overflow nor underflow in the squares: it is computed as $m \\sqrt{1 + (n / m)^2}$ with $m = \\max(|x|, |y|)$ and $n = \\min(|x|, |y|)$. On the SIMD targets, the largest error measured is 1.9 ulp in `float32` (every input) (3.3 ulp on NEON of ARMv7, which has neither division nor FMA) and 1.8 ulp in `float64` (samples) (see Math Accuracy in the User Guide). The special values are the ones of the C library: an infinite argument gives $+\\infty$, even with a NaN, and a NaN gives NaN otherwise. The scalar target calls the C library.",
     "latex": "\\text{res}_i = \\sqrt{vd0_i^2 + vd1_i^2}"
   },
   "insert": {
@@ -468,7 +468,7 @@
     "latex": "\\text{res}_i = \\log_{10}(vd0_i)"
   },
   "log1p": {
-    "description": "Computes $\\ln(1 + x)$ for each floating-point element, without the loss of precision of `log(1 + x)` near 0. On the SIMD targets (measured on SSE, AVX and NEON), it uses the identity $\\ln(u)\\,x / (u - 1)$ with $u = 1 + x$ for $|x| < 0.5$ (D. Goldberg) and $\\ln u$ elsewhere: the relative error is below 3e-7 in `float32` and 4e-16 in `float64`, tiny $x$ included (the result is then $x$). The special values are the ones of the C library: `log1p(-1)` gives $-\\infty$, $+\\infty$ gives $+\\infty$, and $x < -1$ or a NaN gives NaN. The scalar target calls the C library.",
+    "description": "Computes $\\ln(1 + x)$ for each floating-point element, without the loss of precision of `log(1 + x)` near 0. On the SIMD targets, it uses $\\ln u + (x - (u - 1)) / u$ with $u = 1 + x$ (fdlibm): the second term corrects the rounding of $u$. The largest error measured is 1.5 ulp in `float32` and 1.2 ulp in `float64` (see Math Accuracy in the User Guide), tiny $x$ included (the result is then $x$). The special values are the ones of the C library: `log1p(+-0)` is $\\pm 0$, `log1p(-1)` gives $-\\infty$, $+\\infty$ gives $+\\infty$, and $x < -1$ or a NaN gives NaN. The scalar target calls the C library.",
     "latex": "\\text{res}_i = \\ln(1 + vd0_i)"
   },
   "log2": {
@@ -556,7 +556,7 @@
     "latex": "\\text{res}_i = \\operatorname{popcount}(vd0_i)"
   },
   "pow": {
-    "description": "Computes the first vector register raised to the power of the second element-wise. On the SIMD targets (measured on SSE, AVX and NEON), it is computed as $e^{y \\ln x}$: a zero base gives 0 or $+\\infty$ by the sign of $y$, and the infinities and NaN follow the C library, except `pow(0, 0)`, `pow(1, \\pm\\infty)` and `pow(1, NaN)`, which give NaN instead of 1; a negative base gives NaN, even with an integer exponent (`pow(-2, 3)`). The relative error grows with $|y \\ln x|$ (the error of $\\ln x$ is multiplied by it): below 5e-6 in `float32` and 1e-14 in `float64` for results between 1e-17 and 1e17. On the unsigned types, the integer power wraps around (modulo $2^n$) and `pow(0, 0)` is 1.",
+    "description": "Computes the first vector register raised to the power of the second element-wise. On the SIMD targets, $|x|^y = e^{y \\ln |x|}$ with $\\ln |x|$ and the product $y \\ln |x|$ in double-word arithmetic (the products made exact by splitting the significands, without FMA), so that the error does not grow with $|y \\ln x|$: the largest error measured is 1.1 ulp in `float32` and `float64` (see Math Accuracy in the User Guide). The special values are the ones of the C library: `pow(x, +-0)` and `pow(1, y)` are 1 (even with a NaN), `pow(-1, +-inf)` is 1, a negative base with an integer exponent keeps its sign for an odd exponent (`pow(-2, 3)` is `-8`), and a finite negative base with a finite exponent that is not an integer gives NaN. On the unsigned types, the integer power wraps around (modulo $2^n$) and `pow(0, 0)` is 1.",
     "latex": "\\text{res}_i = vd0_i^{vd1_i}"
   },
   "pow2": {
@@ -600,7 +600,7 @@
     "latex": "\\text{res}_i = \\operatorname{rotr}(vd0_i, s0 \\bmod n)"
   },
   "round": {
-    "description": "Rounds each floating-point element to the nearest integer. A tie is rounded away from zero, as the C function `round`: `2.5` gives `3` and `-2.5` gives `-3`. The rounding of a tie to the even integer is `roundeven`. The sign of a zero result depends on the target: `-0.3` and `-0.0` give `-0.0` on NEON, SVE and the scalar target, and `+0.0` on SSE, AVX, AVX-512 and RVV. The integers are returned unchanged.",
+    "description": "Rounds each floating-point element to the nearest integer. A tie is rounded away from zero, as the C function `round`: `2.5` gives `3` and `-2.5` gives `-3`. The rounding of a tie to the even integer is `roundeven`. A zero result keeps the sign of the element, as in the C library: `-0.3` and `-0.0` give `-0.0`. The integers are returned unchanged.",
     "latex": "\\text{res}_i = \\operatorname{round}(vd0_i)"
   },
   "roundeven": {
@@ -676,11 +676,11 @@
     "latex": "m_{\\text{res}, i} = \\operatorname{signbit}(vd0_i)"
   },
   "sin": {
-    "description": "Computes the trigonometric sine of each floating-point element in radians. On the SIMD targets (measured on SSE, AVX and NEON), the relative error is below 2e-7 in `float32` and 5e-16 in `float64`, for any argument: the lanes with $|x| > 8192$ (`float32`) or $|x| > 2^{50}$ (`float64`), the infinities and NaN are computed by the C library. The scalar target calls the C library.",
+    "description": "Computes the trigonometric sine of each floating-point element in radians, reduced by $\\pi/2$ (Cody-Waite, exact products without FMA). On the SIMD targets, the largest error measured is 2.5 ulp in `float32` (every input) and 1.6 ulp in `float64` (samples) (see Math Accuracy in the User Guide). The lanes with $|x| > 8192$ (`float32`) or $|x| > 2^{50}$ (`float64`), the infinities and NaN are computed by the C library. The scalar target calls the C library.",
     "latex": "\\text{res}_i = \\sin(vd0_i)"
   },
   "sinh": {
-    "description": "Computes the hyperbolic sine of each floating-point element. On the SIMD targets (measured on SSE, AVX and NEON), the relative error is below 5e-7 in `float32` and 1e-15 in `float64`. It is computed as $h \\cdot h/2 - 1/(4 \\, h \\cdot h/2)$ with $h = e^{|x|/2}$, so that it overflows to $\\pm\\infty$ where the C library does ($|x| \\approx 89.42$ in `float32`, $710.48$ in `float64`), and with a Taylor polynomial for $|x| < 0.5$, where this difference cancels (a tiny $x$ gives $x$); $\\pm\\infty$ gives $\\pm\\infty$ and a NaN gives NaN. The scalar target calls the C library.",
+    "description": "Computes the hyperbolic sine of each floating-point element. On the SIMD targets, it uses the formulas of fdlibm with $t = e^{|x|} - 1$ (`expm1`), and $e^{|x| - \\ln 2}$ in double-word arithmetic for the large $|x|$, so that it overflows to $\\pm\\infty$ where the C library does ($|x| \\approx 89.42$ in `float32`, $710.48$ in `float64`): the largest error measured is 2.1 ulp in `float32` (2.3 ulp on NEON of ARMv7, which has neither division nor FMA) and 1.7 ulp in `float64` (see Math Accuracy in the User Guide). A tiny $x$ gives $x$, $\\pm\\infty$ gives $\\pm\\infty$ and a NaN gives NaN. The scalar target calls the C library.",
     "latex": "\\text{res}_i = \\sinh(vd0_i)"
   },
   "slide": {
@@ -708,7 +708,7 @@
     "latex": "\\text{res}_{b+l} = l \\ge s0\\ ?\\ vd0_{b+l-s0} : 0"
   },
   "sqrt": {
-    "description": "Computes the square root of each element in a vector register, correctly rounded. On ARMv7 NEON before ARMv8 (`float32`), it is a reciprocal square root estimate refined by two Newton-Raphson steps: the last bits can differ.",
+    "description": "Computes the square root of each element in a vector register, correctly rounded. On ARMv7 NEON before ARMv8 (`float32`), it is a reciprocal square root estimate refined by two Newton-Raphson steps: the error is up to 2.5 ulp, and $\\pm 0$ and $+\\infty$ are returned as they are.",
     "latex": "\\text{res}_i = \\sqrt{vd0_i}"
   },
   "store": {
@@ -764,11 +764,11 @@
     "latex": "\\text{res}_i = vd0_{i \\oplus 1}"
   },
   "tan": {
-    "description": "Computes the trigonometric tangent of each floating-point element in radians. On the SIMD targets (measured on SSE, AVX and NEON), the relative error is below 2e-7 in `float32` and 5e-16 in `float64`, for any argument: the lanes with $|x| > 8192$ (`float32`) or $|x| > 2^{50}$ (`float64`), the infinities and NaN are computed by the C library. In `float64` on NEON, `tan(-0.0)` gives `+0.0`. The scalar target calls the C library.",
+    "description": "Computes the trigonometric tangent of each floating-point element in radians, reduced by $\\pi/2$ (Cody-Waite, exact products without FMA). On the SIMD targets, the largest error measured is 3.5 ulp in `float32` (every input) (4.2 ulp on NEON of ARMv7, which has neither division nor FMA) and 2.9 ulp in `float64` (samples) (see Math Accuracy in the User Guide). The lanes with $|x| > 8192$ (`float32`) or $|x| > 2^{46}$ (`float64`), the infinities and NaN are computed by the C library. The scalar target calls the C library.",
     "latex": "\\text{res}_i = \\tan(vd0_i)"
   },
   "tanh": {
-    "description": "Computes the hyperbolic tangent of each floating-point element. On the SIMD targets (measured on SSE, AVX and NEON), the relative error is below 1e-6 in `float32` for $|x| \\ge 0.1$, and 2e-15 in `float64`. Near 0, the error is absolute (a few 1e-8 in `float32`): below $|x| = 0.1$ the relative error grows (about 1e-4 at $|x| = 0.001$ in `float32`), and a tiny $x$ (`1e-30`) gives 0. The scalar target calls the C library.",
+    "description": "Computes the hyperbolic tangent of each floating-point element. On the SIMD targets, it uses the formulas of fdlibm with `expm1`, $-t / (t + 2)$ with $t = e^{-2|x|} - 1$ for $|x| < 1$ and $1 - 2 / (t + 2)$ with $t = e^{2|x|} - 1$ beyond, then the sign of $x$: the largest error measured is 2.3 ulp in `float32` (every input) (4.2 ulp on NEON of ARMv7, which has neither division nor FMA) and 2.3 ulp in `float64` (samples) (see Math Accuracy in the User Guide). A tiny $x$ gives $x$. The scalar target calls the C library.",
     "latex": "\\text{res}_i = \\tanh(vd0_i)"
   },
   "testz": {

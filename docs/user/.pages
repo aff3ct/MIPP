@@ -10,5 +10,6 @@ nav:
   - Complex Numbers: complex_numbers.md
   - Headers & Compile Time: headers_and_compile_time.md
   - Implementation Levels: implementation_levels.md
+  - Math Accuracy: math_accuracy.md
   - Migrating from MIPPv1: migrating_from_mippv1.md
   - ...
