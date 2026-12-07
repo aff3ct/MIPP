@@ -322,7 +322,7 @@
             "float32x4_t e = vrsqrteq_f32(vd0.vd);",
             "e = vmulq_f32(e, vrsqrtsq_f32(vmulq_f32(vd0.vd, e), e));",
             "e = vmulq_f32(e, vrsqrtsq_f32(vmulq_f32(vd0.vd, e), e));",
-            "uint32x4_t keep = vorrq_u32(vceqq_f32(vd0.vd, vdupq_n_f32(0.0f)), vceqq_f32(vd0.vd, vdupq_n_f32(1.0f / 0.0f))); // +-0 and +inf: x * rsqrt(x) would give NaN",
+            "uint32x4_t keep = vorrq_u32(vceqq_f32(vd0.vd, vdupq_n_f32(0.0f)), vceqq_f32(vd0.vd, vreinterpretq_f32_u32(vdupq_n_u32(0x7f800000u)))); // +-0 and +inf: x * rsqrt(x) would give NaN",
             "res.vd = vbslq_f32(keep, vd0.vd, vmulq_f32(vd0.vd, e));",
             "return res;"
         ]
