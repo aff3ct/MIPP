@@ -59,7 +59,6 @@ Each cell gives the **speed-up of MIPP over the C library** and, in parentheses,
 - A function missing from the vectorized C library of the machine has no value in parentheses (it depends on the version of glibc).
 - `libmvec` selects its implementation at run time from the processor: on the SSE2 column, it runs its SSE4 code.
 - The speed-up over the C library grows with the size of the registers: 4 `float32` lanes on SSE and NEON, 8 on AVX2, 16 on AVX-512.
-- On SVE, GCC 13 keeps the zeroing form of the unmasked operations (a `movprfx` before each instruction), slow on the Cortex-A720: with Clang 18, `sqrt` is 2 times faster than the C library, against 2 to 4 times slower with GCC 13.
 - The times are the best of 9 runs on a quiet machine, on its fastest core: they vary by a few percent from one run to another.
 
 ## 6. Reproducing the Measurements
