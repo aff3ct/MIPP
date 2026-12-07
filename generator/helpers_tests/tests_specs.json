@@ -1508,8 +1508,9 @@
                     "MIPP_NEON_V1": {
                         "by_datatype": {
                             "float32": {
-                                "type": "max_abs_diff",
-                                "value": 0.0005
+                                "type": "hybrid",
+                                "abs_value": 1e-05,
+                                "rel_value": 1e-06
                             }
                         }
                     }
