@@ -1,0 +1,33 @@
+{
+  "target": {"isa": "NEON", "vector_bits": 128, "fma": false, "compiler": "gcc 13.3.0", "flags": "-march=armv7-a -mfpu=neon -mfloat-abi=hard",
+             "machine": "Samsung Exynos 5422 (Odroid XU4)", "ftz": true,
+             "mipp_commit": "8067054", "date": "2026-12-07", "f64_reference": "long double (53-bit significand)"},
+  "speed": {"elements": 1024, "veclib": null},
+  "results": [
+    {"function": "exp", "type": "float32", "range": "[-10, 10]", "mipp_ns": 22.33, "libm_ns": 18.75, "veclib_ns": null},
+    {"function": "expm1", "type": "float32", "range": "[-10, 10]", "mipp_ns": 25.93, "libm_ns": 68.46, "veclib_ns": null},
+    {"function": "pow2", "type": "float32", "range": "[-10, 10]", "mipp_ns": 19.98, "libm_ns": 15.77, "veclib_ns": null},
+    {"function": "log", "type": "float32", "range": "[0, 10]", "mipp_ns": 21.23, "libm_ns": 15.58, "veclib_ns": null},
+    {"function": "log2", "type": "float32", "range": "[0, 10]", "mipp_ns": 22.48, "libm_ns": 15.61, "veclib_ns": null},
+    {"function": "log10", "type": "float32", "range": "[0, 10]", "mipp_ns": 22.48, "libm_ns": 34.64, "veclib_ns": null},
+    {"function": "log1p", "type": "float32", "range": "[-1, 10]", "mipp_ns": 26.32, "libm_ns": 69.85, "veclib_ns": null},
+    {"function": "sin", "type": "float32", "range": "[-10, 10]", "mipp_ns": 21.81, "libm_ns": 36.94, "veclib_ns": null},
+    {"function": "cos", "type": "float32", "range": "[-10, 10]", "mipp_ns": 20.74, "libm_ns": 33.7, "veclib_ns": null},
+    {"function": "tan", "type": "float32", "range": "[-10, 10]", "mipp_ns": 23.11, "libm_ns": 77.73, "veclib_ns": null},
+    {"function": "asin", "type": "float32", "range": "[-1, 1]", "mipp_ns": 10.94, "libm_ns": 34.27, "veclib_ns": null},
+    {"function": "acos", "type": "float32", "range": "[-1, 1]", "mipp_ns": 13.33, "libm_ns": 34.53, "veclib_ns": null},
+    {"function": "atan", "type": "float32", "range": "[-10, 10]", "mipp_ns": 10.25, "libm_ns": 48.12, "veclib_ns": null},
+    {"function": "sinh", "type": "float32", "range": "[-20, 20]", "mipp_ns": 48.7, "libm_ns": 121.5, "veclib_ns": null},
+    {"function": "cosh", "type": "float32", "range": "[-20, 20]", "mipp_ns": 47.58, "libm_ns": 33.26, "veclib_ns": null},
+    {"function": "tanh", "type": "float32", "range": "[-20, 20]", "mipp_ns": 36.32, "libm_ns": 111.9, "veclib_ns": null},
+    {"function": "asinh", "type": "float32", "range": "[-10, 10]", "mipp_ns": 40.26, "libm_ns": 67.87, "veclib_ns": null},
+    {"function": "acosh", "type": "float32", "range": "[1, 10]", "mipp_ns": 36.56, "libm_ns": 57.01, "veclib_ns": null},
+    {"function": "atanh", "type": "float32", "range": "[-1, 1]", "mipp_ns": 35.19, "libm_ns": 99.5, "veclib_ns": null},
+    {"function": "cbrt", "type": "float32", "range": "[-10, 10]", "mipp_ns": 24, "libm_ns": 69.52, "veclib_ns": null},
+    {"function": "erf", "type": "float32", "range": "[-6, 6]", "mipp_ns": 32.32, "libm_ns": 86.23, "veclib_ns": null},
+    {"function": "sqrt", "type": "float32", "range": "[0, 10]", "mipp_ns": 2.993, "libm_ns": 7.533, "veclib_ns": null},
+    {"function": "atan2", "type": "float32", "range": "[-10, 10] x [-10, 10]", "mipp_ns": 20.81, "libm_ns": 93.78, "veclib_ns": null},
+    {"function": "hypot", "type": "float32", "range": "[-10, 10] x [-10, 10]", "mipp_ns": 16.6, "libm_ns": 15.07, "veclib_ns": null},
+    {"function": "pow", "type": "float32", "range": "[0, 10] x [-10, 10]", "mipp_ns": 81.55, "libm_ns": 46.71, "veclib_ns": null}
+  ]
+}
