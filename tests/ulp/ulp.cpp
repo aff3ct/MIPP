@@ -484,10 +484,13 @@ template <class T> bool subnormal(T x) { return x != 0 && std::fabs(x) < std::nu
 // float32 references and errors for one chunk
 void check_f32(const Func& f, const Options& o, const float* x, const float* x2, const float* y, size_t n,
                Stats& sm, Stats& sl) {
+    const bool sign_only = std::strcmp(f.name, "copysign") == 0 || std::strcmp(f.name, "xorsign") == 0;
     for (size_t i = 0; i < n; i++) {
         double r;
         float l;
         if (f.arity == 1) { r = f.libm1_64((double)x[i]); l = o.libm ? f.libm1_32(x[i]) : 0; }
+        // exact in float32: the conversion of a NaN to double may lose its sign (RISC-V gives the canonical NaN)
+        else if (sign_only) { r = (double)f.libm2_32(x[i], x2[i]); l = o.libm ? f.libm2_32(x[i], x2[i]) : 0; }
         else              { r = f.libm2_64((double)x[i], (double)x2[i]); l = o.libm ? f.libm2_32(x[i], x2[i]) : 0; }
         const double a2 = f.arity == 2 ? (double)x2[i] : 0;
         const bool sub = subnormal(x[i]) || (f.arity == 2 && subnormal(x2[i]));
