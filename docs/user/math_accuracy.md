@@ -1,6 +1,6 @@
 # Math Accuracy
 
-The floating-point math functions of MIPP (`exp`, `log`, `sin`, `pow`, `erf`...) are approximations written with MIPP primitives: no target has an instruction for them. This page gives their accuracy, measured on each target, next to the accuracy of the C library of the same machine.
+The floating-point math functions of MIPP (`exp`, `log`, `sin`, `pow`, `erf`...) are approximations written with MIPP primitives: no target has an instruction for them. This page gives their accuracy, measured on each target, next to the accuracy of the C library of the same machine, then their speed, next to the speed of the C library and of its vectorized version.
 
 ---
 
@@ -22,8 +22,6 @@ The NaN, the infinities and the sign of the zeros are compared with the C librar
 
 ## 3. Results
 
-SVE and RVV are not measured yet: their machines were down during the last campaign.
-
 --8<-- "docs/includes/generated/math_accuracy.md"
 
 **Reading the tables**
@@ -43,6 +41,27 @@ The algorithms are the same on every target, but the error depends on:
 - **the compiler**: GCC contracts `a * b + c` into an FMA where the target has one, Clang less often;
 - **the C library**, for the large arguments of `sin`, `cos` and `tan`: the lanes beyond $|x| = 8192$ in `float32` ($2^{50}$ in `float64`, $2^{46}$ for `tan`) are computed by the C library, as the infinities and NaN. The scalar target calls the C library for every math function.
 
-## 5. Reproducing the Measurements
+## 5. Speed
 
-The measurements are made on the machines, not during the build of the documentation: the program writes one JSON file per target in `tests/ulp/results/`, read by the documentation generator. See [`tests/ulp/README.md`](https://github.com/aff3ct/mipp/blob/develop/tests/ulp/README.md) to build and run it on a new target.
+The same program, with `--speed`, measures the time per element of each approximated function on one thread, on arrays of 1024 elements (in the L1 cache), with uniform inputs in the usual range of the function (no overflow, no underflow, no special value). It compares three codes:
+
+- **MIPP**: a loop on the registers (LMUL = 1, `loadu`, the function, `storeu`);
+- **the C library**: a scalar loop, one call of `expf` / `exp`... per element, that the compiler does not vectorize;
+- **the vectorized C library**, where the platform has one: `libmvec` of glibc on x86-64 and AArch64 (the functions that a compiler calls when it vectorizes a loop with `-ffast-math`), called with registers of the size of the registers of MIPP, and vForce of Accelerate on macOS. ARMv7 and RISC-V have none.
+
+Each cell gives the **speed-up of MIPP over the C library** and, in parentheses, **over the vectorized C library**: a value above 1 means that MIPP is faster, below 1 that it is slower. The title of a cell (shown when the pointer is on it) gives the three times, in nanoseconds per element.
+
+--8<-- "docs/includes/generated/math_speed.md"
+
+**Reading the tables**
+
+- The vectorized C libraries are written for one ISA each, with lookup tables and code tuned for its instructions; MIPP runs the same algorithm, written with its primitives, on every target. `libmvec` allows errors up to 4 ulp, and a compiler only calls it when it vectorizes a loop under `-ffast-math` (or an OpenMP `simd` directive).
+- A function missing from the vectorized C library of the machine has no value in parentheses (it depends on the version of glibc).
+- `libmvec` selects its implementation at run time from the processor: on the SSE2 column, it runs its SSE4 code.
+- The speed-up over the C library grows with the size of the registers: 4 `float32` lanes on SSE and NEON, 8 on AVX2, 16 on AVX-512.
+- On SVE, GCC 13 keeps the zeroing form of the unmasked operations (a `movprfx` before each instruction), slow on the Cortex-A720: with Clang 18, `sqrt` is 2 times faster than the C library, against 2 to 4 times slower with GCC 13.
+- The times are the best of 9 runs on a quiet machine, on its fastest core: they vary by a few percent from one run to another.
+
+## 6. Reproducing the Measurements
+
+The measurements are made on the machines, not during the build of the documentation: the program writes one JSON file per target in `tests/ulp/results/` (accuracy) and in `tests/ulp/results/speed/` (speed), read by the documentation generator. See [`tests/ulp/README.md`](https://github.com/aff3ct/mipp/blob/develop/tests/ulp/README.md) to build and run it on a new target.
