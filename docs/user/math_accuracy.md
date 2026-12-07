@@ -97,10 +97,11 @@ The tables give the **speed-up of MIPP**: the time of the other code divided by 
 !!! note "Reading the tables"
 
     - **Over the C library**, the speed-up grows with the number of lanes of a register: 4 `float32` on SSE and NEON, 8 on AVX2, 16 on AVX-512, and half as many in `float64`.
-    - **Over the vectorized C library**, MIPP is often behind. These libraries are written for one ISA each, with lookup tables and instructions that MIPP does not have on every target; MIPP runs one algorithm, without tables, on all of them. In return they are often less accurate than MIPP ([§6](#6-details-per-target)).
+    - **Over the vectorized C library**, MIPP is close on x86 and on NEON with Clang (ahead on about one function out of three, a few percent behind on the median), and further behind on NEON with GCC and on SVE. These libraries are written for one ISA each, with lookup tables and instructions that MIPP does not have on every target; MIPP runs one algorithm, without tables, on all of them. In return they are often less accurate than MIPP ([§6](#6-details-per-target)).
     - —: the function is missing from the vectorized C library of the machine (it depends on the version of glibc).
     - `libmvec` selects its implementation at run time from the processor: on the SSE2 column, it runs its SSE4 code.
-    - `sinh` and `cosh` are measured on $[-20, 20]$. A register whose lanes are all below 10 in `float32` (22 in `float64`) takes a shorter path, about 1.5 times faster.
+    - **Fast paths**: most functions first test whether every lane of the register is an ordinary argument (a normal number in the usual range of the function), and then skip the code of the subnormal numbers, of the infinities, of the NaN and of the huge arguments. The inputs of the measurement take this path; a register with one lane that is not ordinary takes the general path, slower, for the same results.
+    - `sinh` and `cosh` are measured on $[-20, 20]$: their short path holds below 10 in `float32` (22 in `float64`).
     - The times are the best of 9 runs on a quiet machine, on its fastest core: they vary by a few percent from one run to another.
 
 ## 6. Details per Target
