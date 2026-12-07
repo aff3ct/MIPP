@@ -936,10 +936,17 @@
     "round_float_frm": {
         "format": "long",
         "code": [
+            "// The conversion that truncates has its rounding in the instruction: no write of the rounding mode register (frm),",
+            "// that costs tens of cycles; the truncation is then moved by one where it is on the wrong side of x",
             "%vd<c:int|b:tp>% tmp;",
-            "tmp.vd = {{ isa.prefix }}_vfcvt_x_f_v_{{ isa_dt_par.int_data_ext }}_rm(vd0.vd, __RISCV_FRM_{{ instr_name }}, %N<tp>%);",
+            "tmp.vd = {{ isa.prefix }}_vfcvt_rtz_x_f_v_{{ isa_dt_par.int_data_ext }}(vd0.vd, %N<tp>%);",
             "%vd<tp>% rf;",
             "rf.vd = {{ isa.prefix }}_vfcvt_f_x_v_{{ isa_dt_par.data_ext }}(tmp.vd, %N<tp>%);",
+            "{% if instr_name == 'RDN' %}",
+            "rf.vd = {{ isa.prefix }}_vfsub_vf_{{ isa_dt_par.data_ext }}_mu(%cmplt<tp>%(vd0, rf).vm, rf.vd, rf.vd, {{ '1.0' if dt_par.n_bits == 64 else '1.0f' }}, %N<tp>%);",
+            "{% else %}",
+            "rf.vd = {{ isa.prefix }}_vfadd_vf_{{ isa_dt_par.data_ext }}_mu(%cmpgt<tp>%(vd0, rf).vm, rf.vd, rf.vd, {{ '1.0' if dt_par.n_bits == 64 else '1.0f' }}, %N<tp>%);",
+            "{% endif %}",
             "// |x| >= 2^p (and NaN, Inf) are already integers: kept, and the sign of a zero result is restored",
             "%vm<tp>% small = %cmplt<tp>%(%abs<tp>%(vd0), %set1<tp>%({{ '4503599627370496.0' if dt_par.n_bits == 64 else '8388608.0f' }}));",
             "return %select<tp>%(small, %copysign<tp>%(rf, vd0), vd0);"
@@ -948,8 +955,11 @@
     "round_float_rmm": {
         "format": "long",
         "code": [
+            "// The conversion that truncates has its rounding in the instruction: no write of the rounding mode register (frm),",
+            "// that costs tens of cycles; x + 0.5 would round up the float just below 0.5, the float before 0.5 does not",
+            "%vd<tp>% xh = %add<tp>%(vd0, %copysign<tp>%(%set1<tp>%({{ '0.49999999999999994' if dt_par.n_bits == 64 else '0.49999997f' }}), vd0));",
             "%vd<c:int|b:tp>% tmp;",
-            "tmp.vd = {{ isa.prefix }}_vfcvt_x_f_v_{{ isa_dt_par.int_data_ext }}_rm(vd0.vd, __RISCV_FRM_RMM, %N<tp>%);",
+            "tmp.vd = {{ isa.prefix }}_vfcvt_rtz_x_f_v_{{ isa_dt_par.int_data_ext }}(xh.vd, %N<tp>%);",
             "%vd<tp>% rf;",
             "rf.vd = {{ isa.prefix }}_vfcvt_f_x_v_{{ isa_dt_par.data_ext }}(tmp.vd, %N<tp>%);",
             "// |x| >= 2^p (and NaN, Inf) are already integers: kept, and the sign of a zero result is restored",
@@ -960,8 +970,10 @@
     "round_float_rne": {
         "format": "long",
         "code": [
+            "// The conversion follows the rounding mode of the environment (to nearest, ties to even, by default), as cvtps_epi32",
+            "// on SSE: forcing the mode would write the rounding mode register (frm) twice, tens of cycles",
             "%vd<c:int|b:tp>% tmp;",
-            "tmp.vd = {{ isa.prefix }}_vfcvt_x_f_v_{{ isa_dt_par.int_data_ext }}_rm(vd0.vd, __RISCV_FRM_RNE, %N<tp>%);",
+            "tmp.vd = {{ isa.prefix }}_vfcvt_x_f_v_{{ isa_dt_par.int_data_ext }}(vd0.vd, %N<tp>%);",
             "%vd<tp>% rf;",
             "rf.vd = {{ isa.prefix }}_vfcvt_f_x_v_{{ isa_dt_par.data_ext }}(tmp.vd, %N<tp>%);",
             "// |x| >= 2^p (and NaN, Inf) are already integers: kept, and the sign of -0.5 .. -0.0 is restored",
@@ -1209,8 +1221,9 @@
     "trunc_float_rtz": {
         "format": "long",
         "code": [
+            "// The conversion that truncates has its rounding in the instruction: no write of the rounding mode register (frm)",
             "%vd<c:int|b:tp>% tmp;",
-            "tmp.vd = {{ isa.prefix }}_vfcvt_x_f_v_{{ isa_dt_par.int_data_ext }}_rm(vd0.vd, __RISCV_FRM_RTZ, %N<tp>%);",
+            "tmp.vd = {{ isa.prefix }}_vfcvt_rtz_x_f_v_{{ isa_dt_par.int_data_ext }}(vd0.vd, %N<tp>%);",
             "%vd<tp>% rf;",
             "rf.vd = {{ isa.prefix }}_vfcvt_f_x_v_{{ isa_dt_par.data_ext }}(tmp.vd, %N<tp>%);",
             "// |x| >= 2^p (and NaN, Inf) are already integers: kept, and the sign of a zero result is restored",

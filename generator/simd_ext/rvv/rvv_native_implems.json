@@ -722,12 +722,12 @@
         {
             "instr_name": "vfcvt_x_f",
             "datatypes": ["float64,int64", "float32,int32"],
-            "template": "fcvt_rm"
+            "template": "fcvt"
         },
         {
             "instr_name": "vfcvt_xu_f",
             "datatypes": ["float64,uint64", "float32,uint32"],
-            "template": "fcvt_rm"
+            "template": "fcvt"
         }
     ],
     "div": [

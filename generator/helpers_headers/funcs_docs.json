@@ -222,7 +222,7 @@
     "latex": "\\text{res}_i = (T_{\\text{dst}}) \\operatorname{round}(vd0_i)"
   },
   "cvtroundeven": {
-    "description": "Converts the floating-point elements to integers of the same size, rounded to the nearest integer with the ties to the even neighbor: `2.5` gives `2`, `3.5` gives `4`, as `cvt(roundeven(vd0))`. The result is exactly the one of `cvt` applied to the rounded register, in one instruction on AVX-512 (AVX-512 DQ for `float64`), NEON from ARMv8 (`float64` on AArch64), RVV, and on SSE and AVX for `float32` to `int32` (`cvtps2dq`, which rounds with the rounding mode of the environment, MXCSR, to the nearest even by default); elsewhere, the rounding then the conversion. The conversion of a NaN, or of a value whose rounding is out of the range of the destination, gives a result that depends on the target.",
+    "description": "Converts the floating-point elements to integers of the same size, rounded to the nearest integer with the ties to the even neighbor: `2.5` gives `2`, `3.5` gives `4`, as `cvt(roundeven(vd0))`. The result is exactly the one of `cvt` applied to the rounded register, in one instruction on AVX-512 (AVX-512 DQ for `float64`), NEON from ARMv8 (`float64` on AArch64), RVV (`vfcvt`), and on SSE and AVX for `float32` to `int32` (`cvtps2dq`); the instructions of RVV, SSE and AVX round with the rounding mode of the environment (`frm`, MXCSR), to the nearest even by default; elsewhere, the rounding then the conversion. The conversion of a NaN, or of a value whose rounding is out of the range of the destination, gives a result that depends on the target.",
     "latex": "\\text{res}_i = (T_{\\text{dst}}) \\operatorname{roundeven}(vd0_i)"
   },
   "div": {
