@@ -123,6 +123,21 @@ FORCE_INLINE_DEFINE = """// Inlining forced on the functions whose integer argum
 #endif"""
 
 
+# Definition of MIPP_LIKELY and MIPP_UNLIKELY, written in the common headers of the ISAs
+EXPECT_DEFINE = """// Hints on the tests of the fast paths of the math functions (every lane is an ordinary argument): the compiler keeps
+// the code of the special values out of the way. GCC otherwise spills the registers that live across the calls of
+// the C library made for the huge arguments of sin, cos and tan (AArch64, RISC-V).
+#ifndef MIPP_LIKELY
+	#if defined(__GNUC__) || defined(__clang__)
+		#define MIPP_LIKELY(x) __builtin_expect(!!(x), 1)
+		#define MIPP_UNLIKELY(x) __builtin_expect(!!(x), 0)
+	#else
+		#define MIPP_LIKELY(x) (x)
+		#define MIPP_UNLIKELY(x) (x)
+	#endif
+#endif"""
+
+
 # Definition of MIPP_PAGE_SIZE, written in the common headers of the ISAs and of the interfaces
 PAGE_SIZE_DEFINE = """// Size in bytes of the smallest memory page of the machines that run the program: the emulations of loadu_ff and of
 // loadu_strided read up to the end of the page of an accessible element, which cannot fault. 4096 by default, the
