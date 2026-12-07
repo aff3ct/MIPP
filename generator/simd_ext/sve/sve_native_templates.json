@@ -59,7 +59,7 @@
     },
     "cvt_z": {
         "format": "short",
-        "code": "{{ isa.prefix }}cvt_{{ isa_dt_ret.data_ext }}_{{ isa_dt_par.data_ext }}_z({% if dt_par.n_bits >= dt_ret.n_bits %}svptrue_{{ isa_dt_par.data_ext_logi }}(){% else %}svptrue_{{ isa_dt_ret.data_ext_logi }}(){% endif %}, vd0.vd);"
+        "code": "{{ isa.prefix }}cvt_{{ isa_dt_ret.data_ext }}_{{ isa_dt_par.data_ext }}_x({% if dt_par.n_bits >= dt_ret.n_bits %}svptrue_{{ isa_dt_par.data_ext_logi }}(){% else %}svptrue_{{ isa_dt_ret.data_ext_logi }}(){% endif %}, vd0.vd);"
     },
     "div2_shift_m": {
         "format": "short",
@@ -269,7 +269,7 @@
     },
     "shift_n_z": {
         "format": "short",
-        "code": "{{ isa.prefix }}{{ instr_name }}_n_{{ isa_dt_par.data_ext }}_z(svptrue_{{ isa_dt_par.data_ext_logi }}(), vd0.vd, (uint{{ dt_par.n_bits }}_t)s0);"
+        "code": "{{ isa.prefix }}{{ instr_name }}_n_{{ isa_dt_par.data_ext }}_x(svptrue_{{ isa_dt_par.data_ext_logi }}(), vd0.vd, (uint{{ dt_par.n_bits }}_t)s0);"
     },
     "shift_z": {
         "format": "short",
@@ -325,7 +325,7 @@
     },
     "std_1_reg_z": {
         "format": "short",
-        "code": "{{ isa.prefix }}{{ instr_name }}_{{ isa_dt_par.data_ext }}_z(svptrue_{{ isa_dt_par.data_ext_logi }}(), vd0.vd);"
+        "code": "{{ isa.prefix }}{{ instr_name }}_{{ isa_dt_par.data_ext }}_x(svptrue_{{ isa_dt_par.data_ext_logi }}(), vd0.vd);"
     },
     "std_2_reg_in_no_msk": {
         "format": "short",
@@ -336,7 +336,7 @@
     "std_2_reg_in_no_msk_z": {
         "format": "short",
         "code": [
-            "{{ isa.prefix }}{{ instr_name }}_{{ isa_dt_par.data_ext }}_z(svptrue_{{ isa_dt_par.data_ext_logi }}(), vd0.vd, vd1.vd);"
+            "{{ isa.prefix }}{{ instr_name }}_{{ isa_dt_par.data_ext }}_x(svptrue_{{ isa_dt_par.data_ext_logi }}(), vd0.vd, vd1.vd);"
         ]
     },
     "std_2_reg_unpred": {
@@ -346,7 +346,7 @@
     "std_3_reg_in_no_msk_z": {
         "format": "short",
         "code": [
-            "{{ isa.prefix }}{{ instr_name }}_{{ isa_dt_par.data_ext }}_z(svptrue_{{ isa_dt_par.data_ext_logi }}(), vd2.vd, vd1.vd, vd0.vd);"
+            "{{ isa.prefix }}{{ instr_name }}_{{ isa_dt_par.data_ext }}_x(svptrue_{{ isa_dt_par.data_ext_logi }}(), vd2.vd, vd1.vd, vd0.vd);"
         ]
     },
     "store": {
