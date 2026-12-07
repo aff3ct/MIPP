@@ -1123,6 +1123,26 @@ body:has(.mipp-hero) #mipp-toc-restore-btn {
   }
 }
 
+/* Dense tables of numbers (Math Accuracy: one column per target): no minimum
+   column width, narrower cells, digits of the same width, so that ten columns
+   fit in the page without scrolling on a desktop screen */
+.md-typeset .mipp-dense table:not([class]) th {
+  min-width: 0;
+  padding: 0.45rem 0.45rem;
+  line-height: 1.2;
+}
+
+.md-typeset .mipp-dense table:not([class]) td {
+  padding: 0.3rem 0.45rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.md-typeset .mipp-dense table:not([class]) th small {
+  font-weight: 500;
+  letter-spacing: 0;
+  opacity: 0.75;
+}
+
 /* Level badges in the support matrices */
 .md-typeset table td:has(.mipp-badge),
 .md-typeset table td:has(.twemoji) {
