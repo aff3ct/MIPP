@@ -7,7 +7,8 @@
 //   the function, plus the special values), compared with MPFR at 192 bits.
 // - Functions of two arguments (atan2, hypot, pow, copysign, xorsign, ldexp): samples in both types.
 //
-// The same inputs are given to the C library (libm) of the platform, to compare.
+// The same inputs are given to the C library (libm) of the platform, to compare, and to its vectorized version when the
+// platform has one (libmvec of glibc, vForce of Accelerate on macOS), for the approximated functions it provides.
 //
 // With --speed, the program measures instead the time per element of the approximated functions, on one thread: MIPP,
 // a scalar loop on the C library, and the vectorized C library when the platform has one (libmvec of glibc, vForce of
@@ -606,6 +607,7 @@ struct Options {
     uint64_t f64_samples = 1ull << 24;  // float64 samples per function
     uint64_t f2_samples = 1ull << 26;   // float32 samples for the functions of two arguments
     bool libm = true;
+    bool veclib = true;                 // measure the vectorized C library too
     bool speed = false;                 // measure the speed instead of the accuracy
     std::vector<std::string> only;
     std::vector<std::string> types{"f32", "f64"};
@@ -615,28 +617,34 @@ struct Options {
 
 struct Result {
     const Func* f; std::string type; std::string domain; Stats mipp, libm; double seconds;
+    Stats veclib = {}; bool has_veclib = false; // the vectorized C library has the function
 };
 
-// Splits [0, chunks) between the threads; work(chunk, thread_stats_mipp, thread_stats_libm)
-template <class W> void parallel(uint64_t chunks, unsigned threads, Stats& sm, Stats& sl, W work) {
+// The function of the vectorized C library to measure with f, or nullptr
+void* veclib_of(const Func& f, const Options& o, bool f32) {
+    return o.veclib && f.kind == Kind::APPROX ? veclib_lookup(f.name, f.arity, f32) : nullptr;
+}
+
+// Splits [0, chunks) between the threads; work(chunk, thread_stats_mipp, thread_stats_libm, thread_stats_veclib)
+template <class W> void parallel(uint64_t chunks, unsigned threads, Stats& sm, Stats& sl, Stats& sv, W work) {
     std::atomic<uint64_t> next{0};
     std::mutex mtx;
     std::vector<std::thread> pool;
     for (unsigned t = 0; t < threads; t++)
         pool.emplace_back([&] {
-            Stats lm, ll;
-            for (uint64_t c; (c = next.fetch_add(1)) < chunks;) work(c, lm, ll);
+            Stats lm, ll, lv;
+            for (uint64_t c; (c = next.fetch_add(1)) < chunks;) work(c, lm, ll, lv);
             std::lock_guard<std::mutex> g(mtx);
-            sm.merge(lm); sl.merge(ll);
+            sm.merge(lm); sl.merge(ll); sv.merge(lv);
         });
     for (auto& th : pool) th.join();
 }
 
 template <class T> bool subnormal(T x) { return x != 0 && std::fabs(x) < std::numeric_limits<T>::min(); }
 
-// float32 references and errors for one chunk
-void check_f32(const Func& f, const Options& o, const float* x, const float* x2, const float* y, size_t n,
-               Stats& sm, Stats& sl) {
+// float32 references and errors for one chunk; yv: the results of the vectorized C library, or nullptr
+void check_f32(const Func& f, const Options& o, const float* x, const float* x2, const float* y, const float* yv, size_t n,
+               Stats& sm, Stats& sl, Stats& sv) {
     const bool sign_only = std::strcmp(f.name, "copysign") == 0 || std::strcmp(f.name, "xorsign") == 0;
     for (size_t i = 0; i < n; i++) {
         double r;
@@ -649,6 +657,7 @@ void check_f32(const Func& f, const Options& o, const float* x, const float* x2,
         const bool sub = subnormal(x[i]) || (f.arity == 2 && subnormal(x2[i]));
         sm.add(err_f32(y[i], r), x[i], a2, y[i], r, sub);
         if (o.libm) sl.add(err_f32(l, r), x[i], a2, l, r, sub);
+        if (yv) sv.add(err_f32(yv[i], r), x[i], a2, yv[i], r, sub);
     }
 }
 
@@ -656,27 +665,30 @@ Result run_f32(const Func& f, const Options& o) {
     Result res{&f, "float32", "", {}, {}, 0};
     const auto t0 = std::chrono::steady_clock::now();
     const std::vector<float> sp = special_values<float>();
+    void* const vsym = veclib_of(f, o, true);
+    res.has_veclib = vsym != nullptr;
     if (f.arity == 1) {
         // every bit pattern (or one out of f32_stride), consecutive patterns in a chunk
         const uint64_t total = ((1ull << 32) + o.f32_stride - 1) / o.f32_stride;
         const uint64_t chunks = (total + CHUNK - 1) / CHUNK;
-        parallel(chunks, o.threads, res.mipp, res.libm, [&](uint64_t c, Stats& sm, Stats& sl) {
-            std::vector<float> x(CHUNK), y(CHUNK);
+        parallel(chunks, o.threads, res.mipp, res.libm, res.veclib, [&](uint64_t c, Stats& sm, Stats& sl, Stats& sv) {
+            std::vector<float> x(CHUNK), y(CHUNK), yv(vsym ? CHUNK : 0);
             for (size_t i = 0; i < CHUNK; i++) {
                 const uint64_t k = std::min(c * CHUNK + i, total - 1);
                 x[i] = from_bits<float>((uint32_t)(k * o.f32_stride));
             }
             f.k32(x.data(), nullptr, y.data(), CHUNK);
+            if (vsym) veclib_call<float>(vsym, f.name, 1, x.data(), nullptr, yv.data(), CHUNK);
             const size_t n = std::min<uint64_t>(CHUNK, total - c * CHUNK);
-            check_f32(f, o, x.data(), nullptr, y.data(), n, sm, sl);
+            check_f32(f, o, x.data(), nullptr, y.data(), vsym ? yv.data() : nullptr, n, sm, sl, sv);
         });
         res.domain = o.f32_stride == 1 ? "all 2^32 inputs"
                                        : "1 input out of " + std::to_string(o.f32_stride) + " (all binades)";
     } else {
         // samples: specials x specials, then random bit patterns, then uniform values in the core ranges
         const uint64_t chunks = (o.f2_samples + CHUNK - 1) / CHUNK;
-        parallel(chunks, o.threads, res.mipp, res.libm, [&](uint64_t c, Stats& sm, Stats& sl) {
-            std::vector<float> x(CHUNK), x2(CHUNK), y(CHUNK);
+        parallel(chunks, o.threads, res.mipp, res.libm, res.veclib, [&](uint64_t c, Stats& sm, Stats& sl, Stats& sv) {
+            std::vector<float> x(CHUNK), x2(CHUNK), y(CHUNK), yv(vsym ? CHUNK : 0);
             Rng r(c + 1);
             const bool ld = std::strcmp(f.name, "ldexp") == 0;
             for (size_t i = 0; i < CHUNK; i++) {
@@ -688,7 +700,8 @@ Result run_f32(const Func& f, const Options& o) {
                 if (std::strcmp(f.name, "pow") == 0 && i % 4 == 2) x2[i] = std::round(x2[i]); // integer exponents
             }
             f.k32(x.data(), x2.data(), y.data(), CHUNK);
-            check_f32(f, o, x.data(), x2.data(), y.data(), CHUNK, sm, sl);
+            if (vsym) veclib_call<float>(vsym, f.name, 2, x.data(), x2.data(), yv.data(), CHUNK);
+            check_f32(f, o, x.data(), x2.data(), y.data(), vsym ? yv.data() : nullptr, CHUNK, sm, sl, sv);
         });
         res.domain = std::to_string(chunks * CHUNK) + " samples (special values, random bits, core range)";
     }
@@ -701,8 +714,10 @@ Result run_f64(const Func& f, const Options& o) {
     const auto t0 = std::chrono::steady_clock::now();
     const std::vector<double> sp = special_values<double>();
     const uint64_t chunks = (o.f64_samples + CHUNK - 1) / CHUNK;
-    parallel(chunks, o.threads, res.mipp, res.libm, [&](uint64_t c, Stats& sm, Stats& sl) {
-        std::vector<double> x(CHUNK), x2(CHUNK), y(CHUNK);
+    void* const vsym = veclib_of(f, o, false);
+    res.has_veclib = vsym != nullptr;
+    parallel(chunks, o.threads, res.mipp, res.libm, res.veclib, [&](uint64_t c, Stats& sm, Stats& sl, Stats& sv) {
+        std::vector<double> x(CHUNK), x2(CHUNK), y(CHUNK), yv(vsym ? CHUNK : 0);
         Rng r(c + 0x5EED);
         const bool ld = std::strcmp(f.name, "ldexp") == 0;
         const bool sign_only = std::strcmp(f.name, "copysign") == 0 || std::strcmp(f.name, "xorsign") == 0;
@@ -721,6 +736,7 @@ Result run_f64(const Func& f, const Options& o) {
             if (std::strcmp(f.name, "pow") == 0 && i % 4 == 2) x2[i] = std::round(x2[i]);
         }
         f.k64(x.data(), x2.data(), y.data(), CHUNK);
+        if (vsym) veclib_call<double>(vsym, f.name, f.arity, x.data(), x2.data(), yv.data(), CHUNK);
 #if defined(ULP_MPFR)
         mpfr_t mx, mx2, mr, md;
         mpfr_inits2(PREC, mx, mx2, mr, md, (mpfr_ptr)nullptr);
@@ -736,6 +752,7 @@ Result run_f64(const Func& f, const Options& o) {
                 const double l = f.arity == 1 ? f.libm1_64(x[i]) : f.libm2_64(x[i], x2[i]);
                 sl.add(err_f64(l, mr, md), x[i], x2[i], l, ref, sub);
             }
+            if (vsym) sv.add(err_f64(yv[i], mr, md), x[i], x2[i], yv[i], ref, sub);
         }
         mpfr_clears(mx, mx2, mr, md, (mpfr_ptr)nullptr);
 #else
@@ -750,6 +767,7 @@ Result run_f64(const Func& f, const Options& o) {
                 const double l = f.arity == 1 ? f.libm1_64(x[i]) : f.libm2_64(x[i], x2[i]);
                 sl.add(err_f64_ld(l, r), x[i], x2[i], l, (double)r, sub);
             }
+            if (vsym) sv.add(err_f64_ld(yv[i], r), x[i], x2[i], yv[i], (double)r, sub);
         }
 #endif
     });
@@ -767,8 +785,8 @@ template <class T> Result run_frexp(const Func& f, const Options& o) {
     const uint64_t total = all ? ((1ull << 32) + o.f32_stride - 1) / o.f32_stride : o.f64_samples;
     const uint64_t chunks = (total + CHUNK - 1) / CHUNK;
     const std::vector<T> sp = special_values<T>();
-    Stats dummy;
-    parallel(chunks, o.threads, res.mipp, dummy, [&](uint64_t c, Stats& sm, Stats&) {
+    Stats dummy, dummy2;
+    parallel(chunks, o.threads, res.mipp, dummy, dummy2, [&](uint64_t c, Stats& sm, Stats&, Stats&) {
         std::vector<T> x(CHUNK), m(CHUNK);
         std::vector<I> e(CHUNK);
         Rng r(c + 7);
@@ -974,8 +992,9 @@ std::FILE* open_json(const std::string& path, const Options& o, const char* date
 
 void write_json(const std::string& path, const Options& o, const std::vector<Result>& res, const char* date) {
     std::FILE* fp = open_json(path, o, date);
-    std::fprintf(fp, "  \"options\": {\"f32_stride\": %" PRIu64 ", \"f64_samples\": %" PRIu64 ", \"f2_samples\": %" PRIu64 "},\n",
-                 o.f32_stride, o.f64_samples, o.f2_samples);
+    const std::string vl = o.veclib ? veclib_name() : "";
+    std::fprintf(fp, "  \"options\": {\"f32_stride\": %" PRIu64 ", \"f64_samples\": %" PRIu64 ", \"f2_samples\": %" PRIu64 ", \"veclib\": %s},\n",
+                 o.f32_stride, o.f64_samples, o.f2_samples, vl.empty() ? "null" : json_str(vl).c_str());
     std::fprintf(fp, "  \"results\": [\n");
     for (size_t i = 0; i < res.size(); i++) {
         const Result& r = res[i];
@@ -984,6 +1003,7 @@ void write_json(const std::string& path, const Options& o, const std::vector<Res
                      json_str(r.f->name).c_str(), json_str(r.type).c_str(), kind, json_str(r.domain).c_str(), r.seconds);
         std::fprintf(fp, "     \"mipp\": %s", stats_json(r.mipp, *r.f).c_str());
         if (o.libm && std::strcmp(r.f->name, "frexp") != 0) std::fprintf(fp, ",\n     \"libm\": %s", stats_json(r.libm, *r.f).c_str());
+        if (r.has_veclib) std::fprintf(fp, ",\n     \"veclib\": %s", stats_json(r.veclib, *r.f).c_str());
         std::fprintf(fp, "}%s\n", i + 1 < res.size() ? "," : "");
     }
     std::fprintf(fp, "  ]\n}\n");
@@ -1012,6 +1032,7 @@ void print_line(const Result& r, const Options& o) {
                 r.f->name, r.type.c_str(), s.max_ulp, s.max_ulp_normal, s.n ? s.sum_ulp / (double)s.n : 0,
                 s.hist[2] + s.hist[3] + s.hist[4], s.nan_mismatch, s.inf_mismatch, s.zero_sign);
     if (o.libm && std::strcmp(r.f->name, "frexp") != 0) std::printf("  | libm max %7.3g", r.libm.max_ulp);
+    if (r.has_veclib) std::printf("  | veclib max %7.3g", r.veclib.max_ulp);
     if (s.max_ulp > 0) {
         std::printf("  | worst x=%a", s.worst.x);
         if (r.f->arity == 2) std::printf(" y=%a", s.worst.x2);
@@ -1029,7 +1050,7 @@ std::vector<std::string> split(const std::string& s) {
 
 void usage(const char* p) {
     std::printf("Usage: %s [--functions f1,f2,...] [--types f32,f64] [--threads N] [--f32-stride S]\n"
-                "          [--f64-samples N] [--f2-samples N] [--no-libm] [--speed] [--json FILE] [--machine NAME] [--list]\n", p);
+                "          [--f64-samples N] [--f2-samples N] [--no-libm] [--no-veclib] [--speed] [--json FILE] [--machine NAME] [--list]\n", p);
 }
 
 } // namespace
@@ -1046,6 +1067,7 @@ int main(int argc, char** argv) {
         else if (a == "--f64-samples") o.f64_samples = std::stoull(val());
         else if (a == "--f2-samples") o.f2_samples = std::stoull(val());
         else if (a == "--no-libm") o.libm = false;
+        else if (a == "--no-veclib") o.veclib = false;
         else if (a == "--speed") o.speed = true;
         else if (a == "--json") o.json = val();
         else if (a == "--machine") o.machine = val();

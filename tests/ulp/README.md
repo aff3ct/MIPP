@@ -1,8 +1,8 @@
 # Accuracy and Speed of the Math Functions (ulp)
 
 `ulp.cpp` measures the error, in ulp, of every floating-point math function of MIPP on the target it is
-compiled for, and of the C library on the same inputs. With `--speed`, it measures instead the time per
-element of the approximated functions, next to the C library and to its vectorized version. Its JSON output
+compiled for, and of the C library and of its vectorized version on the same inputs. With `--speed`, it
+measures instead the time per element of the approximated functions, next to the same two codes. Its JSON output
 feeds the tables of the page *Math Accuracy* of the User Guide (`docs/user/math_accuracy.md`, rendered by
 `generator/helpers_docs/math_accuracy.py` from `tests/ulp/results/*.json` and
 `tests/ulp/results/speed/*.json`).
@@ -38,6 +38,7 @@ in the JSON file.
 | `--f64-samples N` | 2^24 | `float64` samples per function |
 | `--f2-samples N` | 2^26 | `float32` samples for the functions of two arguments |
 | `--no-libm` | | do not measure the C library |
+| `--no-veclib` | | do not measure the vectorized C library |
 | `--speed` | | measure the speed instead of the accuracy (see [Speed](#speed)) |
 | `--machine NAME` | `unknown` | name of the machine, shown in the documentation |
 | `--json FILE` | | write the results |
@@ -51,7 +52,8 @@ On a recent x86 or Apple M1 core, every input in `float32` takes about 10 second
 Per function and type: the maximum error (`max_ulp`), the maximum on the normal results (`max_ulp_normal`,
 which leaves out the subnormal results flushed to zero by NEON of ARMv7), the mean, a histogram (0.5, 1, 2,
 4 ulp), the worst input, and the mismatches with the C library on NaN, infinities and the sign of zero, with
-examples. The same statistics for the C library are under `libm`.
+examples. The same statistics for the C library are under `libm`, and under `veclib` for the vectorized C
+library (see [Speed](#speed)), for the approximated functions it provides; its name is in `options.veclib`.
 
 ## Speed
 
