@@ -911,24 +911,15 @@ class TestsBuilderEngine:
                 tpl = self._tpl("assertions", "obj", "as_strict_scalar_eq")
                 val_lines.extend(self.render_template(tpl, r_var=r_var, s_var=s_var))
         elif has_tolerance:
-            # For the by_define case, inject #if/#endif before the loop using s_var (full register).
-            # For the standard case, the declaration is inline inside the loop with s_get.
-            func_tol_spec = self.specs.get("functions", {}).get(func_name, {}).get("tolerance", {})
-            has_by_define = isinstance(func_tol_spec, dict) and "by_define" in func_tol_spec
-            if has_by_define:
-                # #if/#endif must be before the loop; use s_var as global ref
-                tol_lines = self.render_tolerance_declaration(func_name, "T", ref_var=s_var, indent="\t")
-                val_lines.extend(tol_lines)
             val_lines.append(f"for (size_t i = 0; i < {loop_limit}; i++)")
             val_lines.append("{")
             if skip_cond_lines:
                 val_lines.extend(skip_cond_lines)
             val_lines.append("\tif constexpr (std::is_floating_point_v<T>)")
             val_lines.append("\t{")
-            if not has_by_define:
-                # Inline declaration inside the loop (standard case)
-                tol_lines = self.render_tolerance_declaration(func_name, "T", ref_var=s_get, indent="\t\t")
-                val_lines.extend(tol_lines)
+            # declared inside the loop, with the reference of the element: the relative and hybrid tolerances depend on
+            # it (a by_define tolerance becomes an #if/#else/#endif block inside the loop)
+            val_lines.extend(self.render_tolerance_declaration(func_name, "T", ref_var=s_get, indent="\t\t"))
             if nan_inf_skip_lines:
                 val_lines.append(f"\t\tT diff = abs_diff::abs_diff({r_get}, {s_get});")
                 val_lines.append(f"\t\t{nan_inf_skip_lines}")
