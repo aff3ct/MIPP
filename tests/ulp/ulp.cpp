@@ -8,6 +8,10 @@
 // - Functions of two arguments (atan2, hypot, pow, copysign, xorsign, ldexp): samples in both types.
 //
 // The same inputs are given to the C library (libm) of the platform, to compare.
+//
+// With --speed, the program measures instead the time per element of the approximated functions, on one thread: MIPP,
+// a scalar loop on the C library, and the vectorized C library when the platform has one (libmvec of glibc, vForce of
+// Accelerate on macOS).
 // See tests/ulp/README.md for the build and the output.
 
 #include <mipp/cpp/fun/loadu.hpp>
@@ -61,6 +65,20 @@
 #define ULP_MPFR 1
 #include <mpfr.h>
 #endif
+#endif
+
+// Vectorized C library (--speed): looked up at run time, so that a function missing from the installed version is
+// only skipped. ULP_NO_VECLIB leaves it out.
+#if !defined(ULP_NO_VECLIB) && defined(__GLIBC__) && (defined(__x86_64__) || defined(__aarch64__))
+#define ULP_LIBMVEC 1
+#include <dlfcn.h>
+#include <gnu/libc-version.h>
+#if defined(__ARM_FEATURE_SVE)
+#include <arm_sve.h>
+#endif
+#elif !defined(ULP_NO_VECLIB) && defined(__APPLE__)
+#define ULP_VFORCE 1
+#include <dlfcn.h>
 #endif
 
 #include <algorithm>
@@ -241,6 +259,138 @@ template <class T> void k_frexp(const T* x, T* m, typename Bits<T>::I* e, size_t
 }
 
 // ------------------------------------------------------------------------------------------------------------------
+// Speed: scalar loops on the C library, one call per element (the compiler must not vectorize them)
+// ------------------------------------------------------------------------------------------------------------------
+
+#if defined(__clang__)
+#define ULP_NOVEC_FN
+#define ULP_NOVEC_LOOP _Pragma("clang loop vectorize(disable) interleave(disable)")
+#elif defined(__GNUC__)
+#define ULP_NOVEC_FN __attribute__((optimize("no-tree-vectorize")))
+#define ULP_NOVEC_LOOP
+#else
+#define ULP_NOVEC_FN
+#define ULP_NOVEC_LOOP
+#endif
+
+#define ULP_L1(NAME) template <class T> ULP_NOVEC_FN void l_##NAME(const T* x, const T*, T* y, size_t n) { \
+    ULP_NOVEC_LOOP for (size_t i = 0; i < n; i++) y[i] = R::NAME(x[i]); }
+#define ULP_L2(NAME) template <class T> ULP_NOVEC_FN void l_##NAME(const T* x, const T* x2, T* y, size_t n) { \
+    ULP_NOVEC_LOOP for (size_t i = 0; i < n; i++) y[i] = R::NAME(x[i], x2[i]); }
+ULP_L1(abs) ULP_L1(acos) ULP_L1(acosh) ULP_L1(asin) ULP_L1(asinh) ULP_L1(atan) ULP_L1(atanh) ULP_L1(cbrt) ULP_L1(ceil)
+ULP_L1(cos) ULP_L1(cosh) ULP_L1(erf) ULP_L1(exp) ULP_L1(expm1) ULP_L1(floor) ULP_L1(getexp) ULP_L1(log) ULP_L1(log10)
+ULP_L1(log1p) ULP_L1(log2) ULP_L1(neg) ULP_L1(pow2) ULP_L1(rcp) ULP_L1(round) ULP_L1(roundeven) ULP_L1(rsqrt)
+ULP_L1(sin) ULP_L1(sinh) ULP_L1(sqrt) ULP_L1(tan) ULP_L1(tanh) ULP_L1(trunc)
+ULP_L2(atan2) ULP_L2(hypot) ULP_L2(pow) ULP_L2(copysign) ULP_L2(xorsign)
+#undef ULP_L1
+#undef ULP_L2
+
+// ------------------------------------------------------------------------------------------------------------------
+// Speed: vectorized C library, with registers of the size of the registers of MIPP
+// ------------------------------------------------------------------------------------------------------------------
+
+#if defined(ULP_LIBMVEC) || defined(ULP_VFORCE)
+// Name of the function in the C library
+std::string c_name(const char* name) { return std::strcmp(name, "pow2") == 0 ? "exp2" : name; }
+#endif
+
+#if defined(ULP_LIBMVEC)
+// libmvec: one function per ISA and register size, named by the vector function ABI (_ZGV<isa>N<lanes>v_<name>, or
+// _ZGVsMxv_<name> for SVE, which takes the predicate as last argument)
+std::string veclib_name() { return std::string("libmvec (glibc ") + gnu_get_libc_version() + ")"; }
+void* veclib_handle() { static void* h = dlopen("libmvec.so.1", RTLD_NOW); return h; }
+
+#if defined(__ARM_FEATURE_SVE)
+std::string veclib_symbol(const char* name, int arity, bool f32) {
+    return std::string("_ZGVsMx") + (arity == 1 ? "v_" : "vv_") + c_name(name) + (f32 ? "f" : "");
+}
+inline svbool_t sve_all(float)  { return svptrue_b32(); }
+inline svbool_t sve_all(double) { return svptrue_b64(); }
+template <class T> void veclib_call(void* sym, const char*, int arity, const T* x, const T* x2, T* y, size_t n) {
+    const svbool_t pg = sve_all(T());
+    const size_t N = sizeof(T) == 4 ? svcntw() : svcntd();
+    using V = decltype(svld1(pg, x));
+    if (arity == 1) {
+        const auto f = reinterpret_cast<V (*)(V, svbool_t)>(sym);
+        for (size_t i = 0; i < n; i += N) svst1(pg, y + i, f(svld1(pg, x + i), pg));
+    } else {
+        const auto f = reinterpret_cast<V (*)(V, V, svbool_t)>(sym);
+        for (size_t i = 0; i < n; i += N) svst1(pg, y + i, f(svld1(pg, x + i), svld1(pg, x2 + i), pg));
+    }
+}
+#else
+#if defined(__AVX512F__)
+#define ULP_VBYTES 64
+#define ULP_VISA "e"
+#elif defined(__AVX2__)
+#define ULP_VBYTES 32
+#define ULP_VISA "d"
+#elif defined(__AVX__)
+#define ULP_VBYTES 32
+#define ULP_VISA "c"
+#elif defined(__x86_64__)
+#define ULP_VBYTES 16
+#define ULP_VISA "b"
+#else // AArch64, Advanced SIMD
+#define ULP_VBYTES 16
+#define ULP_VISA "n"
+#endif
+std::string veclib_symbol(const char* name, int arity, bool f32) {
+    return std::string("_ZGV" ULP_VISA "N") + std::to_string(ULP_VBYTES / (f32 ? 4 : 8)) + (arity == 1 ? "v_" : "vv_") +
+           c_name(name) + (f32 ? "f" : "");
+}
+// vectors of the compiler: passed in the registers as the types of the intrinsics
+template <class T> struct VecOf;
+template <> struct VecOf<float>  { typedef float  V __attribute__((vector_size(ULP_VBYTES))); };
+template <> struct VecOf<double> { typedef double V __attribute__((vector_size(ULP_VBYTES))); };
+template <class T> void veclib_call(void* sym, const char*, int arity, const T* x, const T* x2, T* y, size_t n) {
+    using V = typename VecOf<T>::V;
+    const size_t N = sizeof(V) / sizeof(T);
+    if (arity == 1) {
+        const auto f = reinterpret_cast<V (*)(V)>(sym);
+        for (size_t i = 0; i < n; i += N) { V a; std::memcpy(&a, x + i, sizeof(V)); a = f(a); std::memcpy(y + i, &a, sizeof(V)); }
+    } else {
+        const auto f = reinterpret_cast<V (*)(V, V)>(sym);
+        for (size_t i = 0; i < n; i += N) {
+            V a, b; std::memcpy(&a, x + i, sizeof(V)); std::memcpy(&b, x2 + i, sizeof(V));
+            a = f(a, b); std::memcpy(y + i, &a, sizeof(V));
+        }
+    }
+}
+#endif
+
+#elif defined(ULP_VFORCE)
+// vForce: functions on arrays, vv<name>(y, x, &n); the functions of two arguments take the second operand first
+// (vvpow(z, y, x, &n) is x^y), except atan2
+std::string veclib_name() { return "vForce (Accelerate)"; }
+void* veclib_handle() {
+    static void* h = dlopen("/System/Library/Frameworks/Accelerate.framework/Accelerate", RTLD_NOW);
+    return h;
+}
+std::string veclib_symbol(const char* name, int, bool f32) { return "vv" + c_name(name) + (f32 ? "f" : ""); }
+template <class T> void veclib_call(void* sym, const char* name, int arity, const T* x, const T* x2, T* y, size_t n) {
+    const int ni = (int)n;
+    if (arity == 1) reinterpret_cast<void (*)(T*, const T*, const int*)>(sym)(y, x, &ni);
+    else if (std::strcmp(name, "atan2") == 0) reinterpret_cast<void (*)(T*, const T*, const T*, const int*)>(sym)(y, x, x2, &ni);
+    else reinterpret_cast<void (*)(T*, const T*, const T*, const int*)>(sym)(y, x2, x, &ni);
+}
+
+#else
+std::string veclib_name() { return ""; }
+template <class T> void veclib_call(void*, const char*, int, const T*, const T*, T*, size_t) {}
+#endif
+
+// The function of the vectorized C library, or nullptr
+void* veclib_lookup(const char* name, int arity, bool f32) {
+#if defined(ULP_LIBMVEC) || defined(ULP_VFORCE)
+    return veclib_handle() ? dlsym(veclib_handle(), veclib_symbol(name, arity, f32).c_str()) : nullptr;
+#else
+    (void)name; (void)arity; (void)f32;
+    return nullptr;
+#endif
+}
+
+// ------------------------------------------------------------------------------------------------------------------
 // Error of one result
 // ------------------------------------------------------------------------------------------------------------------
 
@@ -363,14 +513,16 @@ struct Func {
     long double (*ld1)(long double); long double (*ld2)(long double, long double);
     double lo, hi;   // core range of the first argument (uniform samples)
     double lo2, hi2; // core range of the second argument
+    Kernel<float> l32; Kernel<double> l64; // scalar loops on the C library (speed)
 };
 
 #define F1(NAME, KIND, LO, HI) { #NAME, 1, Kind::KIND, k_##NAME<float>, k_##NAME<double>, \
     [](float x) { return R::NAME(x); }, [](double x) { return R::NAME(x); }, nullptr, nullptr, ULP_MP(NAME), nullptr, \
-    [](long double x) { return RL::NAME(x); }, nullptr, LO, HI, 0, 0 }
+    [](long double x) { return RL::NAME(x); }, nullptr, LO, HI, 0, 0, l_##NAME<float>, l_##NAME<double> }
 #define F2(NAME, KIND, LO, HI, LO2, HI2) { #NAME, 2, Kind::KIND, k_##NAME<float>, k_##NAME<double>, nullptr, nullptr, \
     [](float x, float y) { return R::NAME(x, y); }, [](double x, double y) { return R::NAME(x, y); }, \
-    nullptr, ULP_MP(NAME), nullptr, [](long double x, long double y) { return RL::NAME(x, y); }, LO, HI, LO2, HI2 }
+    nullptr, ULP_MP(NAME), nullptr, [](long double x, long double y) { return RL::NAME(x, y); }, LO, HI, LO2, HI2, \
+    l_##NAME<float>, l_##NAME<double> }
 
 const Func FUNCS[] = {
     F1(exp,       APPROX,   -745,   710),
@@ -417,7 +569,7 @@ const Func FUNCS[] = {
 #else
      nullptr,
 #endif
-     nullptr, [](long double x, long double e) { return std::ldexp(x, (int)e); }, -10, 10, -2200, 2200},
+     nullptr, [](long double x, long double e) { return std::ldexp(x, (int)e); }, -10, 10, -2200, 2200, nullptr, nullptr},
 };
 #undef F1
 #undef F2
@@ -454,6 +606,7 @@ struct Options {
     uint64_t f64_samples = 1ull << 24;  // float64 samples per function
     uint64_t f2_samples = 1ull << 26;   // float32 samples for the functions of two arguments
     bool libm = true;
+    bool speed = false;                 // measure the speed instead of the accuracy
     std::vector<std::string> only;
     std::vector<std::string> types{"f32", "f64"};
     std::string json;
@@ -647,6 +800,81 @@ template <class T> Result run_frexp(const Func& f, const Options& o) {
 }
 
 // ------------------------------------------------------------------------------------------------------------------
+// Speed
+// ------------------------------------------------------------------------------------------------------------------
+
+constexpr size_t SPEED_N = 1024; // elements per call: the arrays stay in the L1 cache
+
+struct Speed {
+    const Func* f; std::string type, range;
+    double mipp_ns, libm_ns, veclib_ns; // per element; veclib_ns < 0: the vectorized C library does not have the function
+};
+
+// Smallest time of call(), which computes SPEED_N elements, in ns per element: the calls are repeated to last 20 ms,
+// and the repetitions timed 9 times
+template <class C> double best_ns(C call) {
+    using clock = std::chrono::steady_clock;
+    const auto run = [&](uint64_t reps) {
+        const auto t0 = clock::now();
+        for (uint64_t r = 0; r < reps; r++) call();
+        return std::chrono::duration<double>(clock::now() - t0).count();
+    };
+    uint64_t reps = 1;
+    while (run(reps) < 0.02) reps *= 2;
+    double best = run(reps);
+    for (int k = 1; k < 9; k++) best = std::min(best, run(reps));
+    return best / (double)(reps * SPEED_N) * 1e9;
+}
+
+inline Kernel<float>  mipp_kernel(const Func& f, float)  { return f.k32; }
+inline Kernel<double> mipp_kernel(const Func& f, double) { return f.k64; }
+inline Kernel<float>  libm_kernel(const Func& f, float)  { return f.l32; }
+inline Kernel<double> libm_kernel(const Func& f, double) { return f.l64; }
+
+std::string range_str(double lo, double hi) {
+    char b[64]; std::snprintf(b, sizeof(b), "[%g, %g]", lo, hi); return b;
+}
+
+// One thread, uniform inputs in the usual range of the function, registers of LMUL = 1
+template <class T> Speed run_speed(const Func& f) {
+    const auto is = [&](const char* n) { return std::strcmp(f.name, n) == 0; };
+    double lo = f.lo, hi = f.hi, lo2 = f.lo2, hi2 = f.hi2;
+    // no overflow nor underflow of the result: the C library has slower paths for them
+    if (is("exp") || is("expm1") || is("pow2")) { lo = -10; hi = 10; }
+    if (is("pow")) { lo2 = -10; hi2 = 10; }
+    std::vector<T> x(SPEED_N), x2(SPEED_N), y(SPEED_N);
+    Rng r(42);
+    for (size_t i = 0; i < SPEED_N; i++) { x[i] = (T)r.uniform(lo, hi); x2[i] = (T)r.uniform(lo2, hi2); }
+    Speed s{&f, sizeof(T) == 4 ? "float32" : "float64", range_str(lo, hi) + (f.arity == 2 ? " x " + range_str(lo2, hi2) : ""),
+            0, 0, -1};
+    const Kernel<T> km = mipp_kernel(f, T()), kl = libm_kernel(f, T());
+    s.mipp_ns = best_ns([&] { km(x.data(), x2.data(), y.data(), SPEED_N); });
+    s.libm_ns = best_ns([&] { kl(x.data(), x2.data(), y.data(), SPEED_N); });
+    if (void* sym = veclib_lookup(f.name, f.arity, sizeof(T) == 4)) {
+        s.veclib_ns = best_ns([&] { veclib_call<T>(sym, f.name, f.arity, x.data(), x2.data(), y.data(), SPEED_N); });
+        // the function found is the expected one, called with its arguments in the right order
+        std::vector<T> yl(SPEED_N);
+        kl(x.data(), x2.data(), yl.data(), SPEED_N);
+        for (size_t i = 0; i < SPEED_N; i++)
+            if (std::isfinite(yl[i]) && !(std::fabs(y[i] - yl[i]) <= (T)1e-3 * std::fabs(yl[i]) + (T)1e-6)) {
+                std::fprintf(stderr, "%s %s: the vectorized C library gives %g for %g, not measured\n", f.name, s.type.c_str(),
+                             (double)y[i], (double)yl[i]);
+                s.veclib_ns = -1;
+                break;
+            }
+    }
+    return s;
+}
+
+void print_speed(const Speed& s) {
+    std::printf("%-10s %-7s  MIPP %7.2f ns  libm %7.2f ns (x%.2f)", s.f->name, s.type.c_str(), s.mipp_ns, s.libm_ns,
+                s.libm_ns / s.mipp_ns);
+    if (s.veclib_ns >= 0) std::printf("  veclib %7.2f ns (x%.2f)", s.veclib_ns, s.veclib_ns / s.mipp_ns);
+    std::printf("  %s\n", s.range.c_str());
+    std::fflush(stdout);
+}
+
+// ------------------------------------------------------------------------------------------------------------------
 // Output
 // ------------------------------------------------------------------------------------------------------------------
 
@@ -725,7 +953,8 @@ std::string stats_json(const Stats& s, const Func& f) {
     return j + "]}";
 }
 
-void write_json(const std::string& path, const Options& o, const std::vector<Result>& res, const char* date) {
+// Opens the file and writes the description of the target
+std::FILE* open_json(const std::string& path, const Options& o, const char* date) {
     std::FILE* fp = std::fopen(path.c_str(), "w");
     if (!fp) { std::perror(path.c_str()); std::exit(EXIT_FAILURE); }
     std::fprintf(fp, "{\n  \"target\": {\"isa\": %s, \"vector_bits\": %u, \"fma\": %s, \"compiler\": %s, \"flags\": %s,\n",
@@ -740,6 +969,11 @@ void write_json(const std::string& path, const Options& o, const std::vector<Res
                  flushes_subnormals() ? "true" : "false");
     std::fprintf(fp, "             \"mipp_commit\": %s, \"date\": %s, \"f64_reference\": %s},\n", json_str(ULP_COMMIT).c_str(),
                  json_str(date).c_str(), json_str(f64_reference()).c_str());
+    return fp;
+}
+
+void write_json(const std::string& path, const Options& o, const std::vector<Result>& res, const char* date) {
+    std::FILE* fp = open_json(path, o, date);
     std::fprintf(fp, "  \"options\": {\"f32_stride\": %" PRIu64 ", \"f64_samples\": %" PRIu64 ", \"f2_samples\": %" PRIu64 "},\n",
                  o.f32_stride, o.f64_samples, o.f2_samples);
     std::fprintf(fp, "  \"results\": [\n");
@@ -750,6 +984,22 @@ void write_json(const std::string& path, const Options& o, const std::vector<Res
                      json_str(r.f->name).c_str(), json_str(r.type).c_str(), kind, json_str(r.domain).c_str(), r.seconds);
         std::fprintf(fp, "     \"mipp\": %s", stats_json(r.mipp, *r.f).c_str());
         if (o.libm && std::strcmp(r.f->name, "frexp") != 0) std::fprintf(fp, ",\n     \"libm\": %s", stats_json(r.libm, *r.f).c_str());
+        std::fprintf(fp, "}%s\n", i + 1 < res.size() ? "," : "");
+    }
+    std::fprintf(fp, "  ]\n}\n");
+    std::fclose(fp);
+}
+
+void write_speed_json(const std::string& path, const Options& o, const std::vector<Speed>& res, const char* date) {
+    std::FILE* fp = open_json(path, o, date);
+    const std::string vl = veclib_name();
+    std::fprintf(fp, "  \"speed\": {\"elements\": %zu, \"veclib\": %s},\n", SPEED_N, vl.empty() ? "null" : json_str(vl).c_str());
+    std::fprintf(fp, "  \"results\": [\n");
+    for (size_t i = 0; i < res.size(); i++) {
+        const Speed& s = res[i];
+        std::fprintf(fp, "    {\"function\": %s, \"type\": %s, \"range\": %s, \"mipp_ns\": %.4g, \"libm_ns\": %.4g, \"veclib_ns\": ",
+                     json_str(s.f->name).c_str(), json_str(s.type).c_str(), json_str(s.range).c_str(), s.mipp_ns, s.libm_ns);
+        if (s.veclib_ns >= 0) std::fprintf(fp, "%.4g", s.veclib_ns); else std::fprintf(fp, "null");
         std::fprintf(fp, "}%s\n", i + 1 < res.size() ? "," : "");
     }
     std::fprintf(fp, "  ]\n}\n");
@@ -779,7 +1029,7 @@ std::vector<std::string> split(const std::string& s) {
 
 void usage(const char* p) {
     std::printf("Usage: %s [--functions f1,f2,...] [--types f32,f64] [--threads N] [--f32-stride S]\n"
-                "          [--f64-samples N] [--f2-samples N] [--no-libm] [--json FILE] [--machine NAME] [--list]\n", p);
+                "          [--f64-samples N] [--f2-samples N] [--no-libm] [--speed] [--json FILE] [--machine NAME] [--list]\n", p);
 }
 
 } // namespace
@@ -796,6 +1046,7 @@ int main(int argc, char** argv) {
         else if (a == "--f64-samples") o.f64_samples = std::stoull(val());
         else if (a == "--f2-samples") o.f2_samples = std::stoull(val());
         else if (a == "--no-libm") o.libm = false;
+        else if (a == "--speed") o.speed = true;
         else if (a == "--json") o.json = val();
         else if (a == "--machine") o.machine = val();
         else if (a == "--list") { for (const Func& f : FUNCS) std::printf("%s\n", f.name); std::printf("frexp\n"); return 0; }
@@ -811,7 +1062,23 @@ int main(int argc, char** argv) {
 #else
                 "no",
 #endif
-                compiler().c_str(), o.threads);
+                compiler().c_str(), o.speed ? 1 : o.threads);
+
+    if (o.speed) {
+        const std::string vl = veclib_name();
+        std::printf("speed: ns per element, one thread, %zu elements per call; vectorized C library: %s\n", SPEED_N,
+                    vl.empty() ? "none" : vl.c_str());
+        std::vector<Speed> speeds;
+        for (const Func& f : FUNCS) {
+            if (!wanted(f.name) || f.kind != Kind::APPROX) continue;
+            if (has_type("f32")) { speeds.push_back(run_speed<float>(f)); print_speed(speeds.back()); }
+#if defined(MIPP_64BIT)
+            if (has_type("f64")) { speeds.push_back(run_speed<double>(f)); print_speed(speeds.back()); }
+#endif
+        }
+        if (!o.json.empty()) write_speed_json(o.json, o, speeds, date);
+        return EXIT_SUCCESS;
+    }
 
     std::printf("float64 reference: %s%s\n", f64_reference().c_str(), f64_available() ? "" : ": too short, float64 skipped");
     if (flushes_subnormals()) std::printf("the target flushes the subnormal numbers to zero\n");
@@ -822,7 +1089,7 @@ int main(int argc, char** argv) {
         if (has_type("f64") && f64_available()) { results.push_back(run_f64(f, o)); print_line(results.back(), o); }
     }
     if (wanted("frexp")) {
-        static const Func FREXP{"frexp", 1, Kind::EXACT, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, 0, 0, 0, 0};
+        static const Func FREXP{"frexp", 1, Kind::EXACT, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, 0, 0, 0, 0, nullptr, nullptr};
         if (has_type("f32")) { results.push_back(run_frexp<float>(FREXP, o)); print_line(results.back(), o); }
         if (has_type("f64")) { results.push_back(run_frexp<double>(FREXP, o)); print_line(results.back(), o); }
     }
