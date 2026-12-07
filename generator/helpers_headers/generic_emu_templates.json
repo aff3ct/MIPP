@@ -1644,11 +1644,8 @@
     "fnmadd": {
         "format": "long",
         "code": [
-            "%vd<tp>% rmul = %mul<tp>%(vd0, vd1);",
-            "%vd<tp>% tmp = %set0<tp>%();",
-            "tmp = %sub<tp>%(tmp, rmul);",
-            "%vd<tp>% res = %add<tp>%(tmp, vd2);",
-            "return res;"
+            "// vd2 - vd0 vd1, with two roundings (no fused operation on this target)",
+            "return %sub<tp>%(vd2, %mul<tp>%(vd0, vd1));"
         ]
     },
     "fnmsub": {
