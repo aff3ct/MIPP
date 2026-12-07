@@ -13,7 +13,8 @@ depths.
 
 The row of MIPPv2 in the Project Status table of why_mippv2.md is generated too,
 from the latest Git tag, so that a release needs no edit of the documentation, and the
-tables of math_accuracy.md from the measurements of tests/ulp/results/.
+tables of math_accuracy.md from the measurements of tests/ulp/results/ (accuracy) and
+tests/ulp/results/speed/ (speed).
 """
 import json
 import os
@@ -22,7 +23,7 @@ import subprocess
 from datatypes import all_datatypes, all_ldiv, all_lmul
 from registry import categories, interfaces
 from include_gen import _match_category
-from helpers_docs.math_accuracy import render_math_accuracy
+from helpers_docs.math_accuracy import render_math_accuracy, render_math_speed
 
 # Display name of the targets, and order of the rows (other ISAs are appended)
 TARGET_NAMES = {
@@ -281,6 +282,7 @@ def write_includes(generator_dir, out_dir):
         "isa_bootstrap.md": render_isa_bootstrap(generator_dir),
         "mippv2_release_row.md": render_mippv2_release_row(os.path.dirname(os.path.abspath(generator_dir))),
         "math_accuracy.md": render_math_accuracy(os.path.dirname(os.path.abspath(generator_dir))),
+        "math_speed.md": render_math_speed(os.path.dirname(os.path.abspath(generator_dir))),
     }
     for name, text in fragments.items():
         with open(os.path.join(out_dir, name), "w", encoding="utf-8") as f:
