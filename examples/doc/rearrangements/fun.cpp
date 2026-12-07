@@ -1,3 +1,4 @@
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <vector>
@@ -161,8 +162,10 @@ static void transpositions()
     for (size_t i = 0; i < 4; i++) mipp::storeu(&pts[i * n], v[i]);
     // --8<-- [end:transpose_b128]
     for (size_t p = 0; p < n; p++)
-        for (size_t c = 0; c < 4; c++)
-            DOC_CHECK(pts[4 * p + c] == (c < 3 ? ref[4 * p + c] / ref[4 * p + 3] : ref[4 * p + 3]));
+        for (size_t c = 0; c < 4; c++) {
+            const float r = c < 3 ? ref[4 * p + c] / ref[4 * p + 3] : ref[4 * p + 3];
+            DOC_CHECK(std::fabs(pts[4 * p + c] - r) <= 1e-6f * r); // ARMv7: the division is not an IEEE one
+        }
 }
 
 int main()

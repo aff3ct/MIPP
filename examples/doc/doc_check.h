@@ -48,4 +48,14 @@ static int doc_status(void)
     return doc_failures ? 1 : 0;
 }
 
+/* NEON of ARMv7 has no float64 register: the conversions between float32 and
+ * float64 (wcvt, ncvt) are not implemented there (User Guide, Implementation
+ * Levels, Known Limitations), and the programs skip the sections that call
+ * them. Include the MIPP headers before this one. */
+#if defined(MIPP_NEON) && !defined(__aarch64__)
+#define DOC_FLOAT64_CVT 0
+#else
+#define DOC_FLOAT64_CVT 1
+#endif
+
 #endif /* MIPP_DOC_CHECK_H_ */

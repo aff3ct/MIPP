@@ -153,7 +153,12 @@ int main()
     capacity();
     d2_loop();
     d2_guard();
+#if DOC_FLOAT64_CVT
     conversions();
     changing_lmul();
+#else
+    (void)conversions; /* ARMv7: wcvt and ncvt between float32 and float64 are not implemented */
+    (void)changing_lmul;
+#endif
     return doc_status();
 }
