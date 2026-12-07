@@ -728,7 +728,14 @@
             "// trunc(x) + 1 where trunc rounded down (the positive non-integers); a selection, not the addition of 0 or 1,",
             "// keeps the sign of a zero (-0.0 + 0.0 is +0.0)",
             "%vd<tp>% t = %trunc<tp>%(vd0);",
-            "return %select<tp>%(%cmplt<tp>%(t, vd0), %add<tp>%(t, %set1<tp>%(1.0)), t);"
+            "{% if isa.name == 'neon' %}",
+            "// NEON of ARMv7 compares a subnormal number as a zero: the test is made on the bits (x positive and not an integer)",
+            "%vd<c:int|b:tp>% xb = %cast<tp,c:int|b:tp>%(vd0);",
+            "%vm<tp>% down = %cast_k<c:int|b:tp,tp>%(%andb_k<c:int|b:tp>%(%cmpgt<c:int|b:tp>%(xb, %set0<c:int|b:tp>%()), %cmpneq<c:int|b:tp>%(xb, %cast<tp,c:int|b:tp>%(t))));",
+            "{% else %}",
+            "%vm<tp>% down = %cmplt<tp>%(t, vd0);",
+            "{% endif %}",
+            "return %select<tp>%(down, %add<tp>%(t, %set1<tp>%(1.0)), t);"
         ]
     },
     "clamp": {
@@ -1610,7 +1617,14 @@
         "code": [
             "// trunc(x) - 1 where trunc rounded up (the negative non-integers); trunc keeps the sign of a zero",
             "%vd<tp>% t = %trunc<tp>%(vd0);",
-            "return %select<tp>%(%cmpgt<tp>%(t, vd0), %sub<tp>%(t, %set1<tp>%(1.0)), t);"
+            "{% if isa.name == 'neon' %}",
+            "// NEON of ARMv7 compares a subnormal number as a zero: the test is made on the bits (x negative and not an integer)",
+            "%vd<c:int|b:tp>% xb = %cast<tp,c:int|b:tp>%(vd0);",
+            "%vm<tp>% up = %cast_k<c:int|b:tp,tp>%(%andb_k<c:int|b:tp>%(%cmplt<c:int|b:tp>%(xb, %set0<c:int|b:tp>%()), %cmpneq<c:int|b:tp>%(xb, %cast<tp,c:int|b:tp>%(t))));",
+            "{% else %}",
+            "%vm<tp>% up = %cmpgt<tp>%(t, vd0);",
+            "{% endif %}",
+            "return %select<tp>%(up, %sub<tp>%(t, %set1<tp>%(1.0)), t);"
         ]
     },
     "fmadd": {
@@ -2082,7 +2096,14 @@
             "/* the special values of the C library: log(+-0) = -inf, log(+inf) = +inf, NaN for the negative elements and NaN */",
             "%vd<tp>% r0 = %select<tp>%(%cmpeq<tp>%(x0, %set0<tp>%()), %set1<tp>%(-1.0f/0.0f), res);",
             "%vd<tp>% r1 = %select<tp>%(%cmpeq<tp>%(x0, %set1<tp>%(1.0f/0.0f)), x0, r0);",
-            "return %orb<tp>%(r1, %tovd<tp>%(%notb_k<tp>%(%cmpge<tp>%(x0, %set0<tp>%()))));"
+            "{% if isa.name == 'neon' %}",
+            "/* NEON of ARMv7 compares a subnormal number as a zero: the negative elements are also found by their bits */",
+            "%vd<c:int|b:32>% xb = %cast<tp,c:int|b:32>%(x0);",
+            "%vm<tp>% neg = %cast_k<c:int|b:32,tp>%(%andb_k<c:int|b:32>%(%cmplt<c:int|b:32>%(xb, %set0<c:int|b:32>%()), %cmpneq<c:int|b:32>%(xb, %set1<c:int|b:32>%(-2147483647 - 1))));",
+            "return %orb<tp>%(r1, %tovd<tp>%(%orb_k<tp>%(neg, %notb_k<tp>%(%cmpge<tp>%(x0, %set0<tp>%())))));",
+            "{% else %}",
+            "return %orb<tp>%(r1, %tovd<tp>%(%notb_k<tp>%(%cmpge<tp>%(x0, %set0<tp>%()))));",
+            "{% endif %}"
         ]
     },
     "log_f64": {
@@ -2509,7 +2530,13 @@
             "%vd<tp>% lh = %add<tp>%(s2, low);",
             "%vd<tp>% ll = %sub<tp>%(low, %sub<tp>%(lh, s2));",
             "/* ln 0 = -inf, ln inf = +inf (and the low part at 0) */",
+            "{% if isa.name == 'neon' %}",
+            "// NEON of ARMv7 compares a subnormal number as a zero: the tests of x against 0 are made on the bits",
+            "%vd<c:int|b:32>% xb = %cast<tp,c:int|b:32>%(vd0);",
+            "%vm<tp>% fin = %andb_k<tp>%(%cast_k<c:int|b:32,tp>%(%cmpgt<c:int|b:32>%(%cast<tp,c:int|b:32>%(ax), %set0<c:int|b:32>%())), %isfinite<tp>%(ax));",
+            "{% else %}",
             "%vm<tp>% fin = %andb_k<tp>%(%cmpgt<tp>%(ax, %set0<tp>%()), %isfinite<tp>%(ax));",
+            "{% endif %}",
             "lh = %select<tp>%(fin, lh, %select<tp>%(%cmpeq<tp>%(ax, %set0<tp>%()), %set1<tp>%(-1.0f / 0.0f), ax));",
             "ll = %select<tp>%(fin, ll, %set0<tp>%());",
             "",
@@ -2549,7 +2576,12 @@
             "%vd<tp>% hy = %mul<tp>%(vd1, %set1<tp>%(0.5f));",
             "%vm<tp>% y_odd = %andb_k<tp>%(y_int, %cmpneq<tp>%(%trunc<tp>%(hy), hy));",
             "r = %select<tp>%(%andb_k<tp>%(%signbit<tp>%(vd0), y_odd), %neg<tp>%(r), r);",
-            "%vm<tp>% nan = %andb_k<tp>%(%andb_k<tp>%(%cmplt<tp>%(vd0, %set0<tp>%()), %isfinite<tp>%(vd0)),",
+            "{% if isa.name == 'neon' %}",
+            "%vm<tp>% x_neg = %cast_k<c:int|b:32,tp>%(%andb_k<c:int|b:32>%(%cmplt<c:int|b:32>%(xb, %set0<c:int|b:32>%()), %cmpneq<c:int|b:32>%(xb, %set1<c:int|b:32>%(-2147483647 - 1))));",
+            "{% else %}",
+            "%vm<tp>% x_neg = %cmplt<tp>%(vd0, %set0<tp>%());",
+            "{% endif %}",
+            "%vm<tp>% nan = %andb_k<tp>%(%andb_k<tp>%(x_neg, %isfinite<tp>%(vd0)),",
             "                            %andnb_k<tp>%(y_int, %isfinite<tp>%(vd1)));",
             "r = %select<tp>%(nan, %set1<tp>%(0.0f / 0.0f), r);",
             "%vm<tp>% is_one = %orb_k<tp>%(%cmpeq<tp>%(vd1, %set0<tp>%()), %cmpeq<tp>%(vd0, one));",

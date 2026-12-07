@@ -86,7 +86,13 @@
     "header_template": [
         "#ifndef MIPP_INTERNAL_NEON_COMMON_H_",
         "#define MIPP_INTERNAL_NEON_COMMON_H_",
-        "#include <arm_neon.h>"
+        "#include <arm_neon.h>",
+        "",
+        "// GCC scalarizes the float comparisons of arm_neon.h (vcgtq_f32, vcgeq_f32, vcltq_f32, vcleq_f32) on ARMv7 without",
+        "// -ffast-math: the comparison is then given as the instruction itself",
+        "#if !defined(__aarch64__) && defined(__GNUC__) && !defined(__clang__) && !defined(__FAST_MATH__)",
+        "#define MIPP_NEON_CMP_F32_ASM(instr, res, a, b) __asm__(instr \" %q0, %q1, %q2\" : \"=w\"(res) : \"w\"(a), \"w\"(b))",
+        "#endif"
     ],
     "hw_lmul": [],
     "info_names": [

@@ -266,9 +266,23 @@
             "if": "defined(__aarch64__)"
         },
         {
+            "instr_name": "cge",
+            "datatypes": [
+                "float32"
+            ],
+            "template": "cmp_f32_asm",
+            "if": "!defined(__aarch64__) && defined(__GNUC__) && !defined(__clang__) && !defined(__FAST_MATH__)"
+        },
+        {
             "instr_name": "cgeq",
             "datatypes": [
-                "float32",
+                "float32"
+            ],
+            "template": "arith_2args"
+        },
+        {
+            "instr_name": "cgeq",
+            "datatypes": [
                 "int32",
                 "uint32",
                 "int16",
@@ -287,9 +301,23 @@
             "if": "defined(__aarch64__)"
         },
         {
+            "instr_name": "cgt",
+            "datatypes": [
+                "float32"
+            ],
+            "template": "cmp_f32_asm",
+            "if": "!defined(__aarch64__) && defined(__GNUC__) && !defined(__clang__) && !defined(__FAST_MATH__)"
+        },
+        {
             "instr_name": "cgtq",
             "datatypes": [
-                "float32",
+                "float32"
+            ],
+            "template": "arith_2args"
+        },
+        {
+            "instr_name": "cgtq",
+            "datatypes": [
                 "int32",
                 "uint32",
                 "int16",
@@ -308,9 +336,23 @@
             "if": "defined(__aarch64__)"
         },
         {
+            "instr_name": "cge",
+            "datatypes": [
+                "float32"
+            ],
+            "template": "cmp_f32_asm_rev",
+            "if": "!defined(__aarch64__) && defined(__GNUC__) && !defined(__clang__) && !defined(__FAST_MATH__)"
+        },
+        {
             "instr_name": "cleq",
             "datatypes": [
-                "float32",
+                "float32"
+            ],
+            "template": "arith_2args"
+        },
+        {
+            "instr_name": "cleq",
+            "datatypes": [
                 "int32",
                 "uint32",
                 "int16",
@@ -329,9 +371,23 @@
             "if": "defined(__aarch64__)"
         },
         {
+            "instr_name": "cgt",
+            "datatypes": [
+                "float32"
+            ],
+            "template": "cmp_f32_asm_rev",
+            "if": "!defined(__aarch64__) && defined(__GNUC__) && !defined(__clang__) && !defined(__FAST_MATH__)"
+        },
+        {
             "instr_name": "cltq",
             "datatypes": [
-                "float32",
+                "float32"
+            ],
+            "template": "arith_2args"
+        },
+        {
+            "instr_name": "cltq",
+            "datatypes": [
                 "int32",
                 "uint32",
                 "int16",

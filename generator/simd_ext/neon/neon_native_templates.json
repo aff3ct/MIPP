@@ -51,6 +51,22 @@
         "format": "short",
         "code": "{% if isa_dt_par.data_ext_msk != isa_dt_ret.data_ext_msk -%}{{ isa.prefix }}{{ instr_name }}_{{ isa_dt_ret.data_ext_msk }}_{{ isa_dt_par.data_ext_msk }}(vm0.vm);{% else -%} vm0.vm;{% endif %}"
     },
+    "cmp_f32_asm": {
+        "format": "long",
+        "code": [
+            "%vm<tr>% res;",
+            "MIPP_NEON_CMP_F32_ASM(\"v{{ instr_name }}.f32\", res.vm, vd0.vd, vd1.vd);",
+            "return res;"
+        ]
+    },
+    "cmp_f32_asm_rev": {
+        "format": "long",
+        "code": [
+            "%vm<tr>% res;",
+            "MIPP_NEON_CMP_F32_ASM(\"v{{ instr_name }}.f32\", res.vm, vd1.vd, vd0.vd);",
+            "return res;"
+        ]
+    },
     "div2_float": {
         "format": "short",
         "code": "{{ isa.prefix }}mulq_n_{{ isa_dt_par.data_ext }}(vd0.vd, {% if isa_dt_par.data_ext == 'f64' -%}0.5{% else -%}0.5f{% endif %});"
