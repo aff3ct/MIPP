@@ -2057,16 +2057,6 @@
         {
             "instr_name": "max",
             "datatypes": [
-                "float64",
-                "float32"
-            ],
-            "template": "reduce_intrin_float_maskz",
-            "variant": "z",
-            "if": "defined(__AVX512F__) && !defined(__MIC__) && !defined(__KNCNI__)"
-        },
-        {
-            "instr_name": "max",
-            "datatypes": [
                 "int64",
                 "int32",
                 "uint64",
@@ -2087,16 +2077,6 @@
             ],
             "template": "reduce_intrin",
             "if": "defined(__AVX512F__)"
-        },
-        {
-            "instr_name": "min",
-            "datatypes": [
-                "float64",
-                "float32"
-            ],
-            "template": "reduce_intrin_float_maskz",
-            "variant": "z",
-            "if": "defined(__AVX512F__) && !defined(__MIC__) && !defined(__KNCNI__)"
         },
         {
             "instr_name": "min",

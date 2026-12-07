@@ -787,7 +787,7 @@
     "reduce_intrin_float_maskz": {
         "format": "long",
         "code": [
-            "// reduction of the active lanes, the inactive ones count as the identity of the operation",
+            "// reduction of the active lanes, the inactive ones count as the identity of the operation{# not for hmax and hmin: with no active lane, _mm512_mask_reduce_max/min_ps/pd return -inf / +inf, and MIPP returns -FLT_MAX / FLT_MAX (-DBL_MAX / DBL_MAX): the generic emulation #}",
             "return {{ isa.prefix }}_mask_reduce_{{ instr_name }}_{{ isa_dt_par.data_ext }}(vm0.vm, vd0.vd);"
         ]
     },
