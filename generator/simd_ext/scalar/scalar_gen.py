@@ -487,8 +487,9 @@ def scalar_gen(include_manager):
 #include <limits.h>
 // Inlining forced on the functions whose integer argument can be an immediate (registry "imm": slide, get, insert,
 // the shifts...): the constant reaches the dispatch on its values only through the inlining of every function of the
-// chain, and the dispatch makes them too big for the inliner of GCC in large translation units. Define it as
-// `inline` before including MIPP to let the compiler choose.
+// chain, and the dispatch makes them too big for the inliner of GCC in large translation units. An ISA can also force
+// it on some of its functions ("force_inline" of its configuration: log, expm1 and their callers on RVV). Define it
+// as `inline` before including MIPP to let the compiler choose.
 #ifndef MIPP_FORCE_INLINE
 	#if defined(_MSC_VER) && !defined(__clang__)
 		#define MIPP_FORCE_INLINE __forceinline

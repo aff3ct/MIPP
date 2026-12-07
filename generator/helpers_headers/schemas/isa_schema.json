@@ -230,6 +230,12 @@
             "description": "With `hw_mask`: the scalar fallback also depends on `store` to read a mask (RVV).",
             "type": "boolean"
         },
+        "force_inline": {
+            "description": "Functions declared `MIPP_FORCE_INLINE` instead of `inline` in the headers of the ISA (unmasked and masked variants, every LMUL), as the functions with an immediate version are on every ISA. For the math functions that the inliner of the compiler leaves as calls on this ISA only. RVV: `log`, `expm1` and the functions that call them; GCC counts one instruction per broadcast constant, which puts them above the size where it inlines a function called from several places (`max-inline-insns-single`), and each call then loads every constant again and passes its registers through the stack.",
+            "type": "array",
+            "uniqueItems": true,
+            "items": { "type": "string" }
+        },
         "scalar_fallback_attributes": {
             "description": "Attributes (a macro defined by `header_template`) placed before `inline` on the Level 3 functions that copy their registers to the scalar ISA; the prototypes of the ISA are then written without `inline`, so that the attributes of a definition do not follow an inline declaration. RVV: `MIPP_RVV_FALLBACK_ATTRIBUTES` (`noinline` and no vectorization with GCC, nothing with the other compilers), against bugs of GCC 14.",
             "type": "string"

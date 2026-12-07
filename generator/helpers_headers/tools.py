@@ -109,8 +109,9 @@ _JINJA_TAG_LINE = re.compile(r"^[ \t]*" + _JINJA_TAG + r"([ \t]*" + _JINJA_TAG +
 # Definition of MIPP_FORCE_INLINE, written in the common headers of the ISAs and of the interfaces
 FORCE_INLINE_DEFINE = """// Inlining forced on the functions whose integer argument can be an immediate (registry "imm": slide, get, insert,
 // the shifts...): the constant reaches the dispatch on its values only through the inlining of every function of the
-// chain, and the dispatch makes them too big for the inliner of GCC in large translation units. Define it as
-// `inline` before including MIPP to let the compiler choose.
+// chain, and the dispatch makes them too big for the inliner of GCC in large translation units. An ISA can also force
+// it on some of its functions ("force_inline" of its configuration: log, expm1 and their callers on RVV). Define it
+// as `inline` before including MIPP to let the compiler choose.
 #ifndef MIPP_FORCE_INLINE
 	#if defined(_MSC_VER) && !defined(__clang__)
 		#define MIPP_FORCE_INLINE __forceinline
@@ -135,20 +136,31 @@ PAGE_SIZE_DEFINE = """// Size in bytes of the smallest memory page of the machin
 #endif"""
 
 
-def force_inline_headers(include_dir, funcs):
+def force_inline_headers(include_dir, funcs, isas=None):
     """
     The functions marked "imm" in the registry (and their masked variants, LMUL > 1 groups, aliases and the
     wrappers of the C, C++ and Object interfaces, in the headers of the function): `static inline` becomes
     `static MIPP_FORCE_INLINE`, the `inline` of the C++ functions `MIPP_FORCE_INLINE`. The functions with
     other attributes (the `noinline` scalar fallbacks of RVV) are not changed.
+
+    The functions listed in "force_inline" of the configuration of an ISA (`isas`: name -> configuration) get the
+    same declaration in the headers of this ISA only (`internal/simd_ext/<isa>/`): their wrappers in the interfaces
+    are a single call, that the compilers inline.
     """
     import os
     names = {f for f, d in funcs.items() if d.get("imm")}
+    isa_names = {os.path.join("internal", "simd_ext", name): set(isa.get("force_inline", []))
+                 for name, isa in (isas or {}).items() if isa.get("force_inline")}
     n = 0
     for root, _, files in os.walk(include_dir):
+        rel = os.path.relpath(root, include_dir)
+        local = set(names)
+        for prefix, isa_funcs in isa_names.items():
+            if rel == prefix or rel.startswith(prefix + os.sep):
+                local |= isa_funcs
         for fn in files:
             base, ext = os.path.splitext(fn)
-            if base not in names or ext not in (".h", ".hpp"):
+            if base not in local or ext not in (".h", ".hpp"):
                 continue
             p = os.path.join(root, fn)
             with open(p, encoding="utf-8") as f:

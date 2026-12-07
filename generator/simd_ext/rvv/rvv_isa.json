@@ -314,6 +314,7 @@
         }
     },
     "define": "defined(__riscv_v_intrinsic)",
+    "force_inline": ["log", "log2", "log10", "log1p", "asinh", "acosh", "atanh", "expm1", "tanh"],
     "header_template": [
         "#ifndef MIPP_INTERNAL_RVV_COMMON_H_",
         "#define MIPP_INTERNAL_RVV_COMMON_H_",
