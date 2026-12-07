@@ -45,7 +45,7 @@ The matrix is the `ARCH` list of `.matrix-linux-common`; the flags of each targe
 
 **SVE.** On `armv9-sve` and `armv9-sve2`, the unit tests are also built without unity build and precompiled headers. GCC 14 stops with an internal compiler error on the SVE code, so the `gcc-14` jobs of these two targets are built with GCC 15 (the job names keep `gcc-14`), in the image `cross_gcc-15` ([§1.2](#12-cross-compilation)).
 
-**ARMv7.** The test `patterns - permute<P> and permute2<P>` (`tests/src/manual/patterns.cpp`) skips the `float64` half-vectors on ARMv7, which has no `float64` register (`mipp_neon_loadu_float64_d2` is not implemented).
+**ARMv7.** The test `patterns - permute<P> and permute2<P>` (`tests/src/manual/patterns.cpp`) skips the `float64` half-vectors on ARMv7, which has no `float64` register (`mipp_neon_loadu_float64_d2` is not implemented). For the same reason, the code examples of `vector_types_and_lmul` skip their sections that convert between `float32` and `float64` (`wcvt`, `ncvt`), under `DOC_FLOAT64_CVT` (`examples/doc/doc_check.h`). The division of ARMv7 is a reciprocal estimate refined by two Newton-Raphson steps, not an IEEE division: the examples of `rearrangements` compare its results with a tolerance.
 
 ### 1.2. Cross Compilation
 
