@@ -35,7 +35,7 @@ The NaN, the infinities and the sign of the zeros are compared with the C librar
 
 The algorithms are the same on every target, but the error depends on:
 
-- **the FMA**: SSE, AVX without FMA and NEON of ARMv7 round `a * b + c` twice. The functions that need exact products (`pow`) split the significands instead, so that they do not depend on it;
+- **the FMA**: SSE, AVX without FMA and NEON of ARMv7 round `a * b + c` twice. The functions that need the exact error of a product (`pow`) compute it with a fused multiply-add where the target has one, and by splitting the significands otherwise: both are exact, so that the result does not depend on it;
 - **the division and the square root of ARMv7**: NEON of ARMv7 has neither, they are computed from an estimate refined by Newton steps (up to about 4 ulp for `tan`, `tanh` and `asin`);
 - **the subnormal numbers on ARMv7**, flushed to zero;
 - **the compiler**: GCC contracts `a * b + c` into an FMA where the target has one, Clang less often;
@@ -58,6 +58,7 @@ Each cell gives the **speed-up of MIPP over the C library** and, in parentheses,
 - The vectorized C libraries are written for one ISA each, with lookup tables and code tuned for its instructions; MIPP runs the same algorithm, written with its primitives, on every target. `libmvec` allows errors up to 4 ulp, and a compiler only calls it when it vectorizes a loop under `-ffast-math` (or an OpenMP `simd` directive).
 - A function missing from the vectorized C library of the machine has no value in parentheses (it depends on the version of glibc).
 - `libmvec` selects its implementation at run time from the processor: on the SSE2 column, it runs its SSE4 code.
+- `sinh` and `cosh` are measured on $[-20, 20]$. A register whose lanes are all below 10 in `float32` (22 in `float64`) takes a shorter path, without the exponential of the large values: about 1.5 times faster (measured on the Apple M1).
 - The speed-up over the C library grows with the size of the registers: 4 `float32` lanes on SSE and NEON, 8 on AVX2, 16 on AVX-512.
 - The times are the best of 9 runs on a quiet machine, on its fastest core: they vary by a few percent from one run to another.
 
