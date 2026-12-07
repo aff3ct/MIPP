@@ -390,7 +390,8 @@
     ],
     "mipp_definitions": [
         "#define MIPP_64BIT",
-        "#define MIPP_BW"
+        "#define MIPP_BW",
+        "#define MIPP_FMA"
     ],
     "name": "rvv",
     "prefix": "__riscv",
