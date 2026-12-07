@@ -194,7 +194,7 @@
     "latex": "\\text{res}_i = \\cos(vd0_i)"
   },
   "cosh": {
-    "description": "Computes the hyperbolic cosine of each floating-point element. On the SIMD targets, it uses the formulas of fdlibm with `expm1` and `exp`, and $e^{|x| - \\ln 2}$ in double-word arithmetic for the large $|x|$, so that it overflows to $+\\infty$ where the C library does ($|x| \\approx 89.42$ in `float32`, $710.48$ in `float64`), and not where $e^{|x|}$ does: the largest error measured is 1.5 ulp in `float32` and 1.4 ulp in `float64` (see Math Accuracy in the User Guide). $\\pm\\infty$ gives $+\\infty$ and a NaN gives NaN. The scalar target calls the C library.",
+    "description": "Computes the hyperbolic cosine of each floating-point element. On the SIMD targets, it uses the formulas of fdlibm with $t = e^{|x|} - 1$, computed as in `expm1` ($|x| = n \\ln 2 + s$), and $e^{|x|} / 2 = 2^{n - 1} e^s$ from the same reduction for the large $|x|$, in two factors: one exponential for every $x$, that overflows to $+\\infty$ where the C library does ($|x| \\approx 89.42$ in `float32`, $710.48$ in `float64`), and not where $e^{|x|}$ does: the largest error measured is 1.5 ulp in `float32` and 1.4 ulp in `float64` (see Math Accuracy in the User Guide). $\\pm\\infty$ gives $+\\infty$ and a NaN gives NaN. The scalar target calls the C library.",
     "latex": "\\text{res}_i = \\cosh(vd0_i)"
   },
   "count": {
@@ -680,7 +680,7 @@
     "latex": "\\text{res}_i = \\sin(vd0_i)"
   },
   "sinh": {
-    "description": "Computes the hyperbolic sine of each floating-point element. On the SIMD targets, it uses the formulas of fdlibm with $t = e^{|x|} - 1$ (`expm1`), and $e^{|x| - \\ln 2}$ in double-word arithmetic for the large $|x|$, so that it overflows to $\\pm\\infty$ where the C library does ($|x| \\approx 89.42$ in `float32`, $710.48$ in `float64`): the largest error measured is 2.1 ulp in `float32` (2.3 ulp on NEON of ARMv7, which has neither division nor FMA) and 1.7 ulp in `float64` (see Math Accuracy in the User Guide). A tiny $x$ gives $x$, $\\pm\\infty$ gives $\\pm\\infty$ and a NaN gives NaN. The scalar target calls the C library.",
+    "description": "Computes the hyperbolic sine of each floating-point element. On the SIMD targets, it uses the formulas of fdlibm with $t = e^{|x|} - 1$, computed as in `expm1` ($|x| = n \\ln 2 + s$), and $e^{|x|} / 2 = 2^{n - 1} e^s$ from the same reduction for the large $|x|$, in two factors: one exponential for every $x$, that overflows to $\\pm\\infty$ where the C library does ($|x| \\approx 89.42$ in `float32`, $710.48$ in `float64`): the largest error measured is 2.1 ulp in `float32` (2.3 ulp on NEON of ARMv7, which has neither division nor FMA) and 1.7 ulp in `float64` (see Math Accuracy in the User Guide). A tiny $x$ gives $x$, $\\pm\\infty$ gives $\\pm\\infty$ and a NaN gives NaN. The scalar target calls the C library.",
     "latex": "\\text{res}_i = \\sinh(vd0_i)"
   },
   "slide": {
