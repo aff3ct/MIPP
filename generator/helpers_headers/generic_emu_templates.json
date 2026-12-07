@@ -488,12 +488,8 @@
             "%vd<tp>% input_x = vd0;",
             "",
             "/* 1. Range Validation & Transform Branching */",
-            "%vd<c:int|b:32>% sign_bit_i = %andb<c:int|b:32>%(%cast<tp,c:int|b:32>%(input_x), %set1<c:int|b:32>%(0x80000000));",
-            "%vm<c:int|b:32>% sign_bit_mask = %cmpeq<c:int|b:32>%(sign_bit_i, %set1<c:int|b:32>%(0x80000000));",
-            "%vd<c:int|b:32>% quadrant_idx_i = %select<c:int|b:32>%(%cast_k<c:int|b:32,c:int|b:32>%(sign_bit_mask), %set1<c:int|b:32>%(2), %set0<c:int|b:32>%( ));",
             "%vd<tp>% abs_x = %abs<tp>%(input_x);",
             "%vm<tp>% gt_one_mask = %cmplt<tp>%(%set1<tp>%(1.0f), abs_x);",
-            "quadrant_idx_i = %select<c:int|b:32>%(%cast_k<tp,c:int|b:32>%(gt_one_mask), %add<c:int|b:32>%(quadrant_idx_i, %set1<c:int|b:32>%(1)), quadrant_idx_i);",
             "%vd<tp>% ratio_s = %select<tp>%(gt_one_mask, %div<tp>%(%set1<tp>%(1.0f), abs_x), abs_x);",
             "",
             "/* 2. Minimax Polynomial Evaluation (POLY8) */",
@@ -509,12 +505,9 @@
             "%vd<tp>% poly_eval = %fmadd<tp>%(x8, poly_e, poly_f);",
             "%vd<tp>% res_t = %fmadd<tp>%(ratio_s, %mul<tp>%(x2, poly_eval), ratio_s);",
             "",
-            "/* 3. Quadrant Branch Reconstruction & Sign Restoration */",
-            "%vm<c:int|b:32>% quadrant_odd_mask = %cmpeq<c:int|b:32>%(%andb<c:int|b:32>%(quadrant_idx_i, %set1<c:int|b:32>%(1)), %set1<c:int|b:32>%(1));",
-            "res_t = %select<tp>%(%cast_k<c:int|b:32,tp>%(quadrant_odd_mask), %sub<tp>%(%set1<tp>%(1.57079632679489661923f), res_t), res_t);",
-            "%vm<c:int|b:32>% sign_flip_mask = %cmpeq<c:int|b:32>%(%andb<c:int|b:32>%(quadrant_idx_i, %set1<c:int|b:32>%(2)), %set1<c:int|b:32>%(2));",
-            "%vd<tp>% sign_mask = %andb<tp>%(%tovd<tp>%(%cast_k<c:int|b:32,tp>%(sign_flip_mask)), %set1<tp>%(-0.0f));",
-            "return %xorb<tp>%(res_t, sign_mask);"
+            "/* 3. Range Reconstruction & Sign Restoration: atan(|x|) = pi/2 - atan(1 / |x|) for |x| > 1, then the sign of x */",
+            "res_t = %select<tp>%(gt_one_mask, %sub<tp>%(%set1<tp>%(1.57079632679489661923f), res_t), res_t);",
+            "return %xorb<tp>%(res_t, %andb<tp>%(input_x, %set1<tp>%(-0.0f)));"
         ]
     },
     "atan_f64": {
@@ -524,12 +517,8 @@
             "%vd<tp>% input_x = vd0;",
             "",
             "/* 1. Range Validation & Transform Branching */",
-            "%vd<c:int|b:64>% sign_bit_i = %andb<c:int|b:64>%(%cast<tp,c:int|b:64>%(input_x), %set1<c:int|b:64>%(0x8000000000000000));",
-            "%vm<c:int|b:64>% sign_bit_mask = %cmpeq<c:int|b:64>%(sign_bit_i, %set1<c:int|b:64>%(0x8000000000000000));",
-            "%vd<c:int|b:64>% quadrant_idx_i = %select<c:int|b:64>%(%cast_k<c:int|b:64,c:int|b:64>%(sign_bit_mask), %set1<c:int|b:64>%(2), %set0<c:int|b:64>%( ));",
             "%vd<tp>% abs_x = %abs<tp>%(input_x);",
             "%vm<tp>% gt_one_mask = %cmplt<tp>%(%set1<tp>%(1.0), abs_x);",
-            "quadrant_idx_i = %select<c:int|b:64>%(%cast_k<tp,c:int|b:64>%(gt_one_mask), %add<c:int|b:64>%(quadrant_idx_i, %set1<c:int|b:64>%(1)), quadrant_idx_i);",
             "%vd<tp>% ratio_s = %select<tp>%(gt_one_mask, %div<tp>%(%set1<tp>%(1.0), abs_x), abs_x);",
             "",
             "/* 2. Minimax Polynomial Evaluation (POLY19) */",
@@ -559,12 +548,9 @@
             "%vd<tp>% poly_eval = %fmadd<tp>%(t16, poly1, poly16);",
             "%vd<tp>% res_t = %fmadd<tp>%(ratio_s, %mul<tp>%(t, poly_eval), ratio_s);",
             "",
-            "/* 3. Quadrant Branch Reconstruction & Sign Restoration */",
-            "%vm<c:int|b:64>% quadrant_odd_mask = %cmpeq<c:int|b:64>%(%andb<c:int|b:64>%(quadrant_idx_i, %set1<c:int|b:64>%(1)), %set1<c:int|b:64>%(1));",
-            "res_t = %select<tp>%(%cast_k<c:int|b:64,tp>%(quadrant_odd_mask), %sub<tp>%(%set1<tp>%(1.57079632679489661923), res_t), res_t);",
-            "%vm<c:int|b:64>% sign_flip_mask = %cmpeq<c:int|b:64>%(%andb<c:int|b:64>%(quadrant_idx_i, %set1<c:int|b:64>%(2)), %set1<c:int|b:64>%(2));",
-            "%vd<tp>% sign_mask = %andb<tp>%(%tovd<tp>%(%cast_k<c:int|b:64,tp>%(sign_flip_mask)), %set1<tp>%(-0.0));",
-            "return %xorb<tp>%(res_t, sign_mask);"
+            "/* 3. Range Reconstruction & Sign Restoration: atan(|x|) = pi/2 - atan(1 / |x|) for |x| > 1, then the sign of x */",
+            "res_t = %select<tp>%(gt_one_mask, %sub<tp>%(%set1<tp>%(1.57079632679489661923), res_t), res_t);",
+            "return %xorb<tp>%(res_t, %andb<tp>%(input_x, %set1<tp>%(-0.0)));"
         ]
     },
     "atanh_f32": {
