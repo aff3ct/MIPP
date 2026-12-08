@@ -980,6 +980,14 @@ body:has(.mipp-hero) #mipp-toc-restore-btn {
   box-sizing: border-box;
 }
 
+/* In an admonition, the theme pads the container to make up for the negative
+   margins of the wrapper, removed above: without them, the padding would leave
+   a gap between the frame and the table */
+.md-typeset .admonition .md-typeset__table,
+.md-typeset details .md-typeset__table {
+  padding: 0;
+}
+
 /* Compact, dense and readable table cells */
 .md-typeset table:not([class]) {
   border-collapse: collapse;
