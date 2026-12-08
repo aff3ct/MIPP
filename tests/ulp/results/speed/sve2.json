@@ -1,7 +1,7 @@
 {
   "target": {"isa": "SVE", "vector_bits": 128, "fma": true, "compiler": "gcc 13.3.0", "flags": "-march=armv8-a+sve2 -msve-vector-bits=128",
              "machine": "CIX P1 (Orange Pi 6 Plus)", "ftz": false,
-             "mipp_commit": "dacdd10", "date": "2026-12-07", "f64_reference": "long double (113-bit significand)"},
+             "mipp_commit": "3cf6401", "date": "2026-12-07", "f64_reference": "long double (113-bit significand)"},
   "speed": {"elements": 1024, "veclib": "libmvec (glibc 2.39)"},
   "results": [
     {"function": "exp", "type": "float32", "range": "[-10, 10]", "mipp_ns": 1.416, "libm_ns": 3.687, "veclib_ns": 1.107},

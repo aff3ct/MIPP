@@ -1,7 +1,7 @@
 {
   "target": {"isa": "NEON", "vector_bits": 128, "fma": true, "compiler": "clang 21.0.0 (clang-2100.1.1.101)", "flags": "-O2",
              "machine": "Apple M1 Pro, macOS", "ftz": false,
-             "mipp_commit": "dacdd10", "date": "2026-12-07", "f64_reference": "MPFR 4.2.2 (192 bits)"},
+             "mipp_commit": "3cf6401", "date": "2026-12-07", "f64_reference": "MPFR 4.2.2 (192 bits)"},
   "speed": {"elements": 1024, "veclib": "vForce (Accelerate)"},
   "results": [
     {"function": "exp", "type": "float32", "range": "[-10, 10]", "mipp_ns": 0.4503, "libm_ns": 1.555, "veclib_ns": 0.4363},

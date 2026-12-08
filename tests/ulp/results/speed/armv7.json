@@ -1,7 +1,7 @@
 {
   "target": {"isa": "NEON", "vector_bits": 128, "fma": false, "compiler": "gcc 13.3.0", "flags": "-march=armv7-a -mfpu=neon -mfloat-abi=hard",
              "machine": "Samsung Exynos 5422 (Odroid XU4)", "ftz": true,
-             "mipp_commit": "dacdd10", "date": "2026-12-07", "f64_reference": "long double (53-bit significand)"},
+             "mipp_commit": "3cf6401", "date": "2026-12-07", "f64_reference": "long double (53-bit significand)"},
   "speed": {"elements": 1024, "veclib": null},
   "results": [
     {"function": "exp", "type": "float32", "range": "[-10, 10]", "mipp_ns": 9.741, "libm_ns": 18.74, "veclib_ns": null},

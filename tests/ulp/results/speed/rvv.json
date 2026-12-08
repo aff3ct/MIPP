@@ -1,7 +1,7 @@
 {
   "target": {"isa": "RVV", "vector_bits": 256, "fma": true, "compiler": "gcc 15.2.0", "flags": "-march=rv64gcv_zvl256b -mrvv-vector-bits=zvl",
              "machine": "SpacemiT K3", "ftz": false,
-             "mipp_commit": "dacdd10", "date": "2026-12-07", "f64_reference": "long double (113-bit significand)"},
+             "mipp_commit": "3cf6401", "date": "2026-12-07", "f64_reference": "long double (113-bit significand)"},
   "speed": {"elements": 1024, "veclib": null},
   "results": [
     {"function": "exp", "type": "float32", "range": "[-10, 10]", "mipp_ns": 3.777, "libm_ns": 23.22, "veclib_ns": null},

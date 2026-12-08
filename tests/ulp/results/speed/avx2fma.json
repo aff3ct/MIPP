@@ -1,7 +1,7 @@
 {
   "target": {"isa": "AVX", "vector_bits": 256, "fma": true, "compiler": "gcc 13.3.0", "flags": "-mavx2 -mfma",
              "machine": "AMD Ryzen 9 7945HX", "ftz": false,
-             "mipp_commit": "dacdd10", "date": "2026-12-07", "f64_reference": "long double (64-bit significand)"},
+             "mipp_commit": "3cf6401", "date": "2026-12-07", "f64_reference": "long double (64-bit significand)"},
   "speed": {"elements": 1024, "veclib": "libmvec (glibc 2.39)"},
   "results": [
     {"function": "exp", "type": "float32", "range": "[-10, 10]", "mipp_ns": 0.2501, "libm_ns": 2.465, "veclib_ns": 0.3131},

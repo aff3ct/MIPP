@@ -1,7 +1,7 @@
 {
   "target": {"isa": "NEON", "vector_bits": 128, "fma": true, "compiler": "gcc 16.1.1 20260501 (Red Hat 16.1.1-1)", "flags": "-march=armv8-a+simd",
              "machine": "Apple M1 Max, Linux", "ftz": false,
-             "mipp_commit": "dacdd10", "date": "2026-12-07", "f64_reference": "long double (113-bit significand)"},
+             "mipp_commit": "3cf6401", "date": "2026-12-07", "f64_reference": "long double (113-bit significand)"},
   "options": {"f32_stride": 1, "f64_samples": 4194304, "f2_samples": 67108864, "veclib": "libmvec (glibc 2.43)"},
   "results": [
     {"function": "exp", "type": "float32", "kind": "approx", "domain": "all 2^32 inputs", "seconds": 25.7,
