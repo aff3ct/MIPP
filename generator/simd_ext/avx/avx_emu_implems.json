@@ -701,7 +701,7 @@
                 "uint32"
             ],
             "template": "rea_permute2_32",
-            "if": "defined(__AVX2__)"
+            "if": "defined(__AVX2__) && !(defined(__AVX512F__) && defined(__AVX512VL__))"
         }
     ],
     "reverse": [

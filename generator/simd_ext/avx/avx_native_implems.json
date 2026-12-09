@@ -795,6 +795,57 @@
             ],
             "template": "rea_permutevar8x32",
             "if": "defined(__AVX2__)"
+        },
+        {
+            "instr_name": "permutexvar",
+            "datatypes": [
+                "int16",
+                "uint16"
+            ],
+            "template": "rea_permutexvar_vl",
+            "if": "defined(__AVX512BW__) && defined(__AVX512VL__)"
+        },
+        {
+            "instr_name": "permutexvar",
+            "datatypes": [
+                "int8",
+                "uint8"
+            ],
+            "template": "rea_permutexvar_vl",
+            "if": "defined(__AVX512VBMI__) && defined(__AVX512VL__)"
+        }
+    ],
+    "permute2": [
+        {
+            "instr_name": "permutex2var",
+            "datatypes": [
+                "float32",
+                "int32",
+                "uint32",
+                "float64",
+                "int64",
+                "uint64"
+            ],
+            "template": "rea_permutex2var_vl",
+            "if": "defined(__AVX512F__) && defined(__AVX512VL__)"
+        },
+        {
+            "instr_name": "permutex2var",
+            "datatypes": [
+                "int16",
+                "uint16"
+            ],
+            "template": "rea_permutex2var_vl",
+            "if": "defined(__AVX512BW__) && defined(__AVX512VL__)"
+        },
+        {
+            "instr_name": "permutex2var",
+            "datatypes": [
+                "int8",
+                "uint8"
+            ],
+            "template": "rea_permutex2var_vl",
+            "if": "defined(__AVX512VBMI__) && defined(__AVX512VL__)"
         }
     ],
     "permute_b128": [
