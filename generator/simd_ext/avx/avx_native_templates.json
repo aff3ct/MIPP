@@ -255,14 +255,6 @@
         "format": "short",
         "code": "{{ isa.prefix }}_permutevar8x32_{{ 'ps' if dt_par.category == 'float' else 'epi32' }}(vd0.vd, vd1.vd);"
     },
-    "rea_permutexvar_vl": {
-        "format": "short",
-        "code": "{{ isa.prefix }}_permutexvar_epi{{ dt_par.n_bits }}(vd1.vd, vd0.vd);"
-    },
-    "rea_permutex2var_vl": {
-        "format": "short",
-        "code": "{{ isa.prefix }}_permutex2var_{{ isa_dt_par.data_ext if dt_par.category == 'float' else 'epi' ~ dt_par.n_bits }}(vd0.vd, vd2.vd, vd1.vd);"
-    },
     "rea_permutevar_b128": {
         "format": "short",
         "code": "{{ isa.prefix }}_permutevar_ps(vd0.vd, vd1.vd);"
@@ -270,6 +262,14 @@
     "rea_permutevar_b128_i": {
         "format": "short",
         "code": "{{ isa.prefix }}_castps_si256({{ isa.prefix }}_permutevar_ps({{ isa.prefix }}_castsi256_ps(vd0.vd), vd1.vd));"
+    },
+    "rea_permutex2var_vl": {
+        "format": "short",
+        "code": "{{ isa.prefix }}_permutex2var_{{ isa_dt_par.data_ext if dt_par.category == 'float' else 'epi' ~ dt_par.n_bits }}(vd0.vd, vd2.vd, vd1.vd);"
+    },
+    "rea_permutexvar_vl": {
+        "format": "short",
+        "code": "{{ isa.prefix }}_permutexvar_epi{{ dt_par.n_bits }}(vd1.vd, vd0.vd);"
     },
     "rea_shuffle_epi32": {
         "format": "short",
